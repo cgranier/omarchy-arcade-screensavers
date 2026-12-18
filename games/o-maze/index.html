@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>O-Maze Runner</title>
+  <meta name="description" content="Chomp glowing package pellets through the Omarchy O-Maze while outsmarting SEGFAULT, OOM, XORG, and DKMS">
+  <style>
+    :root {
+      --background: #1a1b26;
+      --darker_background: #0e0e14;
+      --lighter_background: #24283b;
+      --foreground: #a9b1d6;
+      --bright_foreground: #c0caf5;
+      --accent: #7aa2f7;
+      --muted: #414868;
+      --green: #9ece6a;
+      --red: #f7768e;
+      --yellow: #e0af68;
+      --cyan: #449dab;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--darker_background);
+      color: var(--foreground);
+      font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: color-mix(in srgb, var(--darker_background) 64%, transparent);
+      backdrop-filter: blur(2px);
+      z-index: 10;
+    }
+    .overlay.hidden { display: none; }
+    .card {
+      width: min(580px, 92vw);
+      background: color-mix(in srgb, var(--darker_background) 95%, transparent);
+      border: 2px solid var(--accent);
+      padding: 24px 28px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--green);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-size: clamp(22px, 4vw, 30px);
+      letter-spacing: 0.08em;
+      color: var(--bright_foreground);
+      margin-bottom: 8px;
+    }
+    .tagline {
+      font-size: 13px;
+      color: var(--foreground);
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+    .stages {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .stage-btn {
+      background: var(--lighter_background);
+      color: var(--foreground);
+      border: 1px solid var(--muted);
+      padding: 5px 9px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .stage-btn:hover, .stage-btn.active {
+      border-color: var(--accent);
+      color: var(--bright_foreground);
+      background: color-mix(in srgb, var(--accent) 22%, var(--lighter_background));
+    }
+    .primary-btn {
+      display: inline-block;
+      background: var(--accent);
+      color: var(--darker_background);
+      border: none;
+      padding: 10px 26px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+    .primary-btn:hover { filter: brightness(1.1); }
+    .controls {
+      font-size: 11px;
+      color: var(--foreground);
+      line-height: 1.8;
+      margin-top: 4px;
+    }
+    .key {
+      display: inline-block;
+      padding: 1px 6px;
+      border: 1px solid var(--muted);
+      background: var(--lighter_background);
+      color: var(--bright_foreground);
+      font-weight: 700;
+      font-size: 10px;
+      margin: 0 2px;
+    }
+    .leave {
+      margin-top: 12px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .pause-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 16px 0 10px;
+    }
+    .sec-btn {
+      background: var(--lighter_background);
+      color: var(--bright_foreground);
+      border: 1px solid var(--muted);
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sec-btn:hover { border-color: var(--accent); }
+    .sec-btn.danger:hover { border-color: var(--red); color: var(--red); }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="titleOverlay" class="overlay">
+    <div class="card">
+      <div class="badge">OMARCHY PAC-MAZE • 4 LINUX DAEMON GHOSTS + ROOT ACCESS</div>
+      <h1>O-MAZE RUNNER</h1>
+      <p class="tagline">Chomp glowing package pellets through the Omarchy O-Maze while outsmarting SEGFAULT, OOM, XORG, and DKMS</p>
+      
+      <button id="playBtn" class="primary-btn">PRESS SPACE TO PLAY</button>
+      <div class="controls"><span class="key">WASD</span> or <span class="key">Arrows</span> Steer &nbsp; <span class="key">SPACE</span> Speed Boost<br><span class="key">R</span> Reset &nbsp; <span class="key">M</span> Sound &nbsp; <span class="key">TAB</span> Auto-AI &nbsp; <span class="key">ESC</span> Pause</div>
+      <p class="leave">Press <span class="key">ESC</span> to return to Game Vibes</p>
+    </div>
+  </div>
+
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="card">
+      <div class="badge" id="pauseLabel">PAUSED</div>
+      <h1>PAUSED</h1>
+      <div class="pause-actions">
+        <button id="resumeBtn" class="primary-btn" style="margin:0;">RESUME (ESC)</button>
+        <button id="restartBtn" class="sec-btn">RESTART (R)</button>
+        <button id="soundBtn" class="sec-btn">SOUND: ON (M)</button>
+        <button id="aiBtn" class="sec-btn">TOGGLE AUTO-AI (TAB)</button>
+        <button id="leaveBtn" class="sec-btn danger">BACK TO GAME VIBES (Q)</button>
+      </div>
+      <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    "use strict";
+
+const Game = (function() {
+
+// =============================================================================
+// O-MAZE RUNNER — Omarchy Pac-Maze Arcade Screensaver & Game Vibes Edition
+// =============================================================================
+
+var WORLD_HEIGHT = 292;
+var COLS = 21;
+var ROWS = 17;
+
+// 3 symmetrical Omarchy O-Maze corridor layouts:
+// '#' = neon maze wall, '.' = package pellet, 'o' = SUPER power orb,
+// 'G' = ghost house interior, '-' = ghost door, ' ' = open corridor / tunnel
+var MAZES = [
+  [
+    "#####################",
+    "#o........#........o#",
+    "#.##.####.#.####.##.#",
+    "#.##.####.#.####.##.#",
+    "#...................#",
+    "#.##.#.#######.#.##.#",
+    "#....#....#....#....#",
+    "####.#### # ####.####",
+    "    .#   G-G   #.    ",
+    "####.#  #GGG#  #.####",
+    "#....#  #####  #....#",
+    "#.##.............##.#",
+    "#.##.####.#.####.##.#",
+    "#o..#..... .....#..o#",
+    "###.#.#.#####.#.#.###",
+    "#.....#...#...#.....#",
+    "#####################"
+  ],
+  [
+    "#####################",
+    "#o....#.......#....o#",
+    "#.###.#.#####.#.###.#",
+    "#.#...#.......#...#.#",
+    "#.#.#####.#.#####.#.#",
+    "#.........#.........#",
+    "####.#.#######.#.####",
+    "#....#....#....#....#",
+    "  ##.#  G-G  #.##    ",
+    "#....# #GGG# #....#  ",
+    "####.# ##### #.####  ",
+    "#.........#.........#",
+    "#.##.####.#.####.##.#",
+    "#o.#.............#.o#",
+    "#.##.#.#######.#.##.#",
+    "#....#.........#....#",
+    "#####################"
+  ],
+  [
+    "#####################",
+    "#o........#........o#",
+    "#.#######.#.#######.#",
+    "#.#....... .......#.#",
+    "#.#.#####.#.#####.#.#",
+    "#.#.#...........#.#.#",
+    "#...#.#### ####.#...#",
+    "###.#.#  G-G  #.#.###",
+    "   ...# #GGG# #...   ",
+    "###.#.# ##### #.#.###",
+    "#...#...........#...#",
+    "#.#.#####.#.#####.#.#",
+    "#.#.......#.......#.#",
+    "#o#######.#.#######o#",
+    "#.........#.........#",
+    "#.###.###.#.###.###.#",
+    "#####################"
+  ]
+];
+
+// Normalize all maze rows cleanly to exactly 21 chars with aligned warp tunnel on row 8
+function buildMazeGrid(levelIdx) {
+  var raw = MAZES[((levelIdx % MAZES.length) + MAZES.length) % MAZES.length];
+  var grid = [];
+  var pellets = 0;
+  for (var r = 0; r < ROWS; r++) {
+    var line = raw[r] || "";
+    while (line.length < COLS) line += "#";
+    var row = [];
+    for (var c = 0; c < COLS; c++) {
+      var ch = line.charAt(c);
+      // Force clean row 8 left/right warp tunnel & symmetric right border on rows 9-11
+      if (r === 8 && (c === 0 || c === COLS - 1)) ch = " ";
+      else if (r !== 8 && (c === 0 || c === COLS - 1)) ch = "#";
+      if (ch === "." || ch === "o") pellets++;
+      row.push(ch);
+    }
+    grid.push(row);
+  }
+  // Ensure center ghost door & player spawn at (10, 13) are always open
+  grid[13][10] = " ";
+  grid[8][10] = "-";
+  grid[9][9] = "G"; grid[9][10] = "G"; grid[9][11] = "G";
+  grid[8][9] = " "; grid[8][11] = " ";
+  // Recount pellets cleanly
+  pellets = 0;
+  for (var rr = 0; rr < ROWS; rr++) {
+    for (var cc = 0; cc < COLS; cc++) {
+      if (grid[rr][cc] === "." || grid[rr][cc] === "o") pellets++;
+    }
+  }
+  return { grid: grid, totalPellets: pellets };
+}
+
+var DIRS = [
+  { name: "right", dx: 1,  dy: 0,  opp: 2 },
+  { name: "down",  dx: 0,  dy: 1,  opp: 3 },
+  { name: "left",  dx: -1, dy: 0,  opp: 0 },
+  { name: "up",    dx: 0,  dy: -1, opp: 1 }
+];
+
+var GHOST_SPECS = [
+  { name: "SEGFAULT", color: "brightRed",     scatterC: 19, scatterR: 1,  startC: 10, startR: 7, delay: 0.0 },
+  { name: "OOM",      color: "brightMagenta", scatterC: 1,  scatterR: 1,  startC: 9,  startR: 9, delay: 2.2 },
+  { name: "XORG",     color: "brightCyan",    scatterC: 19, scatterR: 15, startC: 10, startR: 9, delay: 4.5 },
+  { name: "DKMS",     color: "brightYellow",  scatterC: 1,  scatterR: 15, startC: 11, startR: 9, delay: 7.0 }
+];
+
+var BONUS_PKGS = ["+hyprland", "+neovim", "+omarchy", "+ghostty", "+quickshell", "+ripgrep"];
+
+var OMARCHY_EMBLEM = [
+  "AAAAAAAAAAA",
+  "A.........A",
+  "A.AAAAAAA.A",
+  "A.A.....A.A",
+  "A.A.AAA.A.A",
+  "A...A.A...A",
+  "A.AAA.AAA.A",
+  "A.A.....A.A",
+  "A.AAAAAAA.A",
+  "A.........A",
+  "AAAAAAAAAAA"
+];
+
+function createGame(opts) {
+  opts = opts || {};
+  var manualMode = !!opts.manualMode;
+  var startLvl = Math.max(0, opts.initialStage || 0);
+
+  var state = {
+    manualMode: manualMode,
+    showAttractHint: !manualMode,
+    time: 0,
+    runTime: 0,
+    level: startLvl + 1,
+    mazeIdx: startLvl,
+    themeName: "",
+    themeToastTimer: 0,
+    dropInBannerTimer: 0,
+    stageBannerTimer: 1.5,
+    hitstopTimer: 0,
+    impactFlashTimer: 0,
+    impactFlashColor: "cyan",
+    shakeTime: 0,
+    shakeMag: 0,
+    phase: "playing",   // "playing" | "dying" | "clear" | "gameover"
+    phaseTimer: 0,
+    score: 0,
+    bestScore: 0,
+    lives: 3,
+    pelletsLeft: 0,
+    totalPellets: 0,
+    frightTimer: 0,
+    frightCombo: 0,
+    boostMeter: 100,
+    boosting: false,
+    bonusPkg: null,
+    bonusTimer: 11.0,
+    bonusIdx: 0,
+    grid: null,
+    hero: null,
+    ghosts: [],
+    newRecordEvent: null,
+    sfxQueue: [],
+    input: { left: false, right: false, up: false, down: false, boost: false, wantDir: -1 },
+    particles: [],
+    shockwaves: [],
+    popups: [],
+    trail: []
+  };
+
+  loadLevel(state, startLvl, true);
+  return state;
+}
+
+function loadLevel(state, mazeIdx, resetActors) {
+  state.mazeIdx = mazeIdx;
+  state.level = mazeIdx + 1;
+  var built = buildMazeGrid(mazeIdx);
+  state.grid = built.grid;
+  state.totalPellets = built.totalPellets;
+  state.pelletsLeft = built.totalPellets;
+  state.frightTimer = 0;
+  state.frightCombo = 0;
+  state.bonusPkg = null;
+  state.bonusTimer = 10.0;
+  state.phase = "playing";
+  state.phaseTimer = 0;
+  state.stageBannerTimer = 1.45;
+  state.trail = [];
+  if (resetActors) resetPositions(state);
+}
+
+function resetPositions(state) {
+  state.hero = {
+    x: 10.0,
+    y: 13.0,
+    dir: 0,
+    nextDir: 0,
+    mouth: 0,
+    speed: 4.9 + Math.min(1.2, (state.level - 1) * 0.2)
+  };
+  state.ghosts = [];
+  for (var i = 0; i < GHOST_SPECS.length; i++) {
+    var sp = GHOST_SPECS[i];
+    state.ghosts.push({
+      id: i,
+      name: sp.name,
+      color: sp.color,
+      scatterC: sp.scatterC,
+      scatterR: sp.scatterR,
+      x: sp.startC,
+      y: sp.startR,
+      dir: (i % 2 === 0) ? 2 : 0,
+      state: (i === 0) ? "active" : "house", // "house" | "active" | "fright" | "eyes"
+      releaseTimer: sp.delay,
+      speed: 4.15 + Math.min(1.1, (state.level - 1) * 0.18)
+    });
+  }
+}
+
+function loadSavedScores(state, obj) {
+  if (!state || !obj || typeof obj !== "object") return;
+  var best = Number(obj.bestScore || 0);
+  if (isFinite(best) && best > state.bestScore) state.bestScore = best;
+}
+
+function setThemeName(state, name, announce) {
+  if (!state) return;
+  var clean = String(name || "").replace(/^\s+|\s+$/g, "").replace(/[-_]+/g, " ").toUpperCase();
+  if (!clean) return;
+  var changed = state.themeName !== "" && state.themeName !== clean;
+  state.themeName = clean;
+  if (announce && changed) {
+    state.themeToastTimer = 1.8;
+    state.impactFlashTimer = Math.max(state.impactFlashTimer, 0.045);
+    state.impactFlashColor = "accent";
+  }
+}
+
+function emitSfx(state, name, extra) {
+  if (!state || !state.sfxQueue) return;
+  if (state.sfxQueue.length < 16) state.sfxQueue.push({ name: name, extra: extra || 0 });
+}
+
+function spawnBurst(state, gx, gy, colorKey, count) {
+  for (var i = 0; i < count; i++) {
+    var ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+    var spd = 24 + Math.random() * 78;
+    state.particles.push({
+      x: gx, y: gy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      size: Math.random() < 0.45 ? 3 : 2, life: 0.35 + Math.random() * 0.3, maxLife: 0.65,
+      colorKey: colorKey
+    });
+  }
+}
+
+function spawnPopup(state, gx, gy, text, colorKey) {
+  state.popups.push({ x: gx, y: gy, vy: -22, text: text, colorKey: colorKey || "brightFg", life: 1.05, maxLife: 1.05 });
+}
+
+function spawnShockwave(state, gx, gy, maxR, colorKey) {
+  state.shockwaves.push({ x: gx, y: gy, r: 4, maxR: maxR || 42, life: 0.30, maxLife: 0.30, colorKey: colorKey || "cyan" });
+}
+
+function clearInputs(state) {
+  if (!state || !state.input) return;
+  state.input.left = false;
+  state.input.right = false;
+  state.input.up = false;
+  state.input.down = false;
+  state.input.boost = false;
+  state.input.wantDir = -1;
+}
+
+function triggerDropIn(state) {
+  if (!state || state.manualMode) return;
+  state.manualMode = true;
+  clearInputs(state);
+  state.dropInBannerTimer = 1.65;
+  state.stageBannerTimer = 0;
+  state.hitstopTimer = 0.055;
+  state.impactFlashTimer = 0.06;
+  state.impactFlashColor = "cyan";
+  if (state.hero) {
+    spawnShockwave(state, state.hero.x, state.hero.y, 48, "cyan");
+    spawnBurst(state, state.hero.x, state.hero.y, "cyan", 16);
+  }
+  emitSfx(state, "dropin");
+}
+
+function toggleManualMode(state) {
+  if (!state) return;
+  if (!state.manualMode) { triggerDropIn(state); return; }
+  state.manualMode = false;
+  clearInputs(state);
+  if (state.hero) spawnPopup(state, state.hero.x, state.hero.y, "AUTO-AI MODE", "accent");
+}
+
+function restartGame(state) {
+  state.score = 0;
+  state.lives = 3;
+  state.boostMeter = 100;
+  loadLevel(state, 0, true);
+}
+
+function nextStage(state) {
+  loadLevel(state, state.mazeIdx + 1, true);
+}
+
+function generateRandom(state) {
+  loadLevel(state, (state.mazeIdx + 1) % MAZES.length, true);
+}
+
+function jumpToStage(state, idx) {
+  loadLevel(state, Math.max(0, idx || 0), true);
+}
+
+function setInput(state, name, active) {
+  if (!state || !state.input) return;
+  if (name === "right") { state.input.right = active; if (active) state.input.wantDir = 0; }
+  else if (name === "down") { state.input.down = active; if (active) state.input.wantDir = 1; }
+  else if (name === "left") { state.input.left = active; if (active) state.input.wantDir = 2; }
+  else if (name === "up" || name === "rotCW") { state.input.up = active; if (active) state.input.wantDir = 3; }
+  else if (name === "primary" || name === "secondary") { state.input.boost = active; }
+}
+
+// =============================================================================
+// GRID & PATHFINDING HELPERS
+// =============================================================================
+function wrapCol(c) {
+  return ((c % COLS) + COLS) % COLS;
+}
+
+function isWalkable(grid, c, r, allowDoor) {
+  if (r < 0 || r >= ROWS) return false;
+  c = wrapCol(c);
+  var ch = grid[r][c];
+  if (ch === "#") return false;
+  if (ch === "-" || ch === "G") return !!allowDoor;
+  return true;
+}
+
+// BFS next-step direction for smart Auto-AI!
+function computeAiDirection(state) {
+  var h = state.hero;
+  var hc = wrapCol(Math.round(h.x));
+  var hr = Math.round(h.y);
+
+  // Build danger map around active (non-frightened) ghosts
+  var danger = [];
+  for (var r = 0; r < ROWS; r++) {
+    danger.push(new Array(COLS).fill(0));
+  }
+  for (var gi = 0; gi < state.ghosts.length; gi++) {
+    var g = state.ghosts[gi];
+    if (g.state !== "active") continue;
+    var gc = wrapCol(Math.round(g.x));
+    var gr = Math.round(g.y);
+    for (var dr = -3; dr <= 3; dr++) {
+      for (var dc = -3; dc <= 3; dc++) {
+        var nr = gr + dr, nc = wrapCol(gc + dc);
+        var dist = Math.abs(dr) + Math.abs(dc);
+        if (nr >= 0 && nr < ROWS && dist <= 3) {
+          danger[nr][nc] += (4 - dist) * 18;
+        }
+      }
+    }
+  }
+
+  // BFS from hero tile to find best target (frightened ghost > power orb when threatened > bonus > nearest pellet)
+  var visited = [];
+  for (var vr = 0; vr < ROWS; vr++) visited.push(new Array(COLS).fill(false));
+  var queue = [];
+  visited[hr][hc] = true;
+
+  var validDirs = [];
+  for (var d = 0; d < 4; d++) {
+    var nc0 = wrapCol(hc + DIRS[d].dx);
+    var nr0 = hr + DIRS[d].dy;
+    if (!isWalkable(state.grid, nc0, nr0, false)) continue;
+    validDirs.push(d);
+    if (danger[nr0][nc0] < 48) {
+      visited[nr0][nc0] = true;
+      queue.push({ c: nc0, r: nr0, firstDir: d, dist: 1 });
+    }
+  }
+
+  var bestDir = -1;
+  var bestScore = -1e9;
+  var head = 0;
+
+  while (head < queue.length) {
+    var cur = queue[head++];
+    if (cur.dist > 28) break;
+    var cell = state.grid[cur.r][cur.c];
+    var score = -1e9;
+
+    // Chase frightened ghosts!
+    for (var fg = 0; fg < state.ghosts.length; fg++) {
+      var gh = state.ghosts[fg];
+      if (gh.state === "fright" && Math.abs(gh.x - cur.c) < 1.2 && Math.abs(gh.y - cur.r) < 1.2) {
+        score = Math.max(score, 260 - cur.dist * 10);
+      }
+    }
+    if (state.bonusPkg && Math.abs(state.bonusPkg.c - cur.c) < 0.8 && Math.abs(state.bonusPkg.r - cur.r) < 0.8) {
+      score = Math.max(score, 190 - cur.dist * 8);
+    }
+    if (cell === "o") {
+      score = Math.max(score, (danger[hr][hc] > 18 ? 220 : 120) - cur.dist * 6);
+    } else if (cell === ".") {
+      score = Math.max(score, 95 - cur.dist * 5 - danger[cur.r][cur.c] * 0.9);
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestDir = cur.firstDir;
+    }
+
+    for (var nd = 0; nd < 4; nd++) {
+      var nx = wrapCol(cur.c + DIRS[nd].dx);
+      var ny = cur.r + DIRS[nd].dy;
+      if (ny < 0 || ny >= ROWS || visited[ny][nx]) continue;
+      if (!isWalkable(state.grid, nx, ny, false)) continue;
+      if (danger[ny][nx] >= 54 && cur.dist < 4) continue;
+      visited[ny][nx] = true;
+      queue.push({ c: nx, r: ny, firstDir: cur.firstDir, dist: cur.dist + 1 });
+    }
+  }
+
+  if (bestDir >= 0) return bestDir;
+
+  // Escape fallback: pick lowest-danger walkable direction
+  var safeDir = h.dir;
+  var minD = 1e9;
+  for (var vd = 0; vd < validDirs.length; vd++) {
+    var dd = validDirs[vd];
+    var sc = danger[hr + DIRS[dd].dy][wrapCol(hc + DIRS[dd].dx)] + (dd === DIRS[h.dir].opp ? 6 : 0);
+    if (sc < minD) { minD = sc; safeDir = dd; }
+  }
+  return safeDir;
+}
+
+function chooseGhostDir(state, g) {
+  var gc = wrapCol(Math.round(g.x));
+  var gr = Math.round(g.y);
+  var h = state.hero;
+
+  // Target tile by ghost personality!
+  var tc = Math.round(h.x);
+  var tr = Math.round(h.y);
+  var allowDoor = (g.state === "eyes" || state.grid[gr][gc] === "G" || state.grid[gr][gc] === "-");
+
+  if (g.state === "eyes") {
+    tc = 10; tr = 9;
+  } else if (state.grid[gr][gc] === "G" || state.grid[gr][gc] === "-") {
+    tc = 10; tr = 7;
+  } else if (g.state === "fright") {
+    // Run away from hero
+    tc = (h.x < COLS * 0.5) ? (COLS - 2) : 1;
+    tr = (h.y < ROWS * 0.5) ? (ROWS - 2) : 1;
+  } else {
+    var scatterPhase = (Math.floor(state.time / 12) % 4) === 0;
+    if (scatterPhase) {
+      tc = g.scatterC; tr = g.scatterR;
+    } else if (g.id === 1) {
+      // OOM: ambush 4 tiles ahead of hero
+      tc = wrapCol(Math.round(h.x) + DIRS[h.dir].dx * 4);
+      tr = Math.max(1, Math.min(ROWS - 2, Math.round(h.y) + DIRS[h.dir].dy * 4));
+    } else if (g.id === 2) {
+      // XORG: flank offset
+      tc = wrapCol(Math.round(h.x) - DIRS[h.dir].dx * 2 + 2);
+      tr = Math.max(1, Math.min(ROWS - 2, Math.round(h.y) + 2));
+    } else if (g.id === 3) {
+      // DKMS: chase if far, scatter if close
+      var dHero = Math.abs(g.x - h.x) + Math.abs(g.y - h.y);
+      if (dHero < 5) { tc = g.scatterC; tr = g.scatterR; }
+    }
+  }
+
+  var bestDir = g.dir;
+  var bestDist = 1e9;
+  for (var d = 0; d < 4; d++) {
+    if (d === DIRS[g.dir].opp) continue;
+    var nc = wrapCol(gc + DIRS[d].dx);
+    var nr = gr + DIRS[d].dy;
+    if (!isWalkable(state.grid, nc, nr, allowDoor)) continue;
+    // Prevent re-entering ghost house unless eyes
+    if (g.state !== "eyes" && state.grid[gr][gc] !== "G" && state.grid[gr][gc] !== "-" && (state.grid[nr][nc] === "-" || state.grid[nr][nc] === "G")) {
+      continue;
+    }
+    var dist = (nc - tc) * (nc - tc) + (nr - tr) * (nr - tr);
+    if (g.state === "fright") dist += (Math.random() - 0.5) * 14;
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestDir = d;
+    }
+  }
+  return bestDir;
+}
+
+function stepMover(state, entity, speed, dt, isHero, allowDoor) {
+  var move = speed * dt;
+  while (move > 0) {
+    var cx = Math.round(entity.x);
+    var cy = Math.round(entity.y);
+    var distToCenter = Math.abs(entity.x - cx) + Math.abs(entity.y - cy);
+
+    if (distToCenter < 0.08) {
+      entity.x = cx;
+      entity.y = cy;
+      if (isHero) {
+        var desired = state.manualMode ? state.input.wantDir : computeAiDirection(state);
+        if (desired >= 0) entity.nextDir = desired;
+        if (entity.nextDir >= 0 && isWalkable(state.grid, cx + DIRS[entity.nextDir].dx, cy + DIRS[entity.nextDir].dy, false)) {
+          entity.dir = entity.nextDir;
+        }
+        if (!isWalkable(state.grid, cx + DIRS[entity.dir].dx, cy + DIRS[entity.dir].dy, false)) {
+          break;
+        }
+      } else {
+        entity.dir = chooseGhostDir(state, entity);
+        if (!isWalkable(state.grid, cx + DIRS[entity.dir].dx, cy + DIRS[entity.dir].dy, allowDoor)) {
+          entity.dir = DIRS[entity.dir].opp;
+          break;
+        }
+      }
+      var step = Math.min(move, 0.25);
+      entity.x += DIRS[entity.dir].dx * step;
+      entity.y += DIRS[entity.dir].dy * step;
+      move -= step;
+    } else {
+      // Allow instant 180-degree reversal mid-tile for snappy Pac-Man feel!
+      if (isHero && state.manualMode && state.input.wantDir === DIRS[entity.dir].opp) {
+        entity.dir = state.input.wantDir;
+        entity.nextDir = entity.dir;
+      }
+      var step2 = Math.min(move, distToCenter);
+      entity.x += DIRS[entity.dir].dx * step2;
+      entity.y += DIRS[entity.dir].dy * step2;
+      move -= step2;
+    }
+
+    if (entity.x < -0.4) entity.x += COLS;
+    if (entity.x >= COLS - 0.4) entity.x -= COLS;
+  }
+}
+
+// =============================================================================
+// SIMULATION STEP
+// =============================================================================
+function stepGame(state, rawDt) {
+  var dt = Math.min(rawDt, 0.05);
+  state.time += dt;
+  if (state.themeToastTimer > 0) state.themeToastTimer = Math.max(0, state.themeToastTimer - dt);
+  if (state.dropInBannerTimer > 0) state.dropInBannerTimer = Math.max(0, state.dropInBannerTimer - dt);
+  if (state.stageBannerTimer > 0) state.stageBannerTimer = Math.max(0, state.stageBannerTimer - dt);
+  if (state.impactFlashTimer > 0) state.impactFlashTimer = Math.max(0, state.impactFlashTimer - dt);
+  if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+
+  updateEffects(state, dt);
+
+  if (state.hitstopTimer > 0) {
+    state.hitstopTimer = Math.max(0, state.hitstopTimer - dt);
+    return;
+  }
+
+  if (state.phase === "clear") {
+    state.phaseTimer += dt;
+    if (state.phaseTimer >= 1.65) loadLevel(state, state.mazeIdx + 1, true);
+    return;
+  }
+  if (state.phase === "dying") {
+    state.phaseTimer += dt;
+    if (state.phaseTimer >= 1.1) {
+      if (state.lives > 0) {
+        state.phase = "playing";
+        resetPositions(state);
+      } else {
+        state.phase = "gameover";
+        state.phaseTimer = 0;
+      }
+    }
+    return;
+  }
+  if (state.phase === "gameover") {
+    state.phaseTimer += dt;
+    if (state.phaseTimer >= 2.1) restartGame(state);
+    return;
+  }
+
+  state.runTime += dt;
+  var h = state.hero;
+
+  // Frightened timer decay
+  if (state.frightTimer > 0) {
+    state.frightTimer = Math.max(0, state.frightTimer - dt);
+    if (state.frightTimer === 0) {
+      for (var gf = 0; gf < state.ghosts.length; gf++) {
+        if (state.ghosts[gf].state === "fright") state.ghosts[gf].state = "active";
+      }
+    }
+  }
+
+  // Boost meter (Space in manual mode for temporary speed surge!)
+  state.boosting = state.manualMode && state.input.boost && state.boostMeter > 5;
+  if (state.boosting) state.boostMeter = Math.max(0, state.boostMeter - 42 * dt);
+  else state.boostMeter = Math.min(100, state.boostMeter + 14 * dt);
+
+  // Move hero
+  var effSpeed = h.speed * (state.boosting ? 1.38 : 1.0);
+  stepMover(state, h, effSpeed, dt, true, false);
+  h.mouth += dt * 13;
+
+  // Leave subtle neon trail
+  if (Math.random() < 0.45) {
+    state.trail.push({ x: h.x, y: h.y, life: 0.22, maxLife: 0.22 });
+  }
+  for (var tr = state.trail.length - 1; tr >= 0; tr--) {
+    state.trail[tr].life -= dt;
+    if (state.trail[tr].life <= 0) state.trail.splice(tr, 1);
+  }
+
+  // Eat pellets / SUPER power orbs
+  var hc = wrapCol(Math.round(h.x));
+  var hr = Math.round(h.y);
+  var cell = state.grid[hr][hc];
+  if (cell === ".") {
+    state.grid[hr][hc] = " ";
+    state.pelletsLeft--;
+    state.score += 10;
+    emitSfx(state, "pkg", state.pelletsLeft);
+  } else if (cell === "o") {
+    state.grid[hr][hc] = " ";
+    state.pelletsLeft--;
+    state.score += 50;
+    state.frightTimer = Math.max(4.5, 7.5 - (state.level - 1) * 0.4);
+    state.frightCombo = 0;
+    for (var gi = 0; gi < state.ghosts.length; gi++) {
+      if (state.ghosts[gi].state === "active") {
+        state.ghosts[gi].state = "fright";
+        state.ghosts[gi].dir = DIRS[state.ghosts[gi].dir].opp;
+      }
+    }
+    state.hitstopTimer = 0.045;
+    state.impactFlashTimer = 0.06;
+    state.impactFlashColor = "brightCyan";
+    spawnShockwave(state, hc, hr, 58, "brightCyan");
+    spawnPopup(state, hc, hr, "ROOT ACCESS!", "brightCyan");
+    emitSfx(state, "levelup");
+  }
+
+  // Bonus package spawn & pickup
+  state.bonusTimer -= dt;
+  if (!state.bonusPkg && state.bonusTimer <= 0) {
+    state.bonusPkg = {
+      c: 10, r: 11,
+      label: BONUS_PKGS[state.bonusIdx % BONUS_PKGS.length],
+      life: 9.0
+    };
+    state.bonusIdx++;
+    state.bonusTimer = 16.0;
+  }
+  if (state.bonusPkg) {
+    state.bonusPkg.life -= dt;
+    if (Math.abs(h.x - state.bonusPkg.c) < 0.7 && Math.abs(h.y - state.bonusPkg.r) < 0.7) {
+      state.score += 500;
+      spawnBurst(state, state.bonusPkg.c, state.bonusPkg.r, "brightGreen", 14);
+      spawnPopup(state, state.bonusPkg.c, state.bonusPkg.r, state.bonusPkg.label + " +500", "brightGreen");
+      emitSfx(state, "tetris");
+      state.bonusPkg = null;
+    } else if (state.bonusPkg.life <= 0) {
+      state.bonusPkg = null;
+    }
+  }
+
+  // Board clear!
+  if (state.pelletsLeft <= 0) {
+    state.score += 1000 * state.level;
+    state.phase = "clear";
+    state.phaseTimer = 0;
+    spawnShockwave(state, 10, 8, 95, "brightGreen");
+    spawnPopup(state, 10, 8, "MAZE CLEAR! +" + (1000 * state.level), "brightGreen");
+    emitSfx(state, "victory");
+    checkHighScore(state);
+    return;
+  }
+
+  // Move ghosts & check collisions
+  for (var gIdx = 0; gIdx < state.ghosts.length; gIdx++) {
+    var g = state.ghosts[gIdx];
+    if (g.state === "house") {
+      g.releaseTimer -= dt;
+      if (g.releaseTimer <= 0) {
+        g.state = state.frightTimer > 0 ? "fright" : "active";
+        g.x = 10; g.y = 7; g.dir = (gIdx % 2 === 0) ? 2 : 0;
+      }
+      continue;
+    }
+    var gSpd = g.speed * (g.state === "fright" ? 0.62 : (g.state === "eyes" ? 1.85 : 1.0));
+    stepMover(state, g, gSpd, dt, false, g.state === "eyes");
+
+    if (g.state === "eyes" && Math.abs(g.x - 10) < 0.6 && Math.abs(g.y - 9) < 0.6) {
+      g.state = "active";
+      g.x = 10; g.y = 7;
+      continue;
+    }
+
+    var dx = Math.abs(h.x - g.x);
+    var dy = Math.abs(h.y - g.y);
+    if (dx < 0.62 && dy < 0.62) {
+      if (g.state === "fright") {
+        g.state = "eyes";
+        state.frightCombo++;
+        var bonus = 200 * Math.pow(2, Math.min(3, state.frightCombo - 1));
+        state.score += bonus;
+        state.hitstopTimer = 0.068;
+        state.impactFlashTimer = 0.055;
+        state.impactFlashColor = "brightCyan";
+        state.shakeMag = 3.2; state.shakeTime = 0.16;
+        spawnShockwave(state, g.x, g.y, 44, "brightCyan");
+        spawnBurst(state, g.x, g.y, g.color, 16);
+        spawnPopup(state, g.x, g.y, "FIXED: " + g.name + " +" + bonus, "brightCyan");
+        emitSfx(state, "stomp", state.frightCombo);
+      } else if (g.state === "active") {
+        state.lives--;
+        state.phase = "dying";
+        state.phaseTimer = 0;
+        state.shakeMag = 4.5; state.shakeTime = 0.25;
+        spawnBurst(state, h.x, h.y, "brightRed", 22);
+        spawnPopup(state, h.x, h.y, g.name + "!", "brightRed");
+        emitSfx(state, state.lives > 0 ? "hurt" : "gameover");
+        checkHighScore(state);
+        return;
+      }
+    }
+  }
+
+  checkHighScore(state);
+}
+
+function checkHighScore(state) {
+  if (state.score > state.bestScore) {
+    state.bestScore = state.score;
+    state.newRecordEvent = { bestScore: state.bestScore };
+  }
+}
+
+function updateEffects(state, dt) {
+  for (var i = state.particles.length - 1; i >= 0; i--) {
+    var p = state.particles[i];
+    p.life -= dt;
+    if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+    p.x += (p.vx * dt) / 13;
+    p.y += (p.vy * dt) / 13;
+  }
+  for (var s = state.shockwaves.length - 1; s >= 0; s--) {
+    var sw = state.shockwaves[s];
+    sw.life -= dt;
+    if (sw.life <= 0) { state.shockwaves.splice(s, 1); continue; }
+    sw.r = sw.maxR * (1 - sw.life / sw.maxLife);
+  }
+  for (var j = state.popups.length - 1; j >= 0; j--) {
+    var pop = state.popups[j];
+    pop.life -= dt;
+    if (pop.life <= 0) { state.popups.splice(j, 1); continue; }
+    pop.y += (pop.vy * dt) / 13;
+  }
+}
+
+// =============================================================================
+// RENDERER
+// =============================================================================
+function palColor(pal, key) {
+  switch (key) {
+    case "accent": return pal.accent;
+    case "brightRed": return pal.brightRed;
+    case "brightYellow": return pal.brightYellow;
+    case "brightGreen": return pal.brightGreen;
+    case "brightCyan": return pal.brightCyan;
+    case "brightMagenta": return pal.brightMagenta;
+    case "cyan": return pal.cyan;
+    case "muted": return pal.muted;
+    default: return pal.brightFg;
+  }
+}
+
+function drawGhost(ctx, px, py, g, pal, state) {
+  var bodyColor = g.state === "fright"
+    ? ((state.frightTimer < 1.8 && Math.floor(state.time * 10) % 2 === 0) ? pal.brightFg : pal.cyan)
+    : palColor(pal, g.color);
+
+  if (g.state !== "eyes") {
+    ctx.fillStyle = bodyColor;
+    // Pixel-art rounded ghost dome + animated wavy skirt
+    ctx.fillRect(px - 4, py - 5, 8, 2);
+    ctx.fillRect(px - 5, py - 3, 10, 6);
+    var wave = Math.floor(state.time * 8 + g.id) % 2;
+    ctx.fillRect(px - 5, py + 3, 3, wave ? 2 : 1);
+    ctx.fillRect(px - 1, py + 3, 2, wave ? 1 : 2);
+    ctx.fillRect(px + 2, py + 3, 3, wave ? 2 : 1);
+  }
+
+  // Expressive eyes looking in travel direction
+  var ex = DIRS[g.dir].dx;
+  var ey = DIRS[g.dir].dy;
+  if (g.state === "fright") {
+    ctx.fillStyle = pal.darkerBg;
+    ctx.fillRect(px - 3, py - 2, 2, 2);
+    ctx.fillRect(px + 1, py - 2, 2, 2);
+    ctx.fillRect(px - 3, py + 1, 6, 1);
+  } else {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(px - 4, py - 3, 3, 3);
+    ctx.fillRect(px + 1, py - 3, 3, 3);
+    ctx.fillStyle = pal.darkerBg;
+    ctx.fillRect(px - 3 + ex, py - 2 + ey, 1.5, 1.5);
+    ctx.fillRect(px + 2 + ex, py - 2 + ey, 1.5, 1.5);
+  }
+}
+
+function drawCard(ctx, x, y, w, h, title, pal, borderCol) {
+  ctx.fillStyle = pal.darkerBg;
+  ctx.globalAlpha = 0.88;
+  ctx.fillRect(x, y, w, h);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = pal.lightBg;
+  ctx.fillRect(x + 1, y + 1, w - 2, 11);
+  ctx.strokeStyle = borderCol || pal.muted;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  ctx.font = "bold 6.5px monospace";
+  ctx.fillStyle = borderCol || pal.accent;
+  ctx.fillText(title, x + 5, y + 9);
+}
+
+function renderGame(ctx, width, height, state, pal) {
+  if (width <= 0 || height <= 0) return;
+  var scale = height / WORLD_HEIGHT;
+  var viewW = width / scale;
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+
+  var grad = ctx.createLinearGradient(0, 0, 0, height);
+  grad.addColorStop(0, pal.darkerBg);
+  grad.addColorStop(0.55, pal.bg);
+  grad.addColorStop(1, pal.darkBg);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.scale(scale, scale);
+
+  var cell = 13;
+  var mazeW = COLS * cell;   // 273
+  var mazeH = ROWS * cell;   // 221
+  var shakeX = state.shakeTime > 0 ? (Math.random() - 0.5) * state.shakeMag * 2 : 0;
+  var shakeY = state.shakeTime > 0 ? (Math.random() - 0.5) * state.shakeMag * 2 : 0;
+  var mx = Math.round((viewW - mazeW) * 0.5 + shakeX);
+  var my = Math.round(35 + shakeY);
+
+  // Side panels (only if wide enough — gracefully fits 3:2 AND 16:9!)
+  var sideW = Math.floor((viewW - mazeW - 28) * 0.5);
+  if (sideW >= 62) {
+    var lx = mx - sideW - 8;
+    var rx = mx + mazeW + 8;
+
+    drawCard(ctx, lx, my, sideW, 112, "DAEMONS", pal, pal.red);
+    for (var gi = 0; gi < state.ghosts.length; gi++) {
+      var gh = state.ghosts[gi];
+      var gy = my + 24 + gi * 22;
+      ctx.fillStyle = gh.state === "fright" ? pal.brightCyan : palColor(pal, gh.color);
+      ctx.fillRect(lx + 6, gy - 4, 6, 6);
+      ctx.font = "bold 6.5px monospace";
+      ctx.fillStyle = pal.brightFg;
+      ctx.fillText(gh.name, lx + 16, gy + 1);
+      ctx.font = "6px monospace";
+      ctx.fillStyle = gh.state === "fright" ? pal.brightCyan : pal.darkFg;
+      ctx.fillText(gh.state === "fright" ? "PATCHABLE" : (gh.state === "house" ? "QUEUED" : "ACTIVE"), lx + 16, gy + 9);
+    }
+
+    drawCard(ctx, rx, my, sideW, 130, "TELEMETRY", pal, pal.accent);
+    var rows = [
+      ["SCORE", String(state.score), pal.brightFg],
+      ["BEST", String(Math.max(state.bestScore, state.score)), pal.brightYellow],
+      ["MAZE", "L" + state.level, pal.brightGreen],
+      ["LEFT", String(state.pelletsLeft), pal.cyan],
+      ["LIVES", "● ".repeat(Math.max(0, state.lives)).trim() || "0", pal.brightRed]
+    ];
+    for (var sr = 0; sr < rows.length; sr++) {
+      var sy = my + 22 + sr * 21;
+      ctx.font = "bold 6px monospace";
+      ctx.fillStyle = pal.darkFg;
+      ctx.fillText(rows[sr][0], rx + 6, sy);
+      ctx.font = "bold 8px monospace";
+      ctx.fillStyle = rows[sr][2];
+      ctx.fillText(rows[sr][1], rx + 6, sy + 9);
+    }
+
+    drawCard(ctx, rx, my + 138, sideW, 40, "BOOST [SPC]", pal, state.boosting ? pal.brightCyan : pal.muted);
+    ctx.fillStyle = pal.lightBg;
+    ctx.fillRect(rx + 6, my + 158, sideW - 12, 8);
+    ctx.fillStyle = state.boosting ? pal.brightCyan : pal.accent;
+    ctx.fillRect(rx + 6, my + 158, Math.round((sideW - 12) * (state.boostMeter / 100)), 8);
+  }
+
+  // Maze backdrop
+  ctx.fillStyle = pal.darkerBg;
+  ctx.globalAlpha = 0.94;
+  ctx.fillRect(mx - 2, my - 2, mazeW + 4, mazeH + 4);
+  ctx.globalAlpha = 1;
+
+  // Render glowing Omarchy O-Maze neon walls & pellets
+  var wallStroke = (state.phase === "clear" && Math.floor(state.time * 12) % 2 === 0)
+    ? pal.brightGreen
+    : (state.frightTimer > 0 ? pal.brightCyan : pal.accent);
+
+  for (var r = 0; r < ROWS; r++) {
+    for (var c = 0; c < COLS; c++) {
+      var ch = state.grid[r][c];
+      var tx = mx + c * cell;
+      var ty = my + r * cell;
+
+      if (ch === "#") {
+        ctx.fillStyle = pal.lightBg;
+        ctx.fillRect(tx + 1, ty + 1, cell - 2, cell - 2);
+        ctx.fillStyle = wallStroke;
+        // Draw glowing outline only on exposed corridor edges -> crisp Omarchy O-Maze silhouette!
+        if (r > 0 && state.grid[r - 1][c] !== "#") ctx.fillRect(tx, ty + 1, cell, 1.5);
+        if (r < ROWS - 1 && state.grid[r + 1][c] !== "#") ctx.fillRect(tx, ty + cell - 2.5, cell, 1.5);
+        if (c > 0 && state.grid[r][c - 1] !== "#") ctx.fillRect(tx + 1, ty, 1.5, cell);
+        if (c < COLS - 1 && state.grid[r][c + 1] !== "#") ctx.fillRect(tx + cell - 2.5, ty, 1.5, cell);
+      } else if (ch === "-") {
+        ctx.fillStyle = pal.brightMagenta;
+        ctx.fillRect(tx, ty + 5, cell, 2);
+      } else if (ch === ".") {
+        ctx.fillStyle = pal.brightYellow;
+        ctx.fillRect(tx + 5, ty + 5, 3, 3);
+      } else if (ch === "o") {
+        var pulse = 2.6 + Math.sin(state.time * 7) * 0.9;
+        ctx.fillStyle = pal.brightCyan;
+        ctx.beginPath();
+        ctx.arc(tx + cell * 0.5, ty + cell * 0.5, pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Subtle OMARCHY watermark inside ghost house
+  ctx.font = "bold 6px monospace";
+  ctx.textAlign = "center";
+  ctx.fillStyle = pal.muted;
+  ctx.fillText("O-MAZE", mx + 10.5 * cell, my + 9.7 * cell);
+  ctx.textAlign = "left";
+
+  // Bonus package gem
+  if (state.bonusPkg) {
+    var bx = mx + (state.bonusPkg.c + 0.5) * cell;
+    var by = my + (state.bonusPkg.r + 0.5) * cell + Math.sin(state.time * 6) * 1.5;
+    ctx.fillStyle = pal.brightGreen;
+    ctx.beginPath();
+    ctx.moveTo(bx, by - 5); ctx.lineTo(bx + 5, by); ctx.lineTo(bx, by + 5); ctx.lineTo(bx - 5, by);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Hero trail
+  for (var ti = 0; ti < state.trail.length; ti++) {
+    var trp = state.trail[ti];
+    ctx.globalAlpha = (trp.life / trp.maxLife) * 0.32;
+    ctx.fillStyle = state.boosting ? pal.brightCyan : pal.brightYellow;
+    ctx.fillRect(mx + (trp.x + 0.5) * cell - 2, my + (trp.y + 0.5) * cell - 2, 4, 4);
+  }
+  ctx.globalAlpha = 1;
+
+  // Hero chomper
+  if (state.hero && state.phase !== "gameover") {
+    var h = state.hero;
+    var hx = mx + (h.x + 0.5) * cell;
+    var hy = my + (h.y + 0.5) * cell;
+    var baseAng = [0, Math.PI * 0.5, Math.PI, -Math.PI * 0.5][h.dir] || 0;
+    var open = state.phase === "dying"
+      ? Math.min(Math.PI, state.phaseTimer * 3.2)
+      : (0.18 + Math.abs(Math.sin(h.mouth)) * 0.62);
+    ctx.fillStyle = state.boosting ? pal.brightCyan : pal.brightYellow;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.arc(hx, hy, 5.4, baseAng + open, baseAng + Math.PI * 2 - open);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Ghosts
+  for (var g2 = 0; g2 < state.ghosts.length; g2++) {
+    var gg = state.ghosts[g2];
+    drawGhost(ctx, mx + (gg.x + 0.5) * cell, my + (gg.y + 0.5) * cell, gg, pal, state);
+  }
+
+  // Shockwaves, Particles & Popups
+  for (var swi = 0; swi < state.shockwaves.length; swi++) {
+    var sw = state.shockwaves[swi];
+    ctx.globalAlpha = (sw.life / sw.maxLife) * 0.8;
+    ctx.strokeStyle = palColor(pal, sw.colorKey);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(mx + (sw.x + 0.5) * cell, my + (sw.y + 0.5) * cell, sw.r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  for (var pi = 0; pi < state.particles.length; pi++) {
+    var pt = state.particles[pi];
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = palColor(pal, pt.colorKey);
+    ctx.fillRect(Math.round(mx + (pt.x + 0.5) * cell), Math.round(my + (pt.y + 0.5) * cell), pt.size, pt.size);
+  }
+  ctx.globalAlpha = 1;
+
+  for (var pj = 0; pj < state.popups.length; pj++) {
+    var pop = state.popups[pj];
+    ctx.globalAlpha = Math.min(1, (pop.life / pop.maxLife) * 1.4);
+    ctx.font = "bold 7.5px monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = pal.darkerBg;
+    ctx.fillText(pop.text, Math.round(mx + (pop.x + 0.5) * cell) + 1, Math.round(my + (pop.y + 0.5) * cell) + 1);
+    ctx.fillStyle = palColor(pal, pop.colorKey);
+    ctx.fillText(pop.text, Math.round(mx + (pop.x + 0.5) * cell), Math.round(my + (pop.y + 0.5) * cell));
+  }
+  ctx.textAlign = "left";
+  ctx.globalAlpha = 1;
+
+  // Impact Flash
+  if (state.impactFlashTimer > 0) {
+    ctx.globalAlpha = Math.min(0.28, state.impactFlashTimer * 4.0);
+    ctx.fillStyle = palColor(pal, state.impactFlashColor);
+    ctx.fillRect(0, 22, viewW, WORLD_HEIGHT - 22);
+    ctx.globalAlpha = 1;
+  }
+
+  // Top Bar
+  ctx.fillStyle = pal.darkerBg;
+  ctx.globalAlpha = 0.94;
+  ctx.fillRect(0, 0, viewW, 22);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = state.frightTimer > 0 ? pal.brightCyan : pal.accent;
+  ctx.fillRect(0, 21, viewW, 1);
+
+  ctx.fillStyle = pal.accent;
+  for (var er = 0; er < OMARCHY_EMBLEM.length; er++) {
+    for (var ec = 0; ec < OMARCHY_EMBLEM[er].length; ec++) {
+      if (OMARCHY_EMBLEM[er].charAt(ec) === "A") ctx.fillRect(8 + ec, 5 + er, 1, 1);
+    }
+  }
+  ctx.font = "bold 9px monospace";
+  ctx.fillStyle = pal.brightFg;
+  ctx.fillText("O-MAZE RUNNER", 24, 14);
+  ctx.font = "bold 8px monospace";
+  ctx.textAlign = "center";
+  ctx.fillStyle = state.frightTimer > 0 ? pal.brightCyan : pal.brightGreen;
+  ctx.fillText(state.frightTimer > 0 ? ("ROOT ACCESS " + state.frightTimer.toFixed(1) + "s") : ("MAZE " + state.level + " • PKGS LEFT " + state.pelletsLeft), viewW * 0.5, 14);
+  ctx.textAlign = "right";
+  ctx.fillStyle = pal.brightYellow;
+  ctx.fillText("SCORE " + state.score, viewW - 8, 14);
+  ctx.textAlign = "left";
+
+  // Banners
+  if (state.dropInBannerTimer > 0) {
+    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "WASD/ARROWS STEER • SPACE BOOST • ESC EXIT", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6));
+  } else if (state.phase === "gameover") {
+    drawBanner(ctx, viewW, 110, 200, 40, "KERNEL PANIC!", "SCORE " + state.score + "  •  REBOOTING...", pal.brightRed, pal, 1);
+  } else if (state.stageBannerTimer > 0) {
+    drawBanner(ctx, viewW, 56, 178, 24, "O-MAZE SECTOR " + state.level, "", pal.accent, pal, Math.min(1, state.stageBannerTimer * 1.6));
+  }
+  if (state.themeToastTimer > 0) {
+    drawBanner(ctx, viewW, 92, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
+  }
+
+  // Bottom Hint Bar
+  ctx.fillStyle = pal.darkerBg;
+  ctx.globalAlpha = pal.isLight ? 0.86 : 0.78;
+  ctx.fillRect(0, WORLD_HEIGHT - 14, viewW, 14);
+  ctx.globalAlpha = 1;
+  ctx.font = "bold 7px monospace";
+  ctx.textAlign = "center";
+  if (state.manualMode) {
+    ctx.fillStyle = pal.fg;
+    ctx.fillText("[WASD/ARROWS] STEER  [SPACE] BOOST  [M] SOUND  [R] RESET  [TAB] AI  [ESC] QUIT", viewW * 0.5, WORLD_HEIGHT - 4);
+  } else if (state.showAttractHint) {
+    ctx.fillStyle = pal.fg;
+    ctx.globalAlpha = 0.70 + 0.30 * Math.sin(state.time * 3.0);
+    ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, WORLD_HEIGHT - 4);
+    ctx.globalAlpha = 1;
+  }
+  ctx.textAlign = "left";
+
+  ctx.fillStyle = pal.isLight ? "rgba(0,0,0,0.020)" : "rgba(0,0,0,0.065)";
+  for (var sl = 0; sl < WORLD_HEIGHT; sl += 4) ctx.fillRect(0, sl, viewW, 1);
+
+  ctx.restore();
+}
+
+function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha) {
+  var bx = Math.round((viewW - bw) * 0.5);
+  ctx.globalAlpha = alpha * 0.94;
+  ctx.fillStyle = pal.darkerBg;
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = borderCol;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = "center";
+  ctx.font = "bold 10px monospace";
+  ctx.fillStyle = borderCol;
+  ctx.fillText(title, bx + bw * 0.5, sub ? (by + 16) : (by + bh * 0.5 + 3.5));
+  if (sub) {
+    ctx.font = "bold 6.5px monospace";
+    ctx.fillStyle = pal.brightFg;
+    ctx.fillText(sub, bx + bw * 0.5, by + 29);
+  }
+  ctx.textAlign = "left";
+  ctx.globalAlpha = 1;
+}
+return { createGame: createGame, loadSavedScores: loadSavedScores, setThemeName: setThemeName, stepGame: stepGame, renderGame: renderGame, setInput: setInput, clearInputs: clearInputs, triggerDropIn: triggerDropIn, toggleManualMode: toggleManualMode, restartGame: restartGame, nextStage: nextStage, generateRandom: generateRandom, jumpToStage: jumpToStage };
+})();
+
+    const NAME = "omarchy-o-maze";
+
+    function launchParam(name) {
+      return new URLSearchParams(location.hash.slice(1)).get(name);
+    }
+
+    function hexLuminance(hex) {
+      const s = String(hex || "").replace("#", "");
+      if (s.length !== 6) return 0.1;
+      return 0.2126 * (parseInt(s.slice(0, 2), 16) / 255)
+           + 0.7152 * (parseInt(s.slice(2, 4), 16) / 255)
+           + 0.0722 * (parseInt(s.slice(4, 6), 16) / 255);
+    }
+
+    function mixHex(hexA, hexB, t) {
+      const a = String(hexA || "#000000").replace("#", "");
+      const b = String(hexB || "#ffffff").replace("#", "");
+      if (a.length !== 6 || b.length !== 6) return hexA;
+      const r = Math.round(parseInt(a.slice(0, 2), 16) * (1 - t) + parseInt(b.slice(0, 2), 16) * t);
+      const g = Math.round(parseInt(a.slice(2, 4), 16) * (1 - t) + parseInt(b.slice(2, 4), 16) * t);
+      const bl = Math.round(parseInt(a.slice(4, 6), 16) * (1 - t) + parseInt(b.slice(4, 6), 16) * t);
+      const p2 = n => (n < 16 ? "0" : "") + Math.max(0, Math.min(255, n)).toString(16);
+      return "#" + p2(r) + p2(g) + p2(bl);
+    }
+
+    function validHex(v) {
+      return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : "";
+    }
+
+    function buildPaletteFromHash() {
+      let raw = {};
+      try { raw = JSON.parse(launchParam("palette") || "{}"); } catch { raw = {}; }
+
+      const bg = validHex(raw.background) || validHex(raw.color0) || "#1a1b26";
+      const fg = validHex(raw.foreground) || validHex(raw.color7) || "#a9b1d6";
+      const modeVal = (raw.mode === "light" || raw.mode === "dark")
+        ? raw.mode
+        : ((raw.theme_type === "light" || raw.theme_type === "dark") ? raw.theme_type : (hexLuminance(bg) > 0.55 ? "light" : "dark"));
+      const isLight = modeVal === "light";
+
+      const red = validHex(raw.red) || validHex(raw.color1) || "#f7768e";
+      const yellow = validHex(raw.yellow) || validHex(raw.color3) || "#e0af68";
+      const green = validHex(raw.green) || validHex(raw.color2) || "#9ece6a";
+      const cyan = validHex(raw.cyan) || validHex(raw.color6) || "#449dab";
+      const accent = validHex(raw.accent) || validHex(raw.blue) || validHex(raw.color4) || "#7aa2f7";
+      const magenta = validHex(raw.magenta) || validHex(raw.purple) || validHex(raw.color5) || "#ad8ee6";
+
+      const pal = {
+        isLight, bg,
+        darkBg: validHex(raw.dark_background) || validHex(raw.dark_bg) || mixHex(bg, "#000000", isLight ? 0.04 : 0.22),
+        darkerBg: validHex(raw.darker_background) || validHex(raw.darker_bg) || mixHex(bg, "#000000", isLight ? 0.08 : 0.40),
+        lightBg: validHex(raw.lighter_background) || mixHex(bg, fg, isLight ? 0.08 : 0.12),
+        selection: validHex(raw.selection) || validHex(raw.selection_background) || mixHex(bg, fg, 0.14),
+        muted: validHex(raw.muted) || validHex(raw.color8) || mixHex(bg, fg, 0.35),
+        fg,
+        darkFg: validHex(raw.dark_foreground) || mixHex(fg, bg, 0.40),
+        brightFg: validHex(raw.bright_foreground) || validHex(raw.color15) || mixHex(fg, isLight ? "#000000" : "#ffffff", 0.25),
+        accent, red,
+        brightRed: validHex(raw.bright_red) || validHex(raw.color9) || red,
+        yellow,
+        brightYellow: validHex(raw.bright_yellow) || validHex(raw.color11) || yellow,
+        orange: validHex(raw.orange) || mixHex(red, yellow, 0.5),
+        green,
+        brightGreen: validHex(raw.bright_green) || validHex(raw.color10) || green,
+        cyan,
+        brightCyan: validHex(raw.bright_cyan) || validHex(raw.color14) || cyan,
+        blue: validHex(raw.blue) || validHex(raw.color4) || accent,
+        magenta,
+        brightMagenta: validHex(raw.bright_magenta) || validHex(raw.color13) || magenta,
+      };
+
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty("--background", pal.bg);
+      rootStyle.setProperty("--darker_background", pal.darkerBg);
+      rootStyle.setProperty("--lighter_background", pal.lightBg);
+      rootStyle.setProperty("--foreground", pal.fg);
+      rootStyle.setProperty("--bright_foreground", pal.brightFg);
+      rootStyle.setProperty("--accent", pal.accent);
+      rootStyle.setProperty("--muted", pal.muted);
+      rootStyle.setProperty("--green", pal.green);
+      rootStyle.setProperty("--red", pal.red);
+      rootStyle.setProperty("--yellow", pal.yellow);
+      rootStyle.setProperty("--cyan", pal.cyan);
+      return pal;
+    }
+
+    const saved = {
+      get(key, fallback) {
+        try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; }
+        catch { return fallback; }
+      },
+      set(key, value) {
+        try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {}
+      },
+    };
+
+    // Synthesized 8-bit Web Audio chiptune SFX + 16-bar looping BGM sequencer
+    let audioCtx = null;
+    let soundEnabled = saved.get("sound", true);
+    let bgmTimer = null;
+    let bgmStep = 0;
+
+    function midiFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+    const BGM_CHORDS = [
+      [57,[0,3,7]], [57,[0,3,7]], [53,[0,4,7]], [55,[0,4,7]],
+      [60,[0,4,7]], [55,[0,4,7]], [57,[0,3,7]], [52,[0,4,7]],
+      [53,[0,4,7]], [55,[0,4,7]], [60,[0,4,7]], [57,[0,3,7]],
+      [50,[0,3,7]], [53,[0,4,7]], [52,[0,4,7]], [52,[0,4,7]],
+    ];
+    const BGM_MELODY = [
+      [[0,76,4],[4,72,2],[6,74,2],[8,76,3],[11,79,3],[14,76,2]],
+      [[0,74,4],[4,72,2],[6,71,2],[8,69,6],[14,72,2]],
+      [[0,77,4],[4,76,2],[6,74,2],[8,72,4],[12,74,4]],
+      [[0,79,4],[4,77,2],[6,76,2],[8,74,6],[14,71,2]],
+      [[0,72,3],[3,76,3],[6,79,2],[8,84,4],[12,83,2],[14,79,2]],
+      [[0,79,4],[4,77,2],[6,74,2],[8,71,4],[12,74,4]],
+      [[0,76,3],[3,72,3],[6,69,2],[8,72,4],[12,76,4]],
+      [[0,76,4],[4,74,2],[6,71,2],[8,76,6],[14,79,2]],
+      [[0,81,4],[4,79,2],[6,77,2],[8,76,4],[12,77,4]],
+      [[0,79,4],[4,77,2],[6,74,2],[8,79,6],[14,81,2]],
+      [[0,84,4],[4,83,2],[6,79,2],[8,76,4],[12,79,4]],
+      [[0,81,3],[3,79,3],[6,76,2],[8,72,6],[14,74,2]],
+      [[0,74,3],[3,77,3],[6,81,2],[8,79,4],[12,77,4]],
+      [[0,77,4],[4,76,2],[6,74,2],[8,72,4],[12,76,4]],
+      [[0,76,3],[3,79,3],[6,80,2],[8,83,4],[12,80,4]],
+      [[0,83,2],[2,80,2],[4,76,2],[6,71,2],[8,76,4],[12,74,2],[14,71,2]],
+    ];
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function stepBgm() {
+      if (!soundEnabled || uiMode !== "playing" || !gameState.manualMode) return;
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const stepSec = 60 / 138 / 4;
+      const bar = Math.floor(bgmStep / 16) % 16;
+      const s = bgmStep % 16;
+      const [root, triad] = BGM_CHORDS[bar];
+
+      for (const [off, midi, len] of BGM_MELODY[bar]) {
+        if (off === s) beep(midiFreq(midi), midiFreq(midi), len * stepSec * 0.9, "square", 0.036);
+      }
+      if (s % 2 === 0) {
+        const e = s >> 1;
+        const bassMidi = root - 12 + (e === 6 ? triad[2] : (e % 2 === 1 ? 12 : 0));
+        beep(midiFreq(bassMidi), midiFreq(bassMidi), stepSec * 1.75, "triangle", 0.055);
+        const arpMidi = root + triad[e % 3] + (e % 4 === 3 ? 12 : 0);
+        beep(midiFreq(arpMidi), midiFreq(arpMidi), stepSec * 1.1, "square", 0.015);
+      }
+      if (s === 0 || s === 8 || s === 10) beep(140, 42, 0.065, "triangle", 0.06);
+      if (s === 4 || s === 12) beep(220, 110, 0.055, "sawtooth", 0.025);
+      bgmStep = (bgmStep + 1) % 256;
+    }
+
+    function syncBgmLoop() {
+      const want = soundEnabled && uiMode === "playing" && gameState.manualMode;
+      if (want && !bgmTimer) {
+        bgmTimer = setInterval(stepBgm, Math.round((60 / 138 / 4) * 1000));
+      } else if (!want && bgmTimer) {
+        clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+    }
+
+    function beep(f0, f1, dur, type, vol, delay) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t0 = ctx.currentTime + (delay || 0);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type || "square";
+      osc.frequency.setValueAtTime(Math.max(30, f0), t0);
+      if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
+      gain.gain.setValueAtTime(vol || 0.06, t0);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.01);
+    }
+
+    function playSfx(evt) {
+      if (!soundEnabled || uiMode !== "playing") return;
+      const comboMult = Math.pow(1.09, Math.min(8, Math.max(0, evt.extra || 0)));
+      switch (evt.name) {
+        case "move":    beep(240, 260, 0.025, "triangle", 0.035); break;
+        case "rotate":  beep(360, 480, 0.045, "square", 0.045); break;
+        case "hold":    beep(310, 420, 0.06, "triangle", 0.05); break;
+        case "drop":    beep(190, 82, 0.075, "sawtooth", 0.065); break;
+        case "lock":    beep(130, 95, 0.035, "triangle", 0.04); break;
+        case "clear1":  beep(440 * comboMult, 660 * comboMult, 0.09, "square", 0.065); break;
+        case "clear2":
+          beep(440 * comboMult, 587 * comboMult, 0.08, "square", 0.07);
+          beep(587 * comboMult, 880 * comboMult, 0.10, "square", 0.07, 0.06);
+          break;
+        case "clear3":
+          beep(523 * comboMult, 659 * comboMult, 0.08, "square", 0.075);
+          beep(659 * comboMult, 784 * comboMult, 0.08, "square", 0.075, 0.06);
+          beep(784 * comboMult, 1046 * comboMult, 0.12, "square", 0.08, 0.12);
+          break;
+        case "tetris":
+        case "tspin":
+          beep(523, 523, 0.07, "square", 0.085, 0.00);
+          beep(659, 659, 0.07, "square", 0.085, 0.06);
+          beep(784, 784, 0.07, "square", 0.085, 0.12);
+          beep(1046, 1318, 0.20, "square", 0.095, 0.18);
+          break;
+        case "levelup":
+          beep(440, 440, 0.07, "triangle", 0.075, 0.00);
+          beep(554, 554, 0.07, "triangle", 0.075, 0.07);
+          beep(659, 880, 0.15, "triangle", 0.085, 0.14);
+          break;
+        case "dropin":
+          beep(523, 523, 0.07, "square", 0.07, 0.00);
+          beep(659, 659, 0.07, "square", 0.07, 0.07);
+          beep(784, 784, 0.11, "square", 0.08, 0.14);
+          break;
+        case "gameover":
+          beep(330, 180, 0.16, "sawtooth", 0.08, 0.00);
+          beep(180, 75, 0.28, "sawtooth", 0.085, 0.14);
+          break;
+        case "jump":       beep(240, 520, 0.09, "square", 0.07); break;
+        case "doublejump": beep(420, 780, 0.10, "square", 0.07); break;
+        case "swim":       beep(210, 340, 0.08, "triangle", 0.07); break;
+        case "dash":       beep(520, 140, 0.11, "sawtooth", 0.06); break;
+        case "spring":     beep(220, 880, 0.16, "square", 0.08); break;
+        case "pkg": {
+          const pitch = 660 + ((evt.extra || 0) % 6) * 55;
+          beep(pitch, pitch * 1.35, 0.07, "square", 0.06);
+          break;
+        }
+        case "stomp": {
+          const mult = Math.pow(1.12, Math.min(6, evt.extra || 1));
+          beep(300 * mult, 140, 0.07, "square", 0.08);
+          beep(440 * mult, 680 * mult, 0.08, "square", 0.06, 0.04);
+          break;
+        }
+        case "clock":
+          beep(1040, 1040, 0.06, "triangle", 0.08);
+          beep(1320, 1320, 0.08, "triangle", 0.07, 0.05);
+          break;
+        case "bosshit":
+          beep(150, 55, 0.16, "sawtooth", 0.10);
+          beep(640, 960, 0.11, "square", 0.08, 0.05);
+          break;
+        case "bossko":
+          beep(180, 40, 0.35, "sawtooth", 0.11);
+          beep(523, 523, 0.09, "square", 0.08, 0.10);
+          beep(659, 659, 0.09, "square", 0.08, 0.19);
+          beep(784, 784, 0.09, "square", 0.08, 0.28);
+          beep(1046, 1046, 0.22, "square", 0.09, 0.37);
+          break;
+        case "victory":
+          beep(523, 523, 0.08, "square", 0.08, 0.00);
+          beep(659, 659, 0.08, "square", 0.08, 0.08);
+          beep(784, 784, 0.08, "square", 0.08, 0.16);
+          beep(1046, 1046, 0.22, "square", 0.09, 0.24);
+          break;
+        case "hurt":
+          beep(220, 85, 0.14, "sawtooth", 0.08);
+          break;
+      }
+    }
+
+    const INPUT_PROFILE = "arcade";
+    const STAGE_LABELS = [];
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const titleOverlay = document.getElementById("titleOverlay");
+    const pauseOverlay = document.getElementById("pauseOverlay");
+    const pauseLabel = document.getElementById("pauseLabel");
+    const stagePicker = document.getElementById("stagePicker");
+    const soundBtn = document.getElementById("soundBtn");
+
+    let pal = buildPaletteFromHash();
+    window.addEventListener("hashchange", () => { pal = buildPaletteFromHash(); });
+
+    const seedParam = launchParam("seed");
+    const initialSeed = seedParam !== null ? (Number(seedParam) || 42) : 0;
+    const gameState = INPUT_PROFILE === "platformer"
+      ? Game.createGame(false, initialSeed ? -1 : 0, initialSeed > 0, initialSeed)
+      : Game.createGame({ manualMode: false, initialSeed });
+    gameState.showAttractHint = false;
+    Game.loadSavedScores(gameState, saved.get("scores", {}));
+
+    let uiMode = "title";
+    let selectedStage = initialSeed ? -1 : 0;
+
+    function doRestart() {
+      if (Game.restartGame) Game.restartGame(gameState);
+      else if (Game.restartStage) Game.restartStage(gameState);
+    }
+    function doRandom(seed) {
+      if (Game.generateRandom) Game.generateRandom(gameState, seed || 0);
+      else if (Game.generateRandomStage) Game.generateRandomStage(gameState, seed || 0);
+    }
+    function doClearInputs() {
+      if (Game.clearInputs) Game.clearInputs(gameState);
+      else {
+        Game.setInput(gameState, "left", false);
+        Game.setInput(gameState, "right", false);
+        Game.setInput(gameState, "jump", false);
+      }
+    }
+
+    function renderStageButtons() {
+      if (!stagePicker || STAGE_LABELS.length === 0) return;
+      stagePicker.innerHTML = "";
+      for (const s of STAGE_LABELS) {
+        const btn = document.createElement("button");
+        btn.className = "stage-btn" + (selectedStage === s.idx ? " active" : "");
+        btn.textContent = s.label;
+        btn.onclick = () => {
+          selectedStage = s.idx;
+          renderStageButtons();
+          if (s.idx < 0) doRandom(initialSeed || 0);
+          else if (Game.jumpToStage) Game.jumpToStage(gameState, s.idx);
+        };
+        stagePicker.appendChild(btn);
+      }
+    }
+    renderStageButtons();
+
+    function updateSoundLabel() {
+      soundBtn.textContent = "SOUND: " + (soundEnabled ? "ON (M)" : "OFF (M)");
+      syncBgmLoop();
+    }
+    updateSoundLabel();
+
+    function leaveToGameVibes() {
+      if (history.length > 1) history.back();
+      else window.close();
+    }
+
+    function startPlaying() {
+      ensureAudio();
+      uiMode = "playing";
+      titleOverlay.classList.add("hidden");
+      pauseOverlay.classList.add("hidden");
+      gameState.showAttractHint = true;
+      if (STAGE_LABELS.length > 0) {
+        if (selectedStage < 0) doRandom(initialSeed || 0);
+        else if (Game.jumpToStage) Game.jumpToStage(gameState, selectedStage);
+      } else {
+        doRestart();
+      }
+      Game.triggerDropIn(gameState);
+      bgmStep = 0;
+      syncBgmLoop();
+    }
+
+    function setPaused(paused) {
+      if (uiMode === "title") return;
+      uiMode = paused ? "paused" : "playing";
+      pauseOverlay.classList.toggle("hidden", !paused);
+      if (paused) {
+        pauseLabel.textContent = gameState.level
+          ? (gameState.level.code + "  " + gameState.level.name)
+          : ("SCORE " + (gameState.score || 0) + "  •  LINES " + (gameState.lines || 0));
+        doClearInputs();
+      }
+      syncBgmLoop();
+    }
+
+    document.getElementById("playBtn").onclick = startPlaying;
+    document.getElementById("resumeBtn").onclick = () => setPaused(false);
+    document.getElementById("restartBtn").onclick = () => { doRestart(); setPaused(false); };
+    soundBtn.onclick = () => {
+      soundEnabled = !soundEnabled;
+      saved.set("sound", soundEnabled);
+      updateSoundLabel();
+    };
+    document.getElementById("aiBtn").onclick = () => { Game.toggleManualMode(gameState); setPaused(false); syncBgmLoop(); };
+    document.getElementById("leaveBtn").onclick = leaveToGameVibes;
+
+    window.addEventListener("keydown", (e) => {
+      const code = e.code;
+
+      if (uiMode === "title") {
+        if (code === "Escape" || code === "KeyQ") { e.preventDefault(); leaveToGameVibes(); }
+        else if (code === "Space" || code === "Enter") { e.preventDefault(); startPlaying(); }
+        else if (STAGE_LABELS.length > 0 && code >= "Digit1" && code <= "Digit7") {
+          e.preventDefault();
+          selectedStage = Number(code.slice(5)) - 1;
+          renderStageButtons();
+          if (Game.jumpToStage) Game.jumpToStage(gameState, selectedStage);
+        } else if (STAGE_LABELS.length > 0 && code === "KeyG") {
+          e.preventDefault();
+          selectedStage = -1;
+          renderStageButtons();
+          doRandom(0);
+        }
+        return;
+      }
+
+      if (uiMode === "paused") {
+        if (code === "Escape" || code === "KeyP" || code === "Space") { e.preventDefault(); setPaused(false); }
+        else if (code === "KeyQ") { e.preventDefault(); leaveToGameVibes(); }
+        else if (code === "KeyR") { e.preventDefault(); doRestart(); setPaused(false); }
+        else if (code === "KeyG") { e.preventDefault(); doRandom(0); setPaused(false); }
+        else if (code === "KeyM") { e.preventDefault(); soundEnabled = !soundEnabled; saved.set("sound", soundEnabled); updateSoundLabel(); }
+        else if (code === "Tab") { e.preventDefault(); Game.toggleManualMode(gameState); setPaused(false); syncBgmLoop(); }
+        return;
+      }
+
+      if (code === "Escape" || code === "KeyP") { e.preventDefault(); setPaused(true); return; }
+      if (code === "KeyM") { e.preventDefault(); soundEnabled = !soundEnabled; saved.set("sound", soundEnabled); updateSoundLabel(); return; }
+      if (code === "Tab") { e.preventDefault(); Game.toggleManualMode(gameState); syncBgmLoop(); return; }
+      if (code === "KeyR") { e.preventDefault(); doRestart(); return; }
+      if (code === "KeyG") { e.preventDefault(); doRandom(0); return; }
+      if (code === "KeyN") {
+        e.preventDefault();
+        if (gameState.stageIndex !== undefined) {
+          if (gameState.stageIndex < 0) doRandom(0);
+          else if (Game.jumpToStage) Game.jumpToStage(gameState, gameState.stageIndex + 1);
+        }
+        return;
+      }
+      if (code >= "Digit1" && code <= "Digit9") { e.preventDefault(); if (Game.jumpToStage) Game.jumpToStage(gameState, Number(code.slice(5)) - 1); return; }
+
+      if (!gameState.manualMode && (code === "Space" || code === "Enter" || code === "ArrowLeft" || code === "ArrowRight" || code === "KeyA" || code === "KeyD" || code === "KeyW" || code === "ArrowUp")) {
+        Game.triggerDropIn(gameState);
+        syncBgmLoop();
+      }
+
+      if (INPUT_PROFILE === "platformer") {
+        if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); Game.setInput(gameState, "left", true); }
+        if (code === "ArrowRight" || code === "KeyD") { e.preventDefault(); Game.setInput(gameState, "right", true); }
+        if (code === "Space" || code === "ArrowUp" || code === "KeyW") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "jump", true); }
+        if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyK" || code === "KeyX") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "dash", true); }
+      } else if (INPUT_PROFILE === "arcade") {
+        if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); Game.setInput(gameState, "left", true); }
+        else if (code === "ArrowRight" || code === "KeyD") { e.preventDefault(); Game.setInput(gameState, "right", true); }
+        else if (code === "ArrowDown" || code === "KeyS") { e.preventDefault(); Game.setInput(gameState, "down", true); }
+        else if (code === "ArrowUp" || code === "KeyW") { e.preventDefault(); Game.setInput(gameState, "up", true); }
+        else if (code === "Space") { e.preventDefault(); Game.setInput(gameState, "primary", true); }
+        else if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyK" || code === "KeyX") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "secondary", true); }
+      } else {
+        if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "left", true); }
+        else if (code === "ArrowRight" || code === "KeyD") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "right", true); }
+        else if (code === "ArrowDown" || code === "KeyS") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "down", true); }
+        else if (code === "ArrowUp" || code === "KeyW" || code === "KeyX") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "rotCW", true); }
+        else if (code === "KeyZ" || code === "ControlLeft" || code === "ControlRight") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "rotCCW", true); }
+        else if (code === "Space") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "primary", true); }
+        else if (code === "KeyC" || code === "ShiftLeft" || code === "ShiftRight") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "hold", true); }
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const code = e.code;
+      if (INPUT_PROFILE === "platformer") {
+        if (code === "ArrowLeft" || code === "KeyA") Game.setInput(gameState, "left", false);
+        if (code === "ArrowRight" || code === "KeyD") Game.setInput(gameState, "right", false);
+        if (code === "Space" || code === "ArrowUp" || code === "KeyW") Game.setInput(gameState, "jump", false);
+      } else if (INPUT_PROFILE === "arcade") {
+        if (code === "ArrowLeft" || code === "KeyA") Game.setInput(gameState, "left", false);
+        if (code === "ArrowRight" || code === "KeyD") Game.setInput(gameState, "right", false);
+        if (code === "ArrowDown" || code === "KeyS") Game.setInput(gameState, "down", false);
+        if (code === "ArrowUp" || code === "KeyW") Game.setInput(gameState, "up", false);
+        if (code === "Space") Game.setInput(gameState, "primary", false);
+        if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyK" || code === "KeyX") Game.setInput(gameState, "secondary", false);
+      } else {
+        if (code === "ArrowLeft" || code === "KeyA") Game.setInput(gameState, "left", false);
+        if (code === "ArrowRight" || code === "KeyD") Game.setInput(gameState, "right", false);
+        if (code === "ArrowDown" || code === "KeyS") Game.setInput(gameState, "down", false);
+        if (code === "ArrowUp" || code === "KeyW" || code === "KeyX") Game.setInput(gameState, "rotCW", false);
+        if (code === "KeyZ" || code === "ControlLeft" || code === "ControlRight") Game.setInput(gameState, "rotCCW", false);
+        if (code === "Space") Game.setInput(gameState, "primary", false);
+        if (code === "KeyC" || code === "ShiftLeft" || code === "ShiftRight") Game.setInput(gameState, "hold", false);
+      }
+    });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+      canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    let lastTs = performance.now();
+    function frame(ts) {
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+
+      if (uiMode !== "paused") {
+        Game.stepGame(gameState, dt);
+        if (gameState.sfxQueue && gameState.sfxQueue.length > 0) {
+          while (gameState.sfxQueue.length > 0) playSfx(gameState.sfxQueue.shift());
+        }
+        if (gameState.newRecordEvent) {
+          const rec = gameState.newRecordEvent;
+          gameState.newRecordEvent = null;
+          saved.set("scores", rec);
+        }
+      }
+
+      Game.renderGame(ctx, canvas.width, canvas.height, gameState, pal);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>

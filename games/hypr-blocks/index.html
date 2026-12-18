@@ -2422,6 +2422,13 @@ return { createGame: createGame, loadSavedScores: loadSavedScores, setThemeName:
         if (code === "ArrowRight" || code === "KeyD") { e.preventDefault(); Game.setInput(gameState, "right", true); }
         if (code === "Space" || code === "ArrowUp" || code === "KeyW") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "jump", true); }
         if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyK" || code === "KeyX") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "dash", true); }
+      } else if (INPUT_PROFILE === "arcade") {
+        if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); Game.setInput(gameState, "left", true); }
+        else if (code === "ArrowRight" || code === "KeyD") { e.preventDefault(); Game.setInput(gameState, "right", true); }
+        else if (code === "ArrowDown" || code === "KeyS") { e.preventDefault(); Game.setInput(gameState, "down", true); }
+        else if (code === "ArrowUp" || code === "KeyW") { e.preventDefault(); Game.setInput(gameState, "up", true); }
+        else if (code === "Space") { e.preventDefault(); Game.setInput(gameState, "primary", true); }
+        else if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyK" || code === "KeyX") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "secondary", true); }
       } else {
         if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "left", true); }
         else if (code === "ArrowRight" || code === "KeyD") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "right", true); }
@@ -2439,6 +2446,13 @@ return { createGame: createGame, loadSavedScores: loadSavedScores, setThemeName:
         if (code === "ArrowLeft" || code === "KeyA") Game.setInput(gameState, "left", false);
         if (code === "ArrowRight" || code === "KeyD") Game.setInput(gameState, "right", false);
         if (code === "Space" || code === "ArrowUp" || code === "KeyW") Game.setInput(gameState, "jump", false);
+      } else if (INPUT_PROFILE === "arcade") {
+        if (code === "ArrowLeft" || code === "KeyA") Game.setInput(gameState, "left", false);
+        if (code === "ArrowRight" || code === "KeyD") Game.setInput(gameState, "right", false);
+        if (code === "ArrowDown" || code === "KeyS") Game.setInput(gameState, "down", false);
+        if (code === "ArrowUp" || code === "KeyW") Game.setInput(gameState, "up", false);
+        if (code === "Space") Game.setInput(gameState, "primary", false);
+        if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyK" || code === "KeyX") Game.setInput(gameState, "secondary", false);
       } else {
         if (code === "ArrowLeft" || code === "KeyA") Game.setInput(gameState, "left", false);
         if (code === "ArrowRight" || code === "KeyD") Game.setInput(gameState, "right", false);

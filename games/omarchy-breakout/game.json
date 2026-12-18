@@ -1,0 +1,20 @@
+{
+  "slug": "omarchy-breakout",
+  "vibesSlug": "omarchy-breakout",
+  "title": "Omarchy Breakout",
+  "subtitle": "NEON ARKANOID • OMARCHY LOGO MOSAICS + MULTIBALL",
+  "description": "Shatter giant theme-colored Omarchy O-Maze and wordmark brick mosaics with multiball, fireball, and laser power-ups",
+  "inputProfile": "arcade",
+  "modules": [
+    {
+      "name": "Game",
+      "file": "engine/game.js",
+      "exports": [
+        "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
+        "setInput", "clearInputs", "triggerDropIn", "toggleManualMode",
+        "restartGame", "nextStage", "generateRandom", "jumpToStage"
+      ]
+    }
+  ],
+  "controlsHtml": "<span class=\"key\">A/D</span> or <span class=\"key\">←/→</span> Move Paddle &nbsp; <span class=\"key\">SPACE</span> Laser &nbsp; <span class=\"key\">SHIFT</span> Dash<br><span class=\"key\">1-4</span> Mosaic &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
+}

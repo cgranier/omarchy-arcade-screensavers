@@ -1,0 +1,20 @@
+{
+  "slug": "kernel-flight",
+  "vibesSlug": "omarchy-kernel-flight",
+  "title": "Kernel Flight",
+  "subtitle": "2.5D RETRO VECTOR FLIGHT SIM • O-MAZE WARP RINGS",
+  "description": "Pilot a neon vector jet over a synthwave horizon, thread Omarchy O-Maze warp rings, and blast bug drones",
+  "inputProfile": "arcade",
+  "modules": [
+    {
+      "name": "Game",
+      "file": "engine/game.js",
+      "exports": [
+        "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
+        "setInput", "clearInputs", "triggerDropIn", "toggleManualMode",
+        "restartGame", "nextStage", "generateRandom", "jumpToStage"
+      ]
+    }
+  ],
+  "controlsHtml": "<span class=\"key\">WASD</span> or <span class=\"key\">Arrows</span> Pitch &amp; Bank &nbsp; <span class=\"key\">SPACE</span> Vulcan Cannon &nbsp; <span class=\"key\">SHIFT</span> Barrel Roll<br><span class=\"key\">1-4</span> Sector &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Autopilot &nbsp; <span class=\"key\">ESC</span> Pause"
+}

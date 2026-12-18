@@ -15,8 +15,10 @@ if [[ -L "$BIN_DIR/omarchy-launch-screensaver" ]] && [[ "$(readlink -f "$BIN_DIR
   rm -f "$BIN_DIR/omarchy-launch-screensaver"
 fi
 rm -f "$UWSM_ENV_FILE"
-rm -f "$APPS_DIR/omarchy-hypr-blocks.desktop" "$APPS_DIR/omarchy-platformer.desktop"
-rm -rf "$VIBES_ROOT/omarchy-hypr-blocks" "$VIBES_ROOT/omarchy-platformer"
+for slug in omarchy-hypr-blocks omarchy-platformer omarchy-o-maze omarchy-kernel-defenders omarchy-kernel-flight omarchy-breakout omarchy-wayland-drift omarchy-symlink-snake omarchy-pinball; do
+  rm -f "$APPS_DIR/${slug}.desktop"
+  rm -rf "$VIBES_ROOT/$slug"
+done
 
 if [[ -f "$BASH_PROFILE" ]] && grep -Fq "# >>> omarchy-arcade-screensavers >>>" "$BASH_PROFILE"; then
   sed -i '/# >>> omarchy-arcade-screensavers >>>/,/# <<< omarchy-arcade-screensavers <<</d' "$BASH_PROFILE"

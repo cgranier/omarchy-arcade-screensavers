@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#13141c"/>
+      <stop offset="100%" stop-color="#1f2336"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="10" width="236" height="236" rx="44" fill="url(#bg)" stroke="#9ece6a" stroke-width="5"/>
+  <!-- Neon Brick Rows -->
+  <g rx="4">
+    <rect x="34" y="42" width="42" height="18" rx="4" fill="#f7768e"/>
+    <rect x="82" y="42" width="42" height="18" rx="4" fill="#ff9e64"/>
+    <rect x="130" y="42" width="42" height="18" rx="4" fill="#e0af68"/>
+    <rect x="178" y="42" width="42" height="18" rx="4" fill="#9ece6a"/>
+
+    <rect x="34" y="68" width="42" height="18" rx="4" fill="#7aa2f7"/>
+    <rect x="82" y="68" width="42" height="18" rx="4" fill="#0db9d7"/>
+    <rect x="178" y="68" width="42" height="18" rx="4" fill="#bb9af7"/>
+
+    <rect x="34" y="94" width="42" height="18" rx="4" fill="#0db9d7"/>
+    <rect x="130" y="94" width="42" height="18" rx="4" fill="#7aa2f7"/>
+    <rect x="178" y="94" width="42" height="18" rx="4" fill="#9ece6a"/>
+  </g>
+  <!-- Ball trail + ball -->
+  <circle cx="144" cy="146" r="6" fill="#0db9d7" opacity="0.35"/>
+  <circle cx="136" cy="136" r="9" fill="#0db9d7" opacity="0.6"/>
+  <circle cx="128" cy="124" r="12" fill="#ff9e64" stroke="#ffffff" stroke-width="3"/>
+  <!-- Paddle -->
+  <rect x="74" y="196" width="108" height="20" rx="10" fill="#7aa2f7" stroke="#0db9d7" stroke-width="4"/>
+</svg>

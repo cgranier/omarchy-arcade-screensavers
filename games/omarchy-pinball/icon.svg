@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect x="10" y="10" width="236" height="236" rx="44" fill="#13141c" stroke="#bb9af7" stroke-width="5"/>
+  <!-- Pinball Arch Frame -->
+  <path d="M44 210 V76 A84 52 0 0 1 212 76 V210" fill="none" stroke="#7aa2f7" stroke-width="6"/>
+  <!-- 3 Neon Pop Bumpers -->
+  <circle cx="128" cy="78" r="22" fill="#1a1b26" stroke="#0db9d7" stroke-width="6"/>
+  <circle cx="84" cy="120" r="18" fill="#1a1b26" stroke="#bb9af7" stroke-width="6"/>
+  <circle cx="172" cy="120" r="18" fill="#1a1b26" stroke="#ff9e64" stroke-width="6"/>
+  <!-- Glowing Steel Ball -->
+  <circle cx="136" cy="156" r="11" fill="#c0caf5" stroke="#0db9d7" stroke-width="3"/>
+  <!-- Left & Right Flippers -->
+  <line x1="64" y1="194" x2="112" y2="210" stroke="#0db9d7" stroke-width="14" stroke-linecap="round"/>
+  <line x1="192" y1="194" x2="144" y2="210" stroke="#0db9d7" stroke-width="14" stroke-linecap="round"/>
+</svg>

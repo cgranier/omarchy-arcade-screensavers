@@ -370,7 +370,131 @@ def generate_bgm_platformer() -> None:
         print(f"Generated 8-bit soundtrack {ogg_out} ({ogg_out.stat().st_size:,} bytes, {dur:.2f}s seamless loop)")
 
 
+def generate_bgm_arcade() -> None:
+    """Bouncy 16-bar 144 BPM classic arcade chiptune loop (O-Maze, Defenders, Breakout, Pinball)."""
+    bpm = 144.0
+    step_sec = 60.0 / bpm / 4.0
+    total_steps = 16 * 16
+    dur = total_steps * step_sec
+    buf = [0.0] * int(round(dur * SAMPLE_RATE))
+
+    chords = [
+        (55, [0, 4, 7]), (55, [0, 4, 7]), (60, [0, 4, 7]), (62, [0, 4, 7]),
+        (52, [0, 3, 7]), (60, [0, 4, 7]), (57, [0, 3, 7]), (62, [0, 4, 7]),
+        (60, [0, 4, 7]), (62, [0, 4, 7]), (55, [0, 4, 7]), (52, [0, 3, 7]),
+        (57, [0, 3, 7]), (60, [0, 4, 7]), (62, [0, 4, 7]), (62, [0, 4, 7]),
+    ]
+    melody = [
+        [(0, 79, 2), (2, 83, 2), (4, 86, 4), (8, 83, 2), (10, 79, 2), (12, 74, 4)],
+        [(0, 79, 3), (3, 81, 3), (6, 83, 2), (8, 79, 4), (12, 74, 4)],
+        [(0, 84, 4), (4, 83, 2), (6, 79, 2), (8, 76, 4), (12, 79, 4)],
+        [(0, 81, 3), (3, 83, 3), (6, 86, 2), (8, 81, 6), (14, 79, 2)],
+        [(0, 76, 4), (4, 79, 2), (6, 83, 2), (8, 79, 4), (12, 76, 4)],
+        [(0, 84, 3), (3, 81, 3), (6, 79, 2), (8, 76, 4), (12, 79, 4)],
+        [(0, 81, 4), (4, 79, 2), (6, 76, 2), (8, 72, 4), (12, 76, 4)],
+        [(0, 74, 2), (2, 78, 2), (4, 81, 4), (8, 86, 4), (12, 81, 4)],
+        [(0, 84, 2), (2, 84, 2), (4, 88, 4), (8, 84, 2), (10, 83, 2), (12, 79, 4)],
+        [(0, 86, 4), (4, 83, 2), (6, 81, 2), (8, 78, 4), (12, 81, 4)],
+        [(0, 83, 3), (3, 86, 3), (6, 91, 2), (8, 86, 4), (12, 83, 4)],
+        [(0, 79, 4), (4, 76, 2), (6, 79, 2), (8, 83, 4), (12, 79, 4)],
+        [(0, 81, 2), (2, 84, 2), (4, 88, 4), (8, 84, 4), (12, 81, 4)],
+        [(0, 84, 3), (3, 83, 3), (6, 79, 2), (8, 76, 4), (12, 84, 4)],
+        [(0, 86, 4), (4, 81, 2), (6, 78, 2), (8, 86, 4), (12, 88, 4)],
+        [(0, 86, 2), (2, 83, 2), (4, 81, 2), (6, 78, 2), (8, 74, 4), (12, 78, 4)],
+    ]
+
+    for bar in range(16):
+        root, triad = chords[bar]
+        bs = bar * 16
+        for off, midi, ln in melody[bar]:
+            f = note_freq(midi)
+            add_tone(buf, (bs + off) * step_sec, f, f, ln * step_sec * 0.88, "pulse25", 0.14, 0.22, 6.0, 0.008)
+        for s in range(0, 16, 2):
+            e = s // 2
+            bm = root - 12 + (triad[2] if e == 7 else (12 if e % 2 == 1 else 0))
+            add_tone(buf, (bs + s) * step_sec, note_freq(bm), note_freq(bm), step_sec * 1.75, "triangle", 0.21, 0.35)
+            am = root + triad[e % 3] + 12
+            add_tone(buf, (bs + s) * step_sec, note_freq(am), note_freq(am), step_sec * 1.1, "pulse12", 0.045, 0.14)
+        for s in range(16):
+            t = (bs + s) * step_sec
+            if s in (0, 8, 10): add_tone(buf, t, 158, 42, 0.07, "triangle", 0.22, 0.01)
+            if s in (4, 12): add_tone(buf, t, 330, 130, 0.08, "noise", 0.12, 0.01)
+            elif s % 2 == 1: add_tone(buf, t, 980, 650, 0.024, "noise", 0.04, 0.01)
+
+    wav_tmp = AUDIO_DIR / "bgm_arcade.wav"
+    ogg_out = AUDIO_DIR / "bgm_arcade.ogg"
+    write_wav(wav_tmp, buf, gain=1.05)
+    res = subprocess.run(["ffmpeg", "-y", "-i", str(wav_tmp), "-c:a", "libvorbis", "-q:a", "4", str(ogg_out)], capture_output=True, text=True)
+    if res.returncode == 0 and ogg_out.is_file():
+        wav_tmp.unlink()
+        print(f"Generated 8-bit soundtrack {ogg_out} ({ogg_out.stat().st_size:,} bytes, {dur:.2f}s seamless loop)")
+
+
+def generate_bgm_synth() -> None:
+    """Driving 16-bar 132 BPM OutRun / Synthwave chiptune loop (Kernel Flight & Wayland Drift)."""
+    bpm = 132.0
+    step_sec = 60.0 / bpm / 4.0
+    total_steps = 16 * 16
+    dur = total_steps * step_sec
+    buf = [0.0] * int(round(dur * SAMPLE_RATE))
+
+    chords = [
+        (50, [0, 3, 7]), (50, [0, 3, 7]), (46, [0, 4, 7]), (48, [0, 4, 7]),
+        (50, [0, 3, 7]), (50, [0, 3, 7]), (45, [0, 3, 7]), (48, [0, 4, 7]),
+        (46, [0, 4, 7]), (48, [0, 4, 7]), (53, [0, 4, 7]), (50, [0, 3, 7]),
+        (46, [0, 4, 7]), (48, [0, 4, 7]), (45, [0, 4, 7]), (45, [0, 4, 7]),
+    ]
+    melody = [
+        [(0, 74, 6), (6, 77, 2), (8, 81, 6), (14, 79, 2)],
+        [(0, 77, 4), (4, 74, 4), (8, 72, 6), (14, 74, 2)],
+        [(0, 70, 6), (6, 74, 2), (8, 77, 6), (14, 74, 2)],
+        [(0, 72, 4), (4, 76, 4), (8, 79, 8)],
+        [(0, 74, 4), (4, 77, 4), (8, 81, 4), (12, 86, 4)],
+        [(0, 84, 4), (4, 81, 4), (8, 77, 8)],
+        [(0, 76, 6), (6, 79, 2), (8, 81, 8)],
+        [(0, 79, 4), (4, 76, 4), (8, 72, 4), (12, 76, 4)],
+        [(0, 82, 6), (6, 81, 2), (8, 77, 4), (12, 74, 4)],
+        [(0, 79, 6), (6, 77, 2), (8, 76, 4), (12, 72, 4)],
+        [(0, 81, 4), (4, 84, 4), (8, 89, 6), (14, 86, 2)],
+        [(0, 86, 6), (6, 84, 2), (8, 81, 8)],
+        [(0, 82, 4), (4, 81, 4), (8, 77, 4), (12, 82, 4)],
+        [(0, 84, 4), (4, 79, 4), (8, 76, 4), (12, 79, 4)],
+        [(0, 81, 6), (6, 79, 2), (8, 76, 4), (12, 73, 4)],
+        [(0, 76, 4), (4, 79, 4), (8, 81, 4), (12, 73, 4)],
+    ]
+
+    for bar in range(16):
+        root, triad = chords[bar]
+        bs = bar * 16
+        for off, midi, ln in melody[bar]:
+            f = note_freq(midi)
+            add_tone(buf, (bs + off) * step_sec, f, f, ln * step_sec * 0.94, "sawtooth", 0.11, 0.25, 5.2, 0.01)
+            add_tone(buf, (bs + off) * step_sec, f * 1.003, f * 1.003, ln * step_sec * 0.94, "pulse25", 0.09, 0.25)
+        # Driving 16th-note OutRun synth bassline!
+        for s in range(16):
+            bm = root - 12 + (12 if s % 4 == 2 else 0)
+            add_tone(buf, (bs + s) * step_sec, note_freq(bm), note_freq(bm), step_sec * 0.92, "sawtooth", 0.125, 0.18)
+            if s % 2 == 0:
+                am = root + triad[(s // 2) % 3] + 12
+                add_tone(buf, (bs + s) * step_sec, note_freq(am), note_freq(am), step_sec * 1.4, "pulse12", 0.042, 0.18)
+        for s in range(16):
+            t = (bs + s) * step_sec
+            if s in (0, 4, 8, 12): add_tone(buf, t, 145, 38, 0.08, "triangle", 0.24, 0.01)
+            if s in (4, 12): add_tone(buf, t, 310, 120, 0.11, "noise", 0.14, 0.01)
+            elif s % 2 == 1: add_tone(buf, t, 900, 600, 0.026, "noise", 0.04, 0.01)
+
+    wav_tmp = AUDIO_DIR / "bgm_synth.wav"
+    ogg_out = AUDIO_DIR / "bgm_synth.ogg"
+    write_wav(wav_tmp, buf, gain=1.05)
+    res = subprocess.run(["ffmpeg", "-y", "-i", str(wav_tmp), "-c:a", "libvorbis", "-q:a", "4", str(ogg_out)], capture_output=True, text=True)
+    if res.returncode == 0 and ogg_out.is_file():
+        wav_tmp.unlink()
+        print(f"Generated 8-bit soundtrack {ogg_out} ({ogg_out.stat().st_size:,} bytes, {dur:.2f}s seamless loop)")
+
+
 if __name__ == "__main__":
     generate_sfx_pack()
     generate_bgm()
     generate_bgm_platformer()
+    generate_bgm_arcade()
+    generate_bgm_synth()

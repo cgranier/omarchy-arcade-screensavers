@@ -1,0 +1,20 @@
+{
+  "slug": "symlink-snake",
+  "vibesSlug": "omarchy-symlink-snake",
+  "title": "Symlink Snake",
+  "subtitle": "NEON CYBER-SNAKE • PACKAGE FEVER + SURVIVAL AI",
+  "description": "Weave a glowing cyber-snake across the grid collecting Arch packages and golden Clock Boosts",
+  "inputProfile": "arcade",
+  "modules": [
+    {
+      "name": "Game",
+      "file": "engine/game.js",
+      "exports": [
+        "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
+        "setInput", "clearInputs", "triggerDropIn", "toggleManualMode",
+        "restartGame", "nextStage", "generateRandom", "jumpToStage"
+      ]
+    }
+  ],
+  "controlsHtml": "<span class=\"key\">WASD</span> or <span class=\"key\">Arrows</span> Steer &nbsp; <span class=\"key\">SPACE</span> Turbo Boost<br><span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
+}

@@ -1,0 +1,20 @@
+{
+  "slug": "kernel-defenders",
+  "vibesSlug": "omarchy-kernel-defenders",
+  "title": "Kernel Defenders",
+  "subtitle": "OMARCHY SPACE INVADERS • GALAGA DIVES + COREDUMP BOSS",
+  "description": "Defend the destructible OMARCHY shields from dive-bombing Linux bugs, alarm clocks, and the Coredump Mothership",
+  "inputProfile": "arcade",
+  "modules": [
+    {
+      "name": "Game",
+      "file": "engine/game.js",
+      "exports": [
+        "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
+        "setInput", "clearInputs", "triggerDropIn", "toggleManualMode",
+        "restartGame", "nextStage", "generateRandom", "jumpToStage"
+      ]
+    }
+  ],
+  "controlsHtml": "<span class=\"key\">A/D</span> or <span class=\"key\">←/→</span> Strafe &nbsp; <span class=\"key\">SPACE</span> Fire &nbsp; <span class=\"key\">SHIFT</span> Barrel-Roll Dash<br><span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
+}

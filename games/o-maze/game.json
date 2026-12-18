@@ -1,0 +1,20 @@
+{
+  "slug": "o-maze",
+  "vibesSlug": "omarchy-o-maze",
+  "title": "O-Maze Runner",
+  "subtitle": "OMARCHY PAC-MAZE • 4 LINUX DAEMON GHOSTS + ROOT ACCESS",
+  "description": "Chomp glowing package pellets through the Omarchy O-Maze while outsmarting SEGFAULT, OOM, XORG, and DKMS",
+  "inputProfile": "arcade",
+  "modules": [
+    {
+      "name": "Game",
+      "file": "engine/game.js",
+      "exports": [
+        "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
+        "setInput", "clearInputs", "triggerDropIn", "toggleManualMode",
+        "restartGame", "nextStage", "generateRandom", "jumpToStage"
+      ]
+    }
+  ],
+  "controlsHtml": "<span class=\"key\">WASD</span> or <span class=\"key\">Arrows</span> Steer &nbsp; <span class=\"key\">SPACE</span> Speed Boost<br><span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
+}
