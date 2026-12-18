@@ -1,0 +1,25 @@
+{
+  "slug": "hypr-blocks",
+  "vibesSlug": "omarchy-hypr-blocks",
+  "title": "Hypr-Blocks",
+  "subtitle": "OMARCHY TILING-WM TETRIS • SRS + T-SPINS + AUTO-AI",
+  "description": "Snap falling Hyprland terminal windows into tiled workspaces, chain 4x Hypr-Clears, and drop in anytime",
+  "modules": [
+    {
+      "name": "Pieces",
+      "file": "engine/pieces.js",
+      "exports": ["PIECE_KINDS", "PIECE_META", "SHAPES", "OMARCHY_EMBLEM", "getCells", "getKicks", "createRng", "makeShuffledBag"]
+    },
+    {
+      "name": "Game",
+      "file": "engine/game.js",
+      "deps": ["Pieces"],
+      "exports": [
+        "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
+        "setInput", "clearInputs", "triggerDropIn", "toggleManualMode",
+        "restartGame", "nextStage", "generateRandom", "jumpToStage"
+      ]
+    }
+  ],
+  "controlsHtml": "<span class=\"key\">A/D</span> or <span class=\"key\">←/→</span> Move &nbsp; <span class=\"key\">W/↑</span> Rotate CW &nbsp; <span class=\"key\">Z</span> Rotate CCW &nbsp; <span class=\"key\">S/↓</span> Soft Drop<br><span class=\"key\">SPACE</span> Hard Drop &nbsp; <span class=\"key\">C/SHIFT</span> Hold &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
+}

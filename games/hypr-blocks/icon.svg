@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#13141c"/>
+      <stop offset="100%" stop-color="#1f2335"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7aa2f7"/>
+      <stop offset="100%" stop-color="#0db9d7"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded tile backdrop -->
+  <rect x="10" y="10" width="236" height="236" rx="44" fill="url(#bg)" stroke="#7aa2f7" stroke-width="5"/>
+
+  <!-- Subtle Hyprland workspace grid -->
+  <g stroke="#292e42" stroke-width="2" opacity="0.65">
+    <line x1="68" y1="36" x2="68" y2="220"/>
+    <line x1="128" y1="36" x2="128" y2="220"/>
+    <line x1="188" y1="36" x2="188" y2="220"/>
+    <line x1="36" y1="88" x2="220" y2="88"/>
+    <line x1="36" y1="148" x2="220" y2="148"/>
+  </g>
+
+  <!-- Falling Magenta T-piece ("nvim" tiled window) -->
+  <g>
+    <path d="M98 44 h60 v48 h34 v48 h-128 v-48 h34 z" fill="#24283b" stroke="#bb9af7" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M104 50 h48 v14 h-48 z" fill="#bb9af7" opacity="0.45"/>
+    <circle cx="114" cy="57" r="3.5" fill="#c0caf5"/>
+    <circle cx="126" cy="57" r="3.5" fill="#9ece6a"/>
+    <rect x="82" y="106" width="92" height="10" rx="3" fill="#bb9af7" opacity="0.35"/>
+  </g>
+
+  <!-- Bottom-left Cyan I-piece ("ghostty" tiled window) -->
+  <g>
+    <rect x="40" y="164" width="112" height="48" rx="8" fill="#182230" stroke="#0db9d7" stroke-width="5"/>
+    <rect x="44" y="168" width="104" height="12" rx="4" fill="#0db9d7" opacity="0.4"/>
+    <circle cx="54" cy="174" r="3" fill="#c0caf5"/>
+    <circle cx="64" cy="174" r="3" fill="#7aa2f7"/>
+    <text x="54" y="201" fill="#0db9d7" font-family="monospace" font-weight="bold" font-size="18">&gt;_</text>
+  </g>
+
+  <!-- Bottom-right Green O-piece ("btop" tiled window) -->
+  <g>
+    <rect x="164" y="164" width="52" height="48" rx="8" fill="#1d2822" stroke="#9ece6a" stroke-width="5"/>
+    <rect x="168" y="168" width="44" height="12" rx="4" fill="#9ece6a" opacity="0.4"/>
+    <rect x="174" y="188" width="8" height="16" rx="2" fill="#9ece6a"/>
+    <rect x="186" y="182" width="8" height="22" rx="2" fill="#b9f27c"/>
+    <rect x="198" y="192" width="8" height="12" rx="2" fill="#e0af68"/>
+  </g>
+</svg>

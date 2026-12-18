@@ -1,0 +1,50 @@
+{
+  "slug": "platformer",
+  "vibesSlug": "omarchy-platformer",
+  "title": "Omarchy Platformer",
+  "subtitle": "OMARCHY GAME VIBES • 7 BIOMES + PROCEDURAL",
+  "description": "Speedrun the Omarchy logo across 7 biomes, squash bugs, and beat the clock",
+  "inputProfile": "platformer",
+  "stages": [
+    { "idx": 0, "label": "1-1 SKYLINE" },
+    { "idx": 1, "label": "1-2 CITADEL" },
+    { "idx": 2, "label": "1-3 SKY-ISLANDS" },
+    { "idx": 3, "label": "1-4 BOSS" },
+    { "idx": 4, "label": "1-5 UNDERWATER" },
+    { "idx": 5, "label": "1-6 SPACE" },
+    { "idx": 6, "label": "1-7 CAVERNS" },
+    { "idx": -1, "label": "RANDOM" }
+  ],
+  "modules": [
+    {
+      "name": "Sprites",
+      "file": "engine/sprites.js",
+      "exports": [
+        "HERO_RUN_1", "HERO_RUN_2", "HERO_RUN_3", "HERO_JUMP", "HERO_FALL", "HERO_DASH",
+        "BUG_WALK_1", "BUG_WALK_2", "GLITCH_BUG_1", "GLITCH_BUG_2",
+        "CLOCK_1", "CLOCK_2", "SLIME_1", "SLIME_2", "SAW_1", "SAW_2",
+        "SWOOPER_1", "SWOOPER_2", "BOSS_1", "BOSS_2",
+        "JELLY_1", "JELLY_2", "ANCHOR_CLOCK", "METEOR_1", "METEOR_2",
+        "SAT_1", "SAT_2", "CRYSTAL_1",
+        "PKG_GEM_1", "PKG_GEM_2", "SPRING_IDLE", "SPRING_BOUNCE",
+        "BOOST_PAD_1", "BOOST_PAD_2", "OMARCHY_EMBLEM", "drawSprite"
+      ]
+    },
+    {
+      "name": "Level",
+      "file": "engine/level.js",
+      "exports": ["GROUND_Y", "WORLD_HEIGHT", "STAGE_COUNT", "buildStage", "buildRandomStage"]
+    },
+    {
+      "name": "Game",
+      "file": "engine/game.js",
+      "deps": ["Sprites", "Level"],
+      "exports": [
+        "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
+        "setInput", "jumpToStage", "generateRandomStage", "restartStage",
+        "toggleManualMode", "triggerDropIn", "formatClock"
+      ]
+    }
+  ],
+  "controlsHtml": "<span class=\"key\">A/D</span> or <span class=\"key\">←/→</span> Move &nbsp; <span class=\"key\">SPACE</span> Jump / 2x Jump / Swim &nbsp; <span class=\"key\">SHIFT</span> Dash<br><span class=\"key\">1-7</span> Stage &nbsp; <span class=\"key\">G</span> Random &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
+}
