@@ -2083,6 +2083,11 @@ function drawAttractHintBar(ctx, state, pal, viewW) {
   ctx.textAlign = "center";
   ctx.fillStyle = pal.fg;
   ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, Level.WORLD_HEIGHT - 5);
+  ctx.globalAlpha = 0.55;
+  ctx.textAlign = "right";
+  ctx.font = "6px monospace";
+  ctx.fillStyle = pal.muted;
+  ctx.fillText("@cgranier • Neon", viewW - 8, Level.WORLD_HEIGHT - 5);
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;
 }

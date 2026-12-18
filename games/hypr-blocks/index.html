@@ -1966,6 +1966,11 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.fillStyle = pal.fg;
     ctx.globalAlpha = 0.70 + 0.30 * Math.sin(state.time * 3.0);
     ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, WORLD_HEIGHT - 4);
+    ctx.globalAlpha = 0.65;
+    ctx.textAlign = "right";
+    ctx.font = "6px monospace";
+    ctx.fillStyle = pal.muted;
+    ctx.fillText("@cgranier • Neon", viewW - 8, WORLD_HEIGHT - 4);
     ctx.globalAlpha = 1;
   }
   ctx.textAlign = "left";
