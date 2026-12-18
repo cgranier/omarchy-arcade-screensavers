@@ -1,30 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <!-- Smooth rounded Game Vibes tile background -->
-  <rect x="0" y="0" width="256" height="256" rx="56" fill="#1a1b26"/>
-
-  <!-- Crisp pixel-art Omarchy O-Maze + leaping runner + red bug -->
-  <g shape-rendering="crispEdges">
-    <rect x="44" y="44" width="168" height="20" fill="#7aa2f7"/>
-    <rect x="44" y="44" width="20" height="168" fill="#7aa2f7"/>
-    <rect x="192" y="44" width="20" height="168" fill="#7aa2f7"/>
-    <rect x="44" y="192" width="104" height="20" fill="#7aa2f7"/>
-    <rect x="172" y="192" width="40" height="20" fill="#7aa2f7"/>
-
-    <!-- Platform ledge -->
-    <rect x="76" y="162" width="104" height="14" fill="#9ece6a"/>
-
-    <!-- Hero leaping cleanly above the bug -->
-    <rect x="98" y="72" width="40" height="12" fill="#c0caf5"/>
-    <rect x="90" y="84" width="56" height="22" fill="#c0caf5"/>
-    <rect x="106" y="92" width="24" height="10" fill="#1a1b26"/>
-    <rect x="72" y="102" width="20" height="10" fill="#9ece6a"/>
-    <rect x="98" y="106" width="40" height="18" fill="#c0caf5"/>
-    <rect x="86" y="124" width="16" height="12" fill="#c0caf5"/>
-    <rect x="134" y="124" width="16" height="12" fill="#c0caf5"/>
-
-    <!-- Red bug patrolling below -->
-    <rect x="142" y="146" width="30" height="16" fill="#f7768e"/>
-    <rect x="148" y="152" width="6" height="6" fill="#1a1b26"/>
-    <rect x="160" y="152" width="6" height="6" fill="#1a1b26"/>
-  </g>
+  <rect width="256" height="256" rx="56" fill="#141828"/>
+  <!-- Platformer O-letter pillar -->
+  <rect x="34" y="182" width="188" height="26" rx="6" fill="#24283b" stroke="#7aa2f7" stroke-width="5"/>
+  <rect x="34" y="182" width="188" height="8" rx="3" fill="#7aa2f7"/>
+  <!-- Leaping Omarchy Cube Hero -->
+  <rect x="58" y="84" width="54" height="54" rx="8" fill="#0db9d7" stroke="#c0caf5" stroke-width="5"/>
+  <rect x="70" y="96" width="30" height="30" rx="4" fill="#13141c"/>
+  <rect x="78" y="104" width="6" height="8" fill="#0db9d7"/>
+  <rect x="88" y="104" width="6" height="8" fill="#0db9d7"/>
+  <!-- Red Bug Enemy -->
+  <ellipse cx="148" cy="166" rx="22" ry="14" fill="#f7768e"/>
+  <circle cx="141" cy="163" r="4" fill="#13141c"/>
+  <circle cx="155" cy="163" r="4" fill="#13141c"/>
+  <!-- Golden Speed Clock -->
+  <circle cx="182" cy="84" r="28" fill="#13141c" stroke="#ff9e64" stroke-width="8"/>
+  <path d="M182 84V66M182 84L196 92" stroke="#9ece6a" stroke-width="6" stroke-linecap="round"/>
 </svg>

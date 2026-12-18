@@ -1,33 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#11121a"/>
-      <stop offset="100%" stop-color="#1e2236"/>
-    </linearGradient>
-  </defs>
-  <rect x="10" y="10" width="236" height="236" rx="44" fill="url(#bg)" stroke="#f7768e" stroke-width="5"/>
-  <!-- Invader bug row -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect width="256" height="256" rx="56" fill="#10121f"/>
+  <!-- Pixel Invader Boss -->
   <g fill="#f7768e">
-    <rect x="46" y="48" width="44" height="22" rx="4"/>
-    <rect x="54" y="40" width="28" height="8" rx="2"/>
+    <rect x="86" y="46" width="84" height="16"/>
+    <rect x="66" y="62" width="124" height="22"/>
+    <rect x="52" y="84" width="152" height="20"/>
+    <rect x="74" y="104" width="24" height="14"/>
+    <rect x="158" y="104" width="24" height="14"/>
   </g>
-  <g fill="#11121a"><rect x="56" y="54" width="8" height="8"/><rect x="72" y="54" width="8" height="8"/></g>
-  <g fill="#e0af68">
-    <rect x="106" y="48" width="44" height="22" rx="4"/>
-    <rect x="114" y="40" width="28" height="8" rx="2"/>
-  </g>
-  <g fill="#11121a"><rect x="116" y="54" width="8" height="8"/><rect x="132" y="54" width="8" height="8"/></g>
-  <g fill="#bb9af7">
-    <rect x="166" y="48" width="44" height="22" rx="4"/>
-    <rect x="174" y="40" width="28" height="8" rx="2"/>
-  </g>
-  <g fill="#11121a"><rect x="176" y="54" width="8" height="8"/><rect x="192" y="54" width="8" height="8"/></g>
-  <!-- Laser beam -->
-  <rect x="123" y="84" width="10" height="72" rx="4" fill="#0db9d7"/>
-  <!-- Shield blocks -->
-  <rect x="44" y="156" width="44" height="14" rx="3" fill="#7aa2f7"/>
-  <rect x="168" y="156" width="44" height="14" rx="3" fill="#7aa2f7"/>
-  <!-- Defender ship -->
-  <path d="M128 176 L166 210 L90 210 Z" fill="#7aa2f7" stroke="#0db9d7" stroke-width="4" stroke-linejoin="round"/>
-  <rect x="122" y="190" width="12" height="12" rx="3" fill="#c0caf5"/>
+  <rect x="92" y="72" width="16" height="14" fill="#10121f"/>
+  <rect x="148" y="72" width="16" height="14" fill="#10121f"/>
+  <!-- Plasma Laser -->
+  <rect x="123" y="122" width="10" height="44" rx="4" fill="#0db9d7"/>
+  <!-- Defender Fighter -->
+  <polygon points="128,170 174,212 146,212 128,198 110,212 82,212" fill="#7aa2f7"/>
+  <rect x="120" y="182" width="16" height="16" fill="#9ece6a"/>
 </svg>

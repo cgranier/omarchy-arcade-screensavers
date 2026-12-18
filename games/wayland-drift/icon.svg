@@ -1,14 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <rect x="10" y="10" width="236" height="236" rx="44" fill="#0e0e14" stroke="#0db9d7" stroke-width="5"/>
-  <!-- Faint O-Maze core -->
-  <rect x="78" y="78" width="100" height="100" rx="6" fill="none" stroke="#7aa2f7" stroke-width="3" opacity="0.28"/>
-  <!-- Vector Asteroids -->
-  <polygon points="56,56 84,42 104,64 92,92 60,86" fill="#1a1b26" stroke="#f7768e" stroke-width="5" stroke-linejoin="round"/>
-  <polygon points="164,148 198,138 214,168 194,200 160,188" fill="#1a1b26" stroke="#e0af68" stroke-width="5" stroke-linejoin="round"/>
-  <polygon points="172,56 198,48 210,74 188,88 164,76" fill="#1a1b26" stroke="#bb9af7" stroke-width="4" stroke-linejoin="round"/>
-  <!-- Vector Laser -->
-  <circle cx="152" cy="96" r="5" fill="#0db9d7"/>
-  <!-- Vector Ship -->
-  <polygon points="134,116 96,174 114,158 144,178" fill="#1a1b26" stroke="#0db9d7" stroke-width="6" stroke-linejoin="round"/>
-  <polyline points="104,166 94,188 118,170" fill="none" stroke="#ff9e64" stroke-width="4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect width="256" height="256" rx="56" fill="#0e1018"/>
+  <!-- Wireframe Asteroids -->
+  <polygon points="56,64 92,46 116,74 96,104 62,98" fill="#1a1b26" stroke="#f7768e" stroke-width="6" stroke-linejoin="round"/>
+  <polygon points="168,144 206,136 222,172 198,204 162,190" fill="#1a1b26" stroke="#bb9af7" stroke-width="6" stroke-linejoin="round"/>
+  <polygon points="48,176 74,166 86,192 64,210 44,196" fill="#1a1b26" stroke="#ff9e64" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Vector Ship + Thruster -->
+  <polygon points="148,108 98,136 116,120 112,96" fill="#1a1b26" stroke="#0db9d7" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M108 112L86 120L106 124" fill="none" stroke="#ff9e64" stroke-width="6" stroke-linecap="round"/>
+  <!-- Laser Bolt -->
+  <circle cx="176" cy="96" r="6" fill="#0db9d7"/>
+  <circle cx="198" cy="84" r="6" fill="#0db9d7"/>
 </svg>

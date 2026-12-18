@@ -310,10 +310,8 @@ def build_game(slug: str) -> pathlib.Path:
       return typeof v === "string" && /^#[0-9a-f]{{6}}$/i.test(v) ? v : "";
     }}
 
-    function buildPaletteFromHash() {{
-      let raw = {{}};
-      try {{ raw = JSON.parse(launchParam("palette") || "{{}}"); }} catch {{ raw = {{}}; }}
-
+    function buildPaletteFromRaw(raw) {{
+      raw = raw || {{}};
       const bg = validHex(raw.background) || validHex(raw.color0) || "#1a1b26";
       const fg = validHex(raw.foreground) || validHex(raw.color7) || "#a9b1d6";
       const modeVal = (raw.mode === "light" || raw.mode === "dark")
@@ -365,6 +363,12 @@ def build_game(slug: str) -> pathlib.Path:
       rootStyle.setProperty("--yellow", pal.yellow);
       rootStyle.setProperty("--cyan", pal.cyan);
       return pal;
+    }}
+
+    function buildPaletteFromHash() {{
+      let raw = {{}};
+      try {{ raw = JSON.parse(launchParam("palette") || "{{}}"); }} catch {{ raw = {{}}; }}
+      return buildPaletteFromRaw(raw);
     }}
 
     const saved = {{
@@ -654,6 +658,12 @@ def build_game(slug: str) -> pathlib.Path:
 
     let pal = buildPaletteFromHash();
     window.addEventListener("hashchange", () => {{ pal = buildPaletteFromHash(); }});
+    window.addEventListener("vibes:palette", (e) => {{ if (e && e.detail) pal = buildPaletteFromRaw(e.detail); }});
+    window.addEventListener("message", (e) => {{
+      if (e && e.data && e.data.type === "vibes:palette" && e.data.palette) {{
+        pal = buildPaletteFromRaw(e.data.palette);
+      }}
+    }});
 
     const seedParam = launchParam("seed");
     const initialSeed = seedParam !== null ? (Number(seedParam) || 42) : 0;
@@ -708,6 +718,9 @@ def build_game(slug: str) -> pathlib.Path:
     updateSoundLabel();
 
     function leaveToGameVibes() {{
+      if (window.parent && window.parent !== window) {{
+        try {{ window.parent.postMessage({{ type: "arcade:back" }}, "*"); return; }} catch {{}}
+      }}
       if (history.length > 1) history.back();
       else window.close();
     }}

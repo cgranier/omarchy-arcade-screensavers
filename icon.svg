@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect width="256" height="256" rx="56" fill="#0f1220"/>
+  <rect x="44" y="28" width="168" height="200" rx="18" fill="#1a1f36" stroke="#7aa2f7" stroke-width="8"/>
+  <rect x="60" y="42" width="136" height="24" rx="6" fill="#0db9d7"/>
+  <rect x="60" y="76" width="136" height="90" rx="10" fill="#0e0e14" stroke="#449dab" stroke-width="5"/>
+  <!-- Omarchy O-Maze emblem on CRT screen -->
+  <rect x="98" y="91" width="60" height="60" fill="none" stroke="#9ece6a" stroke-width="6"/>
+  <rect x="112" y="105" width="32" height="32" fill="none" stroke="#0db9d7" stroke-width="5"/>
+  <rect x="123" y="116" width="10" height="10" fill="#ff9e64"/>
+  <!-- Control deck: joystick + arcade buttons -->
+  <line x1="94" y1="204" x2="94" y2="184" stroke="#c0caf5" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="94" cy="180" r="10" fill="#f7768e"/>
+  <circle cx="144" cy="196" r="9" fill="#9ece6a"/>
+  <circle cx="170" cy="188" r="9" fill="#ff9e64"/>
+</svg>

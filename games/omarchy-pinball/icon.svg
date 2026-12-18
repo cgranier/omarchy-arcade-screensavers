@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <rect x="10" y="10" width="236" height="236" rx="44" fill="#13141c" stroke="#bb9af7" stroke-width="5"/>
-  <!-- Pinball Arch Frame -->
-  <path d="M44 210 V76 A84 52 0 0 1 212 76 V210" fill="none" stroke="#7aa2f7" stroke-width="6"/>
-  <!-- 3 Neon Pop Bumpers -->
-  <circle cx="128" cy="78" r="22" fill="#1a1b26" stroke="#0db9d7" stroke-width="6"/>
-  <circle cx="84" cy="120" r="18" fill="#1a1b26" stroke="#bb9af7" stroke-width="6"/>
-  <circle cx="172" cy="120" r="18" fill="#1a1b26" stroke="#ff9e64" stroke-width="6"/>
-  <!-- Glowing Steel Ball -->
-  <circle cx="136" cy="156" r="11" fill="#c0caf5" stroke="#0db9d7" stroke-width="3"/>
-  <!-- Left & Right Flippers -->
-  <line x1="64" y1="194" x2="112" y2="210" stroke="#0db9d7" stroke-width="14" stroke-linecap="round"/>
-  <line x1="192" y1="194" x2="144" y2="210" stroke="#0db9d7" stroke-width="14" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect width="256" height="256" rx="56" fill="#121420"/>
+  <!-- Table Rails -->
+  <path d="M52 174V72L86 38H170L204 72V174L158 212M52 174L98 212" fill="none" stroke="#7aa2f7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- O-M-A Pop Bumpers -->
+  <circle cx="128" cy="82" r="22" fill="#121420" stroke="#0db9d7" stroke-width="8"/>
+  <circle cx="92" cy="122" r="18" fill="#121420" stroke="#bb9af7" stroke-width="7"/>
+  <circle cx="164" cy="122" r="18" fill="#121420" stroke="#ff9e64" stroke-width="7"/>
+  <!-- Flippers -->
+  <line x1="76" y1="194" x2="116" y2="212" stroke="#0db9d7" stroke-width="14" stroke-linecap="round"/>
+  <line x1="180" y1="194" x2="140" y2="212" stroke="#0db9d7" stroke-width="14" stroke-linecap="round"/>
+  <!-- Chrome Pinball -->
+  <circle cx="136" cy="158" r="13" fill="#c0caf5" stroke="#0db9d7" stroke-width="4"/>
 </svg>

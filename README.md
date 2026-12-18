@@ -48,7 +48,13 @@ A complete **9-game collection of theme-adaptive, playable retro arcade screensa
 
 ## Install
 
-**One-line install** (installs all 9 screensavers, Game Vibes editions, 8-bit chiptune soundtracks, and wires up the default idle rotator):
+### Option A — Omarchy Game Vibes Only (9-Game Arcade Cabinet Hub)
+Install directly through stock Omarchy Game Vibes with one command:
+```bash
+omarchy games vibes install https://github.com/cgranier/omarchy-arcade-screensavers
+```
+
+### Option B — Full Pack (All 9 Screensavers + Idle Rotator + Native Audio + Individual Game Vibes Tiles)
 ```bash
 curl -fsSL https://raw.githubusercontent.com/cgranier/omarchy-arcade-screensavers/main/install.sh | bash -s -- --set-default
 ```

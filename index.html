@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Omarchy Arcade Cabinet</title>
+  <meta name="description" content="9 theme-adaptive retro arcade games for Omarchy Game Vibes">
+  <style>
+    :root {
+      --background: #1a1b26;
+      --darker_background: #0e0e14;
+      --lighter_background: #24283b;
+      --foreground: #a9b1d6;
+      --bright_foreground: #c0caf5;
+      --accent: #7aa2f7;
+      --muted: #414868;
+      --green: #9ece6a;
+      --red: #f7768e;
+      --yellow: #e0af68;
+      --cyan: #449dab;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--darker_background);
+      color: var(--foreground);
+      font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace;
+    }
+    .hub {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(14px, 2.5vh, 28px) clamp(16px, 3vw, 40px);
+      background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 12%, var(--background)), var(--darker_background) 78%);
+    }
+    .hub.hidden { display: none; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      margin-bottom: clamp(12px, 2vh, 22px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand img {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+    .brand h1 {
+      font-size: clamp(16px, 2.3vw, 24px);
+      letter-spacing: 0.08em;
+      color: var(--bright_foreground);
+    }
+    .brand p {
+      font-size: 11px;
+      color: var(--green);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      background: var(--lighter_background);
+      color: var(--bright_foreground);
+      border: 1px solid var(--muted);
+      padding: 7px 13px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+    .btn:hover, .btn.primary {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 20%, var(--lighter_background));
+    }
+    .btn.primary {
+      background: var(--accent);
+      color: var(--darker_background);
+    }
+    .grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: clamp(10px, 1.5vw, 18px);
+    }
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; overflow-y: auto; }
+    }
+    .card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: clamp(10px, 1.4vw, 16px);
+      background: color-mix(in srgb, var(--background) 88%, transparent);
+      border: 2px solid color-mix(in srgb, var(--muted) 60%, transparent);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+      overflow: hidden;
+    }
+    .card:hover, .card.selected {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 14%, var(--background));
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+    .card img {
+      width: clamp(50px, 6.2vw, 72px);
+      height: clamp(50px, 6.2vw, 72px);
+      flex-shrink: 0;
+      border-radius: 14px;
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+    .card-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+    .num {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      background: var(--lighter_background);
+      border: 1px solid var(--muted);
+      color: var(--yellow);
+    }
+    .card.selected .num {
+      border-color: var(--accent);
+      color: var(--bright_foreground);
+    }
+    .card h2 {
+      font-size: clamp(13px, 1.45vw, 16px);
+      color: var(--bright_foreground);
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card p {
+      font-size: clamp(10px, 1vw, 11.5px);
+      color: var(--foreground);
+      opacity: 0.85;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 12px;
+      margin-top: clamp(10px, 1.6vh, 18px);
+      border-top: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+      font-size: 11px;
+      color: var(--foreground);
+    }
+    .key {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid var(--muted);
+      background: var(--lighter_background);
+      color: var(--bright_foreground);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .credit {
+      color: var(--foreground);
+      opacity: 0.72;
+      letter-spacing: 0.04em;
+    }
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: none;
+      background: var(--darker_background);
+      z-index: 20;
+    }
+    .stage.active { display: block; }
+    .stage iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+    .back-pill {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      z-index: 30;
+      background: color-mix(in srgb, var(--darker_background) 86%, transparent);
+      color: var(--bright_foreground);
+      border: 1px solid var(--accent);
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      opacity: 0.45;
+      transition: opacity 0.15s ease;
+    }
+    .back-pill:hover { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="hub" id="hub">
+    <header>
+      <div class="brand">
+        <img src="./icon.svg" alt="Omarchy Arcade">
+        <div>
+          <h1>OMARCHY ARCADE CABINET</h1>
+          <p>9 Theme-Adaptive Retro Arcade Classics</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn" id="randomBtn" type="button">RANDOM [R]</button>
+        <button class="btn primary" id="playSelectedBtn" type="button">PLAY [ENTER]</button>
+      </div>
+    </header>
+
+    <main class="grid" id="grid"></main>
+
+    <footer>
+      <div>
+        <span class="key">WASD / ARROWS</span> Browse &nbsp;
+        <span class="key">ENTER / 1-9</span> Play &nbsp;
+        <span class="key">R</span> Random &nbsp;
+        <span class="key">ESC</span> Exit
+      </div>
+      <div class="credit">Built by @cgranier with Neon</div>
+    </footer>
+  </div>
+
+  <div class="stage" id="stage">
+    <button class="back-pill" id="backBtn" type="button">← CABINET</button>
+    <iframe id="gameFrame" title="Omarchy Arcade Game" allow="autoplay"></iframe>
+  </div>
+
+  <script>
+  (() => {
+    const GAMES = [
+      { slug: "platformer",       title: "Omarchy Platformer", tag: "Platformer", desc: "Leap across the Omarchy logo, stomp bugs, beat the install clock across 7 worlds + random seeds." },
+      { slug: "hypr-blocks",      title: "Hypr-Blocks",        tag: "Puzzle",     desc: "Hyprland tiling-window Tetris with SRS wall kicks, T-spins, hold queue, and Overclock combos." },
+      { slug: "o-maze",           title: "O-Maze Runner",      tag: "Maze",       desc: "Chomp packages through neon Omarchy corridors, grab Root Access orbs, and patch daemon ghosts." },
+      { slug: "kernel-defenders", title: "Kernel Defenders",   tag: "Shooter",    desc: "Galaga-style bug waves, destructible OMARCHY bunkers, dash dodges, and Coredump Mothership bosses." },
+      { slug: "kernel-flight",    title: "Kernel Flight",      tag: "3D Flight",  desc: "Synthwave 2.5D vector jet over scrolling horizons with O-Maze warp rings and Sector Cruiser bosses." },
+      { slug: "omarchy-breakout", title: "Omarchy Breakout",   tag: "Arkanoid",   desc: "Shatter Omarchy brick mosaics with multiball, fireball, laser capsules, and mouse/keyboard control." },
+      { slug: "wayland-drift",    title: "Wayland Drift",      tag: "Vector",     desc: "Zero-G vector asteroids with seamless screen wrap, hyperspace warp, and Clock UFO powerups." },
+      { slug: "symlink-snake",    title: "Symlink Snake",      tag: "Arcade",     desc: "Smooth cyber-snake with paired ln -s teleport portals and 4 progressive filesystem stages." },
+      { slug: "omarchy-pinball",  title: "Omarchy Pinball",    tag: "Pinball",    desc: "Neon pinball with spring plunger, L/R Shift flippers, TILT, O-M-A bumpers, and 3-ball multiball." }
+    ];
+
+    let rawPalette = {};
+    function launchParam(name) {
+      const h = new URLSearchParams(location.hash.replace(/^#/, "")).get(name);
+      if (h !== null) return h;
+      return new URLSearchParams(location.search).get(name);
+    }
+    function validHex(v) { return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : ""; }
+    function hexLuminance(hex) {
+      const s = String(hex || "").replace("#", "");
+      if (s.length !== 6) return 0.1;
+      return 0.2126 * (parseInt(s.slice(0, 2), 16) / 255)
+           + 0.7152 * (parseInt(s.slice(2, 4), 16) / 255)
+           + 0.0722 * (parseInt(s.slice(4, 6), 16) / 255);
+    }
+    function mixHex(hexA, hexB, t) {
+      const a = String(hexA || "#000000").replace("#", "");
+      const b = String(hexB || "#ffffff").replace("#", "");
+      if (a.length !== 6 || b.length !== 6) return hexA;
+      const r = Math.round(parseInt(a.slice(0, 2), 16) * (1 - t) + parseInt(b.slice(0, 2), 16) * t);
+      const g = Math.round(parseInt(a.slice(2, 4), 16) * (1 - t) + parseInt(b.slice(2, 4), 16) * t);
+      const bl = Math.round(parseInt(a.slice(4, 6), 16) * (1 - t) + parseInt(b.slice(4, 6), 16) * t);
+      const p2 = n => (n < 16 ? "0" : "") + Math.max(0, Math.min(255, n)).toString(16);
+      return "#" + p2(r) + p2(g) + p2(bl);
+    }
+
+    function applyPalette(raw) {
+      rawPalette = raw || {};
+      const bg = validHex(rawPalette.background) || validHex(rawPalette.color0) || "#1a1b26";
+      const fg = validHex(rawPalette.foreground) || validHex(rawPalette.color7) || "#a9b1d6";
+      const isLight = (rawPalette.mode || rawPalette.theme_type) === "light" || (!(rawPalette.mode || rawPalette.theme_type) && hexLuminance(bg) > 0.55);
+      const s = document.documentElement.style;
+      s.setProperty("--background", bg);
+      s.setProperty("--darker_background", validHex(rawPalette.darker_background) || validHex(rawPalette.dark_bg) || mixHex(bg, "#000000", isLight ? 0.08 : 0.40));
+      s.setProperty("--lighter_background", validHex(rawPalette.lighter_background) || mixHex(bg, fg, isLight ? 0.08 : 0.12));
+      s.setProperty("--foreground", fg);
+      s.setProperty("--bright_foreground", validHex(rawPalette.bright_foreground) || validHex(rawPalette.color15) || mixHex(fg, isLight ? "#000000" : "#ffffff", 0.25));
+      s.setProperty("--accent", validHex(rawPalette.accent) || validHex(rawPalette.blue) || validHex(rawPalette.color4) || "#7aa2f7");
+      s.setProperty("--muted", validHex(rawPalette.muted) || validHex(rawPalette.color8) || mixHex(bg, fg, 0.35));
+      s.setProperty("--green", validHex(rawPalette.green) || validHex(rawPalette.color2) || "#9ece6a");
+      s.setProperty("--red", validHex(rawPalette.red) || validHex(rawPalette.color1) || "#f7768e");
+      s.setProperty("--yellow", validHex(rawPalette.yellow) || validHex(rawPalette.color3) || "#e0af68");
+      s.setProperty("--cyan", validHex(rawPalette.cyan) || validHex(rawPalette.color6) || "#449dab");
+
+      // Forward live palette changes into active game iframe!
+      if (gameFrame.contentWindow) {
+        try { gameFrame.contentWindow.postMessage({ type: "vibes:palette", palette: rawPalette }, "*"); } catch {}
+      }
+    }
+
+    function readHashPalette() {
+      let parsed = {};
+      try { parsed = JSON.parse(launchParam("palette") || "{}"); } catch { parsed = {}; }
+      applyPalette(parsed);
+    }
+
+    const hubEl = document.getElementById("hub");
+    const gridEl = document.getElementById("grid");
+    const stageEl = document.getElementById("stage");
+    const gameFrame = document.getElementById("gameFrame");
+    let selected = 0;
+    let activeSlug = "";
+
+    readHashPalette();
+    window.addEventListener("hashchange", readHashPalette);
+    window.addEventListener("vibes:palette", (e) => { if (e && e.detail) applyPalette(e.detail); });
+
+    function renderGrid() {
+      gridEl.innerHTML = "";
+      GAMES.forEach((g, i) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "card" + (i === selected ? " selected" : "");
+        card.innerHTML = `
+          <img src="./games/${g.slug}/icon.svg" alt="${g.title}">
+          <div class="card-meta">
+            <div class="card-top">
+              <span class="tag">${g.tag}</span>
+              <span class="num">${i + 1}</span>
+            </div>
+            <h2>${g.title}</h2>
+            <p>${g.desc}</p>
+          </div>
+        `;
+        card.onmouseenter = () => { selected = i; updateSelection(); };
+        card.onclick = () => launchGame(i);
+        gridEl.appendChild(card);
+      });
+    }
+
+    function updateSelection() {
+      const cards = gridEl.querySelectorAll(".card");
+      cards.forEach((el, idx) => el.classList.toggle("selected", idx === selected));
+    }
+
+    function launchGame(idx) {
+      const g = GAMES[idx];
+      if (!g) return;
+      selected = idx;
+      activeSlug = g.slug;
+      const hash = Object.keys(rawPalette).length
+        ? ("#palette=" + encodeURIComponent(JSON.stringify(rawPalette)))
+        : location.hash;
+      hubEl.classList.add("hidden");
+      stageEl.classList.add("active");
+      gameFrame.src = `./games/${g.slug}/index.html${hash}`;
+      gameFrame.onload = () => {
+        try {
+          gameFrame.contentWindow.focus();
+          if (Object.keys(rawPalette).length) {
+            gameFrame.contentWindow.postMessage({ type: "vibes:palette", palette: rawPalette }, "*");
+          }
+        } catch {}
+      };
+    }
+
+    function backToHub() {
+      activeSlug = "";
+      gameFrame.src = "about:blank";
+      stageEl.classList.remove("active");
+      hubEl.classList.remove("hidden");
+      updateSelection();
+      window.focus();
+    }
+
+    document.getElementById("backBtn").onclick = backToHub;
+    document.getElementById("playSelectedBtn").onclick = () => launchGame(selected);
+    document.getElementById("randomBtn").onclick = () => launchGame(Math.floor(Math.random() * GAMES.length));
+
+    window.addEventListener("message", (e) => {
+      if (e && e.data && e.data.type === "arcade:back") backToHub();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (activeSlug) return;
+      const code = e.code;
+      if (code === "ArrowRight" || code === "KeyD") { e.preventDefault(); selected = (selected + 1) % GAMES.length; updateSelection(); }
+      else if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); selected = (selected - 1 + GAMES.length) % GAMES.length; updateSelection(); }
+      else if (code === "ArrowDown" || code === "KeyS") { e.preventDefault(); selected = (selected + 3) % GAMES.length; updateSelection(); }
+      else if (code === "ArrowUp" || code === "KeyW") { e.preventDefault(); selected = (selected - 3 + GAMES.length) % GAMES.length; updateSelection(); }
+      else if (code === "Enter" || code === "Space") { e.preventDefault(); launchGame(selected); }
+      else if (code === "KeyR") { e.preventDefault(); launchGame(Math.floor(Math.random() * GAMES.length)); }
+      else if (code >= "Digit1" && code <= "Digit9") { e.preventDefault(); launchGame(Number(code.slice(5)) - 1); }
+      else if (code === "Escape" || code === "KeyQ") {
+        e.preventDefault();
+        if (history.length > 1) history.back();
+        else window.close();
+      }
+    });
+
+    renderGrid();
+  })();
+  </script>
+</body>
+</html>

@@ -1,24 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#13141c"/>
-      <stop offset="100%" stop-color="#1e2235"/>
-    </linearGradient>
-  </defs>
-  <rect x="10" y="10" width="236" height="236" rx="44" fill="url(#bg)" stroke="#7aa2f7" stroke-width="5"/>
-  <!-- Neon O-Maze walls -->
-  <rect x="34" y="34" width="188" height="188" rx="18" fill="none" stroke="#7aa2f7" stroke-width="8"/>
-  <path d="M72 72 h112 v112 h-112 v-68" fill="none" stroke="#0db9d7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Glowing package dots -->
-  <circle cx="53" cy="128" r="7" fill="#e0af68"/>
-  <circle cx="128" cy="53" r="7" fill="#e0af68"/>
-  <circle cx="203" cy="128" r="11" fill="#0db9d7"/>
-  <!-- Pac-Chomper -->
-  <path d="M116 128 L148 106 A36 36 0 1 0 148 150 Z" fill="#ff9e64"/>
-  <!-- Red SEGFAULT ghost -->
-  <path d="M168 158 a18 18 0 0 1 36 0 v24 l-6-6 -6 6 -6-6 -6 6 -6-6 -6 6 z" fill="#f7768e"/>
-  <circle cx="180" cy="156" r="4" fill="#fff"/>
-  <circle cx="192" cy="156" r="4" fill="#fff"/>
-  <circle cx="179" cy="156" r="2" fill="#13141c"/>
-  <circle cx="191" cy="156" r="2" fill="#13141c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect width="256" height="256" rx="56" fill="#0f111a"/>
+  <!-- Neon Maze Rails -->
+  <rect x="34" y="34" width="188" height="188" rx="20" fill="none" stroke="#0db9d7" stroke-width="8"/>
+  <path d="M34 102H86M170 102H222M34 156H86M170 156H222" stroke="#7aa2f7" stroke-width="8" stroke-linecap="round"/>
+  <!-- Hero Chomper -->
+  <path d="M116 128L158 102A48 48 0 1 0 158 154Z" fill="#ff9e64"/>
+  <!-- Package Pellets -->
+  <rect x="148" y="122" width="12" height="12" rx="3" fill="#9ece6a"/>
+  <rect x="174" y="122" width="12" height="12" rx="3" fill="#9ece6a"/>
+  <!-- Pixel Ghost -->
+  <path d="M168 68A18 18 0 0 1 204 68V92L195 85L186 92L177 85L168 92Z" fill="#f7768e"/>
+  <circle cx="180" cy="68" r="3.5" fill="#fff"/>
+  <circle cx="192" cy="68" r="3.5" fill="#fff"/>
 </svg>
