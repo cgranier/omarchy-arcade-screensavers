@@ -82,6 +82,11 @@ Item {
     engine.setInput(gameState, name, active)
   }
 
+  function setPointer(normX) {
+    if (!gameState || !engine || !engine.setPointer) return
+    engine.setPointer(gameState, normX)
+  }
+
   function clearInputs() {
     if (!gameState || !engine) return
     if (engine.clearInputs) {

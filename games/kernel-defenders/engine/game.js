@@ -87,6 +87,7 @@ function createGame(opts) {
       w: 18,
       h: 11,
       vx: 0,
+      lastDir: 1,
       fireCd: 0,
       invuln: 0.6,
       dashTimer: 0,
@@ -409,11 +410,12 @@ function stepGame(state, rawDt) {
     wantDash = ai.dash;
   }
 
+  if (moveDir !== 0) sh.lastDir = moveDir > 0 ? 1 : -1;
   if (wantDash && sh.dashCd <= 0) {
     sh.dashTimer = 0.22;
     sh.dashCd = 1.1;
     sh.invuln = Math.max(sh.invuln, 0.28);
-    sh.vx = (moveDir !== 0 ? moveDir : 1) * 320;
+    sh.vx = (moveDir !== 0 ? moveDir : (sh.lastDir || 1)) * 320;
     spawnBurst(state, sh.x, sh.y, "brightCyan", 8);
     emitSfx(state, "dash");
   }
@@ -795,12 +797,29 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.fillStyle = pal.brightYellow;
     for (var l = -18; l <= 18; l += 9) ctx.fillRect(bx + l - 2, by - 2, 4, 2);
 
-    // Boss HP bar
+    // Charge-up telegraph glow before Mothership 3-way volley!
+    if (b.fireTimer < 0.32) {
+      var chargePulse = 0.45 + 0.55 * (1 - b.fireTimer / 0.32);
+      ctx.globalAlpha = chargePulse;
+      ctx.fillStyle = pal.brightYellow;
+      ctx.beginPath(); ctx.arc(bx - 18, by + 11, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(bx,      by + 12, 3.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(bx + 18, by + 11, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // Boss HP bar (with crisp border for light & dark themes)
     var bw = 136;
+    var barBoxX = Math.round(viewW * 0.5 - bw * 0.5) - 2;
     ctx.fillStyle = pal.darkerBg;
-    ctx.fillRect(Math.round(viewW * 0.5 - bw * 0.5) - 2, 28, bw + 4, 12);
+    ctx.fillRect(barBoxX, 27, bw + 4, 14);
+    ctx.strokeStyle = pal.brightRed;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(barBoxX + 0.5, 27.5, bw + 3, 13);
+    ctx.fillStyle = pal.lightBg;
+    ctx.fillRect(barBoxX + 2, 35, bw, 4);
     ctx.fillStyle = pal.brightRed;
-    ctx.fillRect(Math.round(viewW * 0.5 - bw * 0.5), 35, Math.round(bw * (b.hp / b.maxHp)), 3);
+    ctx.fillRect(barBoxX + 2, 35, Math.round(bw * (b.hp / b.maxHp)), 4);
     ctx.font = "bold 6px monospace";
     ctx.textAlign = "center";
     ctx.fillStyle = pal.brightRed;
@@ -838,10 +857,16 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.fillRect(Math.round(ox + eb.x - 1.5), Math.round(eb.y - 3 + shakeY), 3, 7);
   }
 
-  // Defender Ship
+  // Defender Ship (translucent shield shimmer when invuln instead of vanishing)
   var sh = state.ship;
-  if (state.phase !== "gameover" && (sh.invuln <= 0 || Math.floor(state.time * 16) % 2 === 0)) {
+  if (state.phase !== "gameover") {
     var sx = Math.round(ox + sh.x), sy = Math.round(sh.y + shakeY);
+    if (sh.invuln > 0) {
+      ctx.globalAlpha = 0.50 + 0.35 * Math.sin(state.time * 28);
+      ctx.strokeStyle = pal.brightCyan;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(sx, sy, 13, 0, Math.PI * 2); ctx.stroke();
+    }
     ctx.fillStyle = sh.dashTimer > 0 ? pal.brightCyan : pal.accent;
     ctx.fillRect(sx - 9, sy, 18, 5);
     ctx.fillRect(sx - 5, sy - 4, 10, 4);
@@ -851,6 +876,7 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.fillStyle = pal.brightYellow;
     ctx.fillRect(sx - 6, sy + 5, 3, 2 + (Math.floor(state.time * 20) % 2));
     ctx.fillRect(sx + 3, sy + 5, 3, 2 + (Math.floor(state.time * 20 + 1) % 2));
+    ctx.globalAlpha = 1;
   }
 
   // Shockwaves, Particles & Popups
@@ -921,14 +947,15 @@ function renderGame(ctx, width, height, state, pal) {
 
   // Banners
   if (state.dropInBannerTimer > 0) {
-    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "A/D MOVE • SPACE FIRE • SHIFT DASH • ESC EXIT", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6, "Built by @cgranier with Neon"));
+    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "A/D MOVE • SPACE FIRE • SHIFT DASH • ESC EXIT", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6), "Built by @cgranier with Neon");
   } else if (state.phase === "gameover") {
     drawBanner(ctx, viewW, 110, 200, 40, "DEFENSE BREACHED", "SCORE " + state.score + "  •  WAVE " + state.wave + "  •  REBOOTING...", pal.brightRed, pal, 1);
   } else if (state.waveBannerTimer > 0) {
     drawBanner(ctx, viewW, 56, 186, 24, (state.wave % 3 === 0 ? "BOSS WAVE " : "INVASION WAVE ") + state.wave, "", state.wave % 3 === 0 ? pal.brightRed : pal.accent, pal, Math.min(1, state.waveBannerTimer * 1.6));
   }
   if (state.themeToastTimer > 0) {
-    drawBanner(ctx, viewW, 92, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
+    var toastY = state.dropInBannerTimer > 0 ? 108 : ((state.stageBannerTimer > 0 || state.waveBannerTimer > 0 || state.sectorBannerTimer > 0 || state.workspaceBannerTimer > 0) ? 88 : 56);
+    drawBanner(ctx, viewW, toastY, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
   }
 
   // Bottom Hint Bar
@@ -945,10 +972,10 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.fillStyle = pal.fg;
     ctx.globalAlpha = 0.70 + 0.30 * Math.sin(state.time * 3.0);
     ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, WORLD_HEIGHT - 4);
-    ctx.globalAlpha = 0.65;
+    ctx.globalAlpha = 0.72;
     ctx.textAlign = "right";
     ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
+    ctx.fillStyle = pal.fg;
     ctx.fillText("@cgranier • Neon", viewW - 8, WORLD_HEIGHT - 4);
     ctx.globalAlpha = 1;
   }
@@ -979,9 +1006,11 @@ function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha, c
     ctx.fillText(sub, bx + bw * 0.5, by + 29);
   }
   if (credit) {
-    ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
-    ctx.fillText(credit, bx + bw * 0.5, by + 40);
+    ctx.font = "6.5px monospace";
+    ctx.fillStyle = pal.fg;
+    ctx.globalAlpha = alpha * 0.82;
+    ctx.fillText(credit, bx + bw * 0.5, by + 41);
+    ctx.globalAlpha = alpha;
   }
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;

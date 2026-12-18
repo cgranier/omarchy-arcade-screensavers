@@ -178,7 +178,7 @@
       <p class="tagline">Light all 7 OMARCHY drop targets to trigger Overclock 3-Ball Multiball on a glowing theme-adaptive pinball table</p>
       
       <button id="playBtn" class="primary-btn">PRESS SPACE TO PLAY</button>
-      <div class="controls"><span class="key">A/←</span> Left Flipper &nbsp; <span class="key">D/→</span> Right Flipper &nbsp; <span class="key">SPACE</span> Nudge<br><span class="key">R</span> Reset &nbsp; <span class="key">M</span> Sound &nbsp; <span class="key">TAB</span> Auto-AI &nbsp; <span class="key">ESC</span> Pause</div>
+      <div class="controls"><span class="key">L-SHIFT / A / ←</span> Left Flipper &nbsp; <span class="key">R-SHIFT / D / →</span> Right Flipper &nbsp; <span class="key">SPACE</span> Plunger / Nudge<br><span class="key">R</span> Reset &nbsp; <span class="key">M</span> Sound &nbsp; <span class="key">TAB</span> Auto-AI &nbsp; <span class="key">ESC</span> Pause</div>
       <p class="leave">Press <span class="key">ESC</span> to return to Game Vibes</p>
       <p class="credits">Built by <strong>@cgranier</strong> with <span>Neon</span></p>
     </div>
@@ -282,16 +282,30 @@ function createGame(opts) {
     shockwaves: [],
     popups: [],
     nudgeCd: 0,
+    tiltCount: 0,
+    tiltDecay: 0,
+    tiltTimer: 0,
+    plungerReady: false,
+    plungerCharge: 0,
     ballSaveTimer: 5.0,
-    input: { left: false, right: false, nudge: false }
+    input: { left: false, right: false, leftShift: false, rightShift: false, nudge: false, plunger: false }
   };
 
-  launchBall(state, 1);
+  launchBall(state, 1, manualMode);
   return state;
 }
 
-function launchBall(state, count) {
+function launchBall(state, count, usePlunger) {
   state.ballSaveTimer = 5.0;
+  if (usePlunger && (count || 1) === 1) {
+    state.plungerReady = true;
+    state.plungerCharge = 0;
+    state.balls.push({
+      x: 194, y: 176, vx: 0, vy: 0, r: 4.5, trail: [], stuckTimer: 0, onPlunger: true
+    });
+    return;
+  }
+  state.plungerReady = false;
   for (var i = 0; i < (count || 1); i++) {
     state.balls.push({
       x: 190 - i * 16,
@@ -299,7 +313,9 @@ function launchBall(state, count) {
       vx: -85 - Math.random() * 55,
       vy: -250 - Math.random() * 45,
       r: 4.5,
-      trail: []
+      trail: [],
+      stuckTimer: 0,
+      onPlunger: false
     });
   }
 }
@@ -349,7 +365,9 @@ function spawnShockwave(state, x, y, maxR, colorKey) {
 
 function clearInputs(state) {
   if (!state || !state.input) return;
-  state.input.left = false; state.input.right = false; state.input.nudge = false;
+  state.input.left = false; state.input.right = false;
+  state.input.leftShift = false; state.input.rightShift = false;
+  state.input.nudge = false; state.input.plunger = false;
 }
 
 function triggerDropIn(state) {
@@ -374,11 +392,12 @@ function toggleManualMode(state) {
 function restartGame(state) {
   state.score = 0; state.ballsLeft = 3; state.multiplier = 1;
   state.multiballActive = false; state.combo = 0; state.phase = "playing";
+  state.tiltCount = 0; state.tiltTimer = 0;
   state.balls = [];
   for (var i = 0; i < state.targets.length; i++) state.targets[i].lit = false;
-  launchBall(state, 1);
+  launchBall(state, 1, state.manualMode);
 }
-function nextStage(state) { launchBall(state, 1); }
+function nextStage(state) { launchBall(state, 1, false); }
 function generateRandom(state) { restartGame(state); }
 function jumpToStage(state) { restartGame(state); }
 
@@ -386,9 +405,38 @@ function setInput(state, name, active) {
   if (!state || !state.input) return;
   if (name === "left") state.input.left = active;
   else if (name === "right") state.input.right = active;
-  else if (name === "primary" || name === "up" || name === "rotCW" || name === "secondary") {
-    if (active) state.input.nudge = true;
+  else if (name === "leftShift") state.input.leftShift = active;
+  else if (name === "rightShift") state.input.rightShift = active;
+  else if (name === "primary" || name === "down") {
+    if (state.plungerReady) {
+      if (active) {
+        state.input.plunger = true;
+      } else if (state.input.plunger) {
+        state.input.plunger = false;
+        releasePlunger(state);
+      }
+    } else if (active && name === "primary") {
+      state.input.nudge = true;
+    }
+  } else if (name === "up" || name === "rotCW") {
+    if (active && !state.plungerReady) state.input.nudge = true;
   }
+}
+
+function releasePlunger(state) {
+  if (!state.plungerReady) return;
+  state.plungerReady = false;
+  var power = 0.45 + 0.55 * Math.min(1, state.plungerCharge);
+  state.plungerCharge = 0;
+  for (var i = 0; i < state.balls.length; i++) {
+    if (state.balls[i].onPlunger) {
+      state.balls[i].onPlunger = false;
+      state.balls[i].vx = -75 - power * 65;
+      state.balls[i].vy = -215 - power * 145;
+      state.ballSaveTimer = 5.0;
+    }
+  }
+  emitSfx(state, "spring");
 }
 
 function collideSegment(ball, x1, y1, x2, y2, restitution, extraKick, angularVel, px, py) {
@@ -439,6 +487,19 @@ function stepGame(state, rawDt) {
   if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
   if (state.nudgeCd > 0) state.nudgeCd = Math.max(0, state.nudgeCd - dt);
   if (state.ballSaveTimer > 0) state.ballSaveTimer = Math.max(0, state.ballSaveTimer - dt);
+  if (state.tiltTimer > 0) state.tiltTimer = Math.max(0, state.tiltTimer - dt);
+  if (state.tiltCount > 0) {
+    state.tiltDecay += dt;
+    if (state.tiltDecay >= 2.2) { state.tiltDecay = 0; state.tiltCount = Math.max(0, state.tiltCount - 1); }
+  }
+  if (state.plungerReady) {
+    if (!state.manualMode) {
+      state.plungerCharge = 0.85;
+      releasePlunger(state);
+    } else if (state.input.plunger) {
+      state.plungerCharge = Math.min(1, state.plungerCharge + dt * 1.15);
+    }
+  }
 
   for (var bi = 0; bi < state.bumpers.length; bi++) {
     if (state.bumpers[bi].flash > 0) state.bumpers[bi].flash = Math.max(0, state.bumpers[bi].flash - dt);
@@ -451,19 +512,32 @@ function stepGame(state, rawDt) {
     return;
   }
 
-  // Flipper controls (Manual or Smart Auto-AI)
+  // Flipper controls (Manual with A/D, Arrows, L/R Shift, Z/Slash, or Smart Auto-AI)
   var wantLeft = false, wantRight = false;
   if (state.manualMode) {
-    wantLeft = state.input.left;
-    wantRight = state.input.right;
-    if (state.input.nudge && state.nudgeCd <= 0) {
-      state.nudgeCd = 0.6;
-      state.shakeMag = 2.5; state.shakeTime = 0.12;
-      for (var nb = 0; nb < state.balls.length; nb++) {
-        state.balls[nb].vy -= 75;
-        state.balls[nb].vx += (Math.random() - 0.5) * 60;
+    if (state.tiltTimer <= 0) {
+      wantLeft = state.input.left || state.input.leftShift;
+      wantRight = state.input.right || state.input.rightShift;
+    }
+    if (state.input.nudge && state.nudgeCd <= 0 && !state.plungerReady) {
+      state.nudgeCd = 0.55;
+      state.tiltCount++;
+      state.tiltDecay = 0;
+      if (state.tiltCount >= 3) {
+        state.tiltTimer = 2.2;
+        state.tiltCount = 0;
+        state.shakeMag = 5.0; state.shakeTime = 0.28;
+        spawnPopup(state, TABLE_W * 0.5, 130, "TILT! FLIPPERS LOCKED", "brightRed");
+        emitSfx(state, "hurt");
+      } else {
+        state.shakeMag = 2.5; state.shakeTime = 0.12;
+        for (var nb = 0; nb < state.balls.length; nb++) {
+          if (state.balls[nb].onPlunger) continue;
+          state.balls[nb].vy -= 75;
+          state.balls[nb].vx += (Math.random() - 0.5) * 60;
+        }
+        emitSfx(state, "lock");
       }
-      emitSfx(state, "lock");
     }
     state.input.nudge = false;
   } else {
@@ -502,6 +576,11 @@ function stepGame(state, rawDt) {
 
     for (var bIdx = state.balls.length - 1; bIdx >= 0; bIdx--) {
       var ball = state.balls[bIdx];
+      if (ball.onPlunger) {
+        ball.x = 194;
+        ball.y = 176 + state.plungerCharge * 14;
+        continue;
+      }
       ball.vy += GRAVITY * sdt;
       ball.x += ball.vx * sdt;
       ball.y += ball.vy * sdt;
@@ -583,11 +662,26 @@ function stepGame(state, rawDt) {
     }
   }
 
-  // Record smooth ball trails
+  // Record smooth ball trails + auto-kick failsafe if a ball ever stalls!
   for (var tb = 0; tb < state.balls.length; tb++) {
     var b2 = state.balls[tb];
     b2.trail.push({ x: b2.x, y: b2.y });
     if (b2.trail.length > 8) b2.trail.shift();
+    if (!b2.onPlunger) {
+      if (Math.hypot(b2.vx, b2.vy) < 18) {
+        b2.stuckTimer = (b2.stuckTimer || 0) + dt;
+        if (b2.stuckTimer >= 2.2) {
+          b2.stuckTimer = 0;
+          b2.vy = -240;
+          b2.vx = (TABLE_W * 0.5 - b2.x) * 1.4;
+          spawnShockwave(state, b2.x, b2.y, 26, "brightYellow");
+          spawnPopup(state, b2.x, b2.y - 8, "UNSTUCK!", "brightYellow");
+          emitSfx(state, "spring");
+        }
+      } else {
+        b2.stuckTimer = 0;
+      }
+    }
   }
 
   if (state.balls.length === 0) {
@@ -605,7 +699,7 @@ function stepGame(state, rawDt) {
         state.phase = "gameover";
         state.phaseTimer = 0;
       } else {
-        launchBall(state, 1);
+        launchBall(state, 1, state.manualMode);
       }
     }
   }
@@ -761,11 +855,34 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.textAlign = "left";
   }
 
+  // Spring Plunger Launcher visual (when ready to launch in manual mode)
+  if (state.plungerReady) {
+    var springTop = oy + 181 + state.plungerCharge * 14;
+    var springBot = oy + 206;
+    ctx.strokeStyle = state.plungerCharge > 0.65 ? pal.brightYellow : pal.brightCyan;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ox + 190, springTop); ctx.lineTo(ox + 198, springTop);
+    ctx.moveTo(ox + 194, springTop); ctx.lineTo(ox + 194, springBot);
+    ctx.stroke();
+    // Charge bar
+    ctx.fillStyle = pal.lightBg;
+    ctx.fillRect(ox + 201, oy + 168, 4, 34);
+    var chH = Math.round(34 * state.plungerCharge);
+    ctx.fillStyle = state.plungerCharge > 0.7 ? pal.brightRed : pal.brightGreen;
+    ctx.fillRect(ox + 201, oy + 202 - chH, 4, chH);
+    ctx.font = "bold 6.5px monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = pal.brightYellow;
+    ctx.fillText("HOLD SPACE TO LAUNCH", ox + TABLE_W * 0.5, oy + 158);
+    ctx.textAlign = "left";
+  }
+
   // Flippers
   var flips = [state.leftFlip, state.rightFlip];
   for (var fi = 0; fi < flips.length; fi++) {
     var fl = flips[fi];
-    ctx.strokeStyle = fl.held ? pal.brightYellow : pal.brightCyan;
+    ctx.strokeStyle = state.tiltTimer > 0 ? pal.muted : (fl.held ? pal.brightYellow : pal.brightCyan);
     ctx.lineWidth = 6;
     ctx.lineCap = "round";
     ctx.beginPath();
@@ -848,12 +965,13 @@ function renderGame(ctx, width, height, state, pal) {
 
   // Banners
   if (state.dropInBannerTimer > 0) {
-    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "A/← LEFT FLIP • D/→ RIGHT FLIP • SPACE NUDGE", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6, "Built by @cgranier with Neon"));
+    drawBanner(ctx, viewW, 56, 232, 38, "PLAYER 1 JOINED!", "L/R SHIFT or A/D FLIP • SPACE LAUNCH/NUDGE", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6), "Built by @cgranier with Neon");
   } else if (state.phase === "gameover") {
     drawBanner(ctx, viewW, 110, 200, 40, "GAME OVER", "SCORE " + state.score + "  •  NEW BALL...", pal.brightRed, pal, 1);
   }
   if (state.themeToastTimer > 0) {
-    drawBanner(ctx, viewW, 92, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
+    var toastY = state.dropInBannerTimer > 0 ? 108 : ((state.stageBannerTimer > 0 || state.waveBannerTimer > 0 || state.sectorBannerTimer > 0 || state.workspaceBannerTimer > 0) ? 88 : 56);
+    drawBanner(ctx, viewW, toastY, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
   }
 
   // Bottom Hint Bar
@@ -863,15 +981,15 @@ function renderGame(ctx, width, height, state, pal) {
   ctx.textAlign = "center";
   if (state.manualMode) {
     ctx.fillStyle = pal.fg;
-    ctx.fillText("[A/←] LEFT FLIPPER  [D/→] RIGHT FLIPPER  [SPACE] NUDGE  [M] SOUND  [R] RESET  [TAB] AI  [ESC] QUIT", viewW * 0.5, WORLD_HEIGHT - 4);
+    ctx.fillText("[L-SHIFT/A/←] LEFT  [R-SHIFT/D/→] RIGHT  [SPACE] LAUNCH/NUDGE  [M] SOUND  [R] RESET  [TAB] AI  [ESC] QUIT", viewW * 0.5, WORLD_HEIGHT - 4);
   } else if (state.showAttractHint) {
     ctx.fillStyle = pal.fg;
     ctx.globalAlpha = 0.70 + 0.30 * Math.sin(state.time * 3.0);
     ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, WORLD_HEIGHT - 4);
-    ctx.globalAlpha = 0.65;
+    ctx.globalAlpha = 0.72;
     ctx.textAlign = "right";
     ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
+    ctx.fillStyle = pal.fg;
     ctx.fillText("@cgranier • Neon", viewW - 8, WORLD_HEIGHT - 4);
     ctx.globalAlpha = 1;
   }
@@ -899,9 +1017,11 @@ function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha, c
     ctx.fillText(sub, bx + bw * 0.5, by + 29);
   }
   if (credit) {
-    ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
-    ctx.fillText(credit, bx + bw * 0.5, by + 40);
+    ctx.font = "6.5px monospace";
+    ctx.fillStyle = pal.fg;
+    ctx.globalAlpha = alpha * 0.82;
+    ctx.fillText(credit, bx + bw * 0.5, by + 41);
+    ctx.globalAlpha = alpha;
   }
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;
@@ -1013,30 +1133,118 @@ return { createGame: createGame, loadSavedScores: loadSavedScores, setThemeName:
 
     function midiFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
-    const BGM_CHORDS = [
-      [57,[0,3,7]], [57,[0,3,7]], [53,[0,4,7]], [55,[0,4,7]],
-      [60,[0,4,7]], [55,[0,4,7]], [57,[0,3,7]], [52,[0,4,7]],
-      [53,[0,4,7]], [55,[0,4,7]], [60,[0,4,7]], [57,[0,3,7]],
-      [50,[0,3,7]], [53,[0,4,7]], [52,[0,4,7]], [52,[0,4,7]],
-    ];
-    const BGM_MELODY = [
-      [[0,76,4],[4,72,2],[6,74,2],[8,76,3],[11,79,3],[14,76,2]],
-      [[0,74,4],[4,72,2],[6,71,2],[8,69,6],[14,72,2]],
-      [[0,77,4],[4,76,2],[6,74,2],[8,72,4],[12,74,4]],
-      [[0,79,4],[4,77,2],[6,76,2],[8,74,6],[14,71,2]],
-      [[0,72,3],[3,76,3],[6,79,2],[8,84,4],[12,83,2],[14,79,2]],
-      [[0,79,4],[4,77,2],[6,74,2],[8,71,4],[12,74,4]],
-      [[0,76,3],[3,72,3],[6,69,2],[8,72,4],[12,76,4]],
-      [[0,76,4],[4,74,2],[6,71,2],[8,76,6],[14,79,2]],
-      [[0,81,4],[4,79,2],[6,77,2],[8,76,4],[12,77,4]],
-      [[0,79,4],[4,77,2],[6,74,2],[8,79,6],[14,81,2]],
-      [[0,84,4],[4,83,2],[6,79,2],[8,76,4],[12,79,4]],
-      [[0,81,3],[3,79,3],[6,76,2],[8,72,6],[14,74,2]],
-      [[0,74,3],[3,77,3],[6,81,2],[8,79,4],[12,77,4]],
-      [[0,77,4],[4,76,2],[6,74,2],[8,72,4],[12,76,4]],
-      [[0,76,3],[3,79,3],[6,80,2],[8,83,4],[12,80,4]],
-      [[0,83,2],[2,80,2],[4,76,2],[6,71,2],[8,76,4],[12,74,2],[14,71,2]],
-    ];
+    const BGM_STYLE = "arcade";
+    const BGM_TRACKS = {
+      blocks: {
+        bpm: 138, lead: "square", bass: "triangle",
+        chords: [
+          [57,[0,3,7]], [57,[0,3,7]], [53,[0,4,7]], [55,[0,4,7]],
+          [60,[0,4,7]], [55,[0,4,7]], [57,[0,3,7]], [52,[0,4,7]],
+          [53,[0,4,7]], [55,[0,4,7]], [60,[0,4,7]], [57,[0,3,7]],
+          [50,[0,3,7]], [53,[0,4,7]], [52,[0,4,7]], [52,[0,4,7]],
+        ],
+        melody: [
+          [[0,76,4],[4,72,2],[6,74,2],[8,76,3],[11,79,3],[14,76,2]],
+          [[0,74,4],[4,72,2],[6,71,2],[8,69,6],[14,72,2]],
+          [[0,77,4],[4,76,2],[6,74,2],[8,72,4],[12,74,4]],
+          [[0,79,4],[4,77,2],[6,76,2],[8,74,6],[14,71,2]],
+          [[0,72,3],[3,76,3],[6,79,2],[8,84,4],[12,83,2],[14,79,2]],
+          [[0,79,4],[4,77,2],[6,74,2],[8,71,4],[12,74,4]],
+          [[0,76,3],[3,72,3],[6,69,2],[8,72,4],[12,76,4]],
+          [[0,76,4],[4,74,2],[6,71,2],[8,76,6],[14,79,2]],
+          [[0,81,4],[4,79,2],[6,77,2],[8,76,4],[12,77,4]],
+          [[0,79,4],[4,77,2],[6,74,2],[8,79,6],[14,81,2]],
+          [[0,84,4],[4,83,2],[6,79,2],[8,76,4],[12,79,4]],
+          [[0,81,3],[3,79,3],[6,76,2],[8,72,6],[14,74,2]],
+          [[0,74,3],[3,77,3],[6,81,2],[8,79,4],[12,77,4]],
+          [[0,77,4],[4,76,2],[6,74,2],[8,72,4],[12,76,4]],
+          [[0,76,3],[3,79,3],[6,80,2],[8,83,4],[12,80,4]],
+          [[0,83,2],[2,80,2],[4,76,2],[6,71,2],[8,76,4],[12,74,2],[14,71,2]],
+        ]
+      },
+      platformer: {
+        bpm: 148, lead: "square", bass: "triangle",
+        chords: [
+          [60,[0,4,7]], [55,[0,4,7]], [57,[0,3,7]], [53,[0,4,7]],
+          [60,[0,4,7]], [53,[0,4,7]], [55,[0,4,7]], [55,[0,4,7]],
+          [57,[0,3,7]], [53,[0,4,7]], [60,[0,4,7]], [55,[0,4,7]],
+          [50,[0,3,7]], [53,[0,4,7]], [55,[0,4,7]], [60,[0,4,7]],
+        ],
+        melody: [
+          [[0,72,2],[2,76,2],[4,79,4],[8,84,4],[12,79,4]],
+          [[0,83,3],[3,79,3],[6,74,2],[8,79,6],[14,76,2]],
+          [[0,76,2],[2,79,2],[4,81,4],[8,84,3],[11,81,3],[14,79,2]],
+          [[0,77,4],[4,76,2],[6,72,2],[8,77,4],[12,81,4]],
+          [[0,84,4],[4,79,2],[6,76,2],[8,72,4],[12,76,4]],
+          [[0,77,2],[2,81,2],[4,84,4],[8,81,4],[12,77,4]],
+          [[0,79,4],[4,83,2],[6,86,2],[8,83,4],[12,79,4]],
+          [[0,79,2],[2,81,2],[4,83,4],[8,86,4],[12,83,4]],
+          [[0,81,4],[4,84,2],[6,88,2],[8,84,4],[12,81,4]],
+          [[0,81,2],[2,77,2],[4,72,4],[8,77,4],[12,81,4]],
+          [[0,84,4],[4,88,2],[6,84,2],[8,79,4],[12,76,4]],
+          [[0,79,3],[3,83,3],[6,86,2],[8,83,6],[14,79,2]],
+          [[0,74,2],[2,77,2],[4,81,4],[8,86,4],[12,81,4]],
+          [[0,81,2],[2,77,2],[4,79,4],[8,81,4],[12,84,4]],
+          [[0,86,4],[4,83,2],[6,79,2],[8,83,4],[12,86,4]],
+          [[0,88,4],[4,84,4],[8,79,4],[12,84,4]],
+        ]
+      },
+      arcade: {
+        bpm: 144, lead: "square", bass: "sawtooth",
+        chords: [
+          [52,[0,3,7]], [52,[0,3,7]], [55,[0,4,7]], [57,[0,3,7]],
+          [52,[0,3,7]], [59,[0,3,7]], [57,[0,3,7]], [59,[0,4,7]],
+          [48,[0,4,7]], [50,[0,4,7]], [52,[0,3,7]], [55,[0,4,7]],
+          [48,[0,4,7]], [50,[0,4,7]], [59,[0,4,7]], [52,[0,3,7]],
+        ],
+        melody: [
+          [[0,76,2],[2,79,2],[4,83,2],[6,79,2],[8,76,4],[12,74,4]],
+          [[0,76,2],[2,79,2],[4,83,4],[8,86,4],[12,83,4]],
+          [[0,79,2],[2,83,2],[4,86,4],[8,83,4],[12,79,4]],
+          [[0,81,3],[3,79,3],[6,76,2],[8,81,4],[12,79,4]],
+          [[0,76,2],[2,74,2],[4,71,4],[8,76,4],[12,79,4]],
+          [[0,83,4],[4,79,2],[6,78,2],[8,74,4],[12,78,4]],
+          [[0,76,2],[2,79,2],[4,81,4],[8,79,4],[12,76,4]],
+          [[0,78,4],[4,79,2],[6,83,2],[8,87,6],[14,83,2]],
+          [[0,84,3],[3,79,3],[6,76,2],[8,84,4],[12,83,4]],
+          [[0,86,3],[3,81,3],[6,78,2],[8,86,4],[12,83,4]],
+          [[0,88,4],[4,86,2],[6,83,2],[8,79,4],[12,76,4]],
+          [[0,79,2],[2,83,2],[4,86,4],[8,88,4],[12,86,4]],
+          [[0,84,2],[2,83,2],[4,79,4],[8,84,4],[12,79,4]],
+          [[0,81,2],[2,83,2],[4,86,4],[8,81,4],[12,78,4]],
+          [[0,83,3],[3,87,3],[6,91,2],[8,87,4],[12,83,4]],
+          [[0,88,4],[4,83,2],[6,79,2],[8,76,6],[14,79,2]],
+        ]
+      },
+      synth: {
+        bpm: 126, lead: "sawtooth", bass: "sawtooth",
+        chords: [
+          [50,[0,3,7]], [50,[0,3,7]], [46,[0,4,7]], [48,[0,4,7]],
+          [53,[0,4,7]], [48,[0,4,7]], [50,[0,3,7]], [45,[0,4,7]],
+          [46,[0,4,7]], [48,[0,4,7]], [50,[0,3,7]], [53,[0,4,7]],
+          [46,[0,4,7]], [48,[0,4,7]], [45,[0,4,7]], [50,[0,3,7]],
+        ],
+        melody: [
+          [[0,74,6],[6,77,2],[8,81,4],[12,79,4]],
+          [[0,77,4],[4,74,4],[8,72,6],[14,74,2]],
+          [[0,70,6],[6,74,2],[8,77,4],[12,74,4]],
+          [[0,72,4],[4,76,4],[8,79,6],[14,76,2]],
+          [[0,77,6],[6,81,2],[8,84,4],[12,81,4]],
+          [[0,79,4],[4,76,4],[8,72,4],[12,76,4]],
+          [[0,74,6],[6,72,2],[8,69,4],[12,74,4]],
+          [[0,73,4],[4,76,4],[8,81,6],[14,79,2]],
+          [[0,82,6],[6,81,2],[8,77,4],[12,74,4]],
+          [[0,79,6],[6,76,2],[8,72,4],[12,76,4]],
+          [[0,81,6],[6,77,2],[8,74,4],[12,77,4]],
+          [[0,84,4],[4,81,4],[8,77,4],[12,81,4]],
+          [[0,82,4],[4,77,4],[8,74,4],[12,77,4]],
+          [[0,79,4],[4,76,4],[8,79,4],[12,84,4]],
+          [[0,81,4],[4,76,4],[8,73,4],[12,76,4]],
+          [[0,74,8],[8,81,4],[12,77,4]],
+        ]
+      }
+    };
+    const ACTIVE_BGM = BGM_TRACKS[BGM_STYLE] || BGM_TRACKS.blocks;
 
     function ensureAudio() {
       if (!soundEnabled) return null;
@@ -1052,30 +1260,30 @@ return { createGame: createGame, loadSavedScores: loadSavedScores, setThemeName:
       if (!soundEnabled || uiMode !== "playing" || !gameState.manualMode) return;
       const ctx = ensureAudio();
       if (!ctx) return;
-      const stepSec = 60 / 138 / 4;
+      const stepSec = 60 / ACTIVE_BGM.bpm / 4;
       const bar = Math.floor(bgmStep / 16) % 16;
       const s = bgmStep % 16;
-      const [root, triad] = BGM_CHORDS[bar];
+      const [root, triad] = ACTIVE_BGM.chords[bar];
 
-      for (const [off, midi, len] of BGM_MELODY[bar]) {
-        if (off === s) beep(midiFreq(midi), midiFreq(midi), len * stepSec * 0.9, "square", 0.036);
+      for (const [off, midi, len] of ACTIVE_BGM.melody[bar]) {
+        if (off === s) beep(midiFreq(midi), midiFreq(midi), len * stepSec * 0.9, ACTIVE_BGM.lead, 0.032);
       }
       if (s % 2 === 0) {
         const e = s >> 1;
         const bassMidi = root - 12 + (e === 6 ? triad[2] : (e % 2 === 1 ? 12 : 0));
-        beep(midiFreq(bassMidi), midiFreq(bassMidi), stepSec * 1.75, "triangle", 0.055);
+        beep(midiFreq(bassMidi), midiFreq(bassMidi), stepSec * 1.7, ACTIVE_BGM.bass, ACTIVE_BGM.bass === "sawtooth" ? 0.030 : 0.052);
         const arpMidi = root + triad[e % 3] + (e % 4 === 3 ? 12 : 0);
-        beep(midiFreq(arpMidi), midiFreq(arpMidi), stepSec * 1.1, "square", 0.015);
+        beep(midiFreq(arpMidi), midiFreq(arpMidi), stepSec * 1.1, "square", 0.014);
       }
-      if (s === 0 || s === 8 || s === 10) beep(140, 42, 0.065, "triangle", 0.06);
-      if (s === 4 || s === 12) beep(220, 110, 0.055, "sawtooth", 0.025);
+      if (s === 0 || s === 8 || (BGM_STYLE !== "synth" && s === 10)) beep(140, 42, 0.065, "triangle", 0.058);
+      if (s === 4 || s === 12) beep(220, 110, 0.055, "sawtooth", 0.024);
       bgmStep = (bgmStep + 1) % 256;
     }
 
     function syncBgmLoop() {
       const want = soundEnabled && uiMode === "playing" && gameState.manualMode;
       if (want && !bgmTimer) {
-        bgmTimer = setInterval(stepBgm, Math.round((60 / 138 / 4) * 1000));
+        bgmTimer = setInterval(stepBgm, Math.round((60 / ACTIVE_BGM.bpm / 4) * 1000));
       } else if (!want && bgmTimer) {
         clearInterval(bgmTimer);
         bgmTimer = null;
@@ -1269,14 +1477,27 @@ return { createGame: createGame, loadSavedScores: loadSavedScores, setThemeName:
       syncBgmLoop();
     }
 
+    function formatPauseLabel() {
+      if (gameState.level && typeof gameState.level === "object" && gameState.level.code) {
+        return gameState.level.code + "  " + gameState.level.name;
+      }
+      const parts = ["SCORE " + (gameState.score || 0)];
+      if (gameState.lines !== undefined) parts.push("LINES " + gameState.lines);
+      else if (gameState.wave !== undefined) parts.push("WAVE " + gameState.wave);
+      else if (gameState.snake) parts.push("LENGTH " + gameState.snake.length);
+      else if (gameState.ringsCleared !== undefined) parts.push("RINGS " + gameState.ringsCleared);
+      else if (gameState.stageName) parts.push("STAGE " + ((gameState.stageIdx || 0) + 1));
+      else if (typeof gameState.level === "number") parts.push("LEVEL " + gameState.level);
+      else if (gameState.ballsLeft !== undefined) parts.push("BALLS " + gameState.ballsLeft);
+      return parts.join("  •  ");
+    }
+
     function setPaused(paused) {
       if (uiMode === "title") return;
       uiMode = paused ? "paused" : "playing";
       pauseOverlay.classList.toggle("hidden", !paused);
       if (paused) {
-        pauseLabel.textContent = gameState.level
-          ? (gameState.level.code + "  " + gameState.level.name)
-          : ("SCORE " + (gameState.score || 0) + "  •  LINES " + (gameState.lines || 0));
+        pauseLabel.textContent = formatPauseLabel();
         doClearInputs();
       }
       syncBgmLoop();
@@ -1333,9 +1554,12 @@ return { createGame: createGame, loadSavedScores: loadSavedScores, setThemeName:
         if (gameState.stageIndex !== undefined) {
           if (gameState.stageIndex < 0) doRandom(0);
           else if (Game.jumpToStage) Game.jumpToStage(gameState, gameState.stageIndex + 1);
+        } else if (Game.nextStage) {
+          Game.nextStage(gameState);
         }
         return;
       }
+      if (code === "KeyI") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "invertY", true); return; }
       if (code >= "Digit1" && code <= "Digit9") { e.preventDefault(); if (Game.jumpToStage) Game.jumpToStage(gameState, Number(code.slice(5)) - 1); return; }
 
       if (!gameState.manualMode && (code === "Space" || code === "Enter" || code === "ArrowLeft" || code === "ArrowRight" || code === "KeyA" || code === "KeyD" || code === "KeyW" || code === "ArrowUp")) {
@@ -1354,7 +1578,11 @@ return { createGame: createGame, loadSavedScores: loadSavedScores, setThemeName:
         else if (code === "ArrowDown" || code === "KeyS") { e.preventDefault(); Game.setInput(gameState, "down", true); }
         else if (code === "ArrowUp" || code === "KeyW") { e.preventDefault(); Game.setInput(gameState, "up", true); }
         else if (code === "Space") { e.preventDefault(); Game.setInput(gameState, "primary", true); }
-        else if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyK" || code === "KeyX") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "secondary", true); }
+        else if (code === "ShiftLeft") { e.preventDefault(); if (!e.repeat) { Game.setInput(gameState, "secondary", true); Game.setInput(gameState, "leftShift", true); } }
+        else if (code === "ShiftRight") { e.preventDefault(); if (!e.repeat) { Game.setInput(gameState, "secondary", true); Game.setInput(gameState, "rightShift", true); } }
+        else if (code === "KeyZ") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "leftShift", true); }
+        else if (code === "Slash") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "rightShift", true); }
+        else if (code === "KeyK" || code === "KeyX") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "secondary", true); }
       } else {
         if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "left", true); }
         else if (code === "ArrowRight" || code === "KeyD") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "right", true); }
@@ -1378,7 +1606,11 @@ return { createGame: createGame, loadSavedScores: loadSavedScores, setThemeName:
         if (code === "ArrowDown" || code === "KeyS") Game.setInput(gameState, "down", false);
         if (code === "ArrowUp" || code === "KeyW") Game.setInput(gameState, "up", false);
         if (code === "Space") Game.setInput(gameState, "primary", false);
-        if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyK" || code === "KeyX") Game.setInput(gameState, "secondary", false);
+        if (code === "ShiftLeft") { Game.setInput(gameState, "secondary", false); Game.setInput(gameState, "leftShift", false); }
+        if (code === "ShiftRight") { Game.setInput(gameState, "secondary", false); Game.setInput(gameState, "rightShift", false); }
+        if (code === "KeyZ") Game.setInput(gameState, "leftShift", false);
+        if (code === "Slash") Game.setInput(gameState, "rightShift", false);
+        if (code === "KeyK" || code === "KeyX") Game.setInput(gameState, "secondary", false);
       } else {
         if (code === "ArrowLeft" || code === "KeyA") Game.setInput(gameState, "left", false);
         if (code === "ArrowRight" || code === "KeyD") Game.setInput(gameState, "right", false);
@@ -1387,6 +1619,12 @@ return { createGame: createGame, loadSavedScores: loadSavedScores, setThemeName:
         if (code === "KeyZ" || code === "ControlLeft" || code === "ControlRight") Game.setInput(gameState, "rotCCW", false);
         if (code === "Space") Game.setInput(gameState, "primary", false);
         if (code === "KeyC" || code === "ShiftLeft" || code === "ShiftRight") Game.setInput(gameState, "hold", false);
+      }
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (uiMode === "playing" && gameState.manualMode && Game.setPointer && window.innerWidth > 0) {
+        Game.setPointer(gameState, Math.max(0, Math.min(1, e.clientX / window.innerWidth)));
       }
     });
 
@@ -1411,7 +1649,13 @@ return { createGame: createGame, loadSavedScores: loadSavedScores, setThemeName:
         if (gameState.newRecordEvent) {
           const rec = gameState.newRecordEvent;
           gameState.newRecordEvent = null;
-          saved.set("scores", rec);
+          const cur = saved.get("scores", {});
+          if (rec && typeof rec === "object" && rec.code !== undefined && rec.time !== undefined) {
+            cur[rec.code] = rec.time;
+            saved.set("scores", cur);
+          } else if (rec && typeof rec === "object") {
+            saved.set("scores", Object.assign({}, cur, rec));
+          }
         }
       }
 

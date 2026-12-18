@@ -160,6 +160,8 @@ function createGame(opts) {
       dashCd: 0
     },
     serveGraceTimer: 0.65,
+    serveHeld: manualMode,
+    pointerX: -1,
     fireballTimer: 0,
     balls: [],
     bricks: [],
@@ -191,6 +193,7 @@ function loadStage(state, stageIdx) {
   state.balls = [];
   state.stageBannerTimer = 1.5;
   state.serveGraceTimer = 0.65;
+  state.serveHeld = state.manualMode;
   state.paddle.x = PLAY_W * 0.5;
   var ang = -Math.PI * 0.38 - Math.random() * 0.24;
   var spd = 158 + Math.min(55, stageIdx * 14);
@@ -278,10 +281,22 @@ function jumpToStage(state, idx) { loadStage(state, Math.max(0, idx || 0)); }
 
 function setInput(state, name, active) {
   if (!state || !state.input) return;
-  if (name === "left") state.input.left = active;
-  else if (name === "right") state.input.right = active;
-  else if (name === "primary" || name === "up" || name === "rotCW") state.input.primary = active;
+  if (name === "left") { state.input.left = active; if (active) state.pointerX = -1; }
+  else if (name === "right") { state.input.right = active; if (active) state.pointerX = -1; }
+  else if (name === "primary" || name === "up" || name === "rotCW") {
+    state.input.primary = active;
+    if (active && state.serveHeld) {
+      state.serveHeld = false;
+      state.serveGraceTimer = 0;
+      emitSfx(state, "rotate");
+    }
+  }
   else if (name === "secondary" || name === "hold") { if (active) state.input.dash = true; }
+}
+
+function setPointer(state, normX) {
+  if (!state || !state.manualMode) return;
+  state.pointerX = Math.max(0, Math.min(1, normX)) * PLAY_W;
 }
 
 function hitBrick(state, bi, fromFireball) {
@@ -366,7 +381,12 @@ function stepGame(state, rawDt) {
   }
 
   var padSpd = pad.dashTimer > 0 ? 420 : 255;
-  pad.x = Math.max(pad.w * 0.5 + 4, Math.min(PLAY_W - pad.w * 0.5 - 4, pad.x + moveDir * padSpd * dt));
+  if (state.manualMode && state.pointerX >= 0 && moveDir === 0) {
+    var clampedPtr = Math.max(pad.w * 0.5 + 4, Math.min(PLAY_W - pad.w * 0.5 - 4, state.pointerX));
+    pad.x += (clampedPtr - pad.x) * Math.min(1, 22 * dt);
+  } else {
+    pad.x = Math.max(pad.w * 0.5 + 4, Math.min(PLAY_W - pad.w * 0.5 - 4, pad.x + moveDir * padSpd * dt));
+  }
 
   // Twin Laser Cannon
   if (wantFire && pad.laserTimer > 0 && pad.fireCd <= 0) {
@@ -390,6 +410,13 @@ function stepGame(state, rawDt) {
     }
   }
 
+  if (state.serveHeld && state.manualMode) {
+    if (state.balls.length === 1) {
+      state.balls[0].x = pad.x;
+      state.balls[0].y = pad.y - 10;
+    }
+    return;
+  }
   if (state.serveGraceTimer > 0) {
     state.serveGraceTimer = Math.max(0, state.serveGraceTimer - dt);
     if (state.balls.length === 1) {
@@ -448,6 +475,14 @@ function stepGame(state, rawDt) {
       }
     }
 
+    // Prevent endless near-horizontal bounce loops!
+    var curSpd = Math.hypot(ball.vx, ball.vy);
+    var minVy = 52;
+    if (curSpd > minVy && Math.abs(ball.vy) < minVy) {
+      ball.vy = (ball.vy >= 0 ? 1 : -1) * minVy;
+      ball.vx = (ball.vx >= 0 ? 1 : -1) * Math.sqrt(Math.max(1, curSpd * curSpd - minVy * minVy));
+    }
+
     // Bottom out
     if (ball.y > WORLD_HEIGHT + 8) {
       state.balls.splice(i, 1);
@@ -466,6 +501,7 @@ function stepGame(state, rawDt) {
       state.phaseTimer = 0;
     } else {
       state.serveGraceTimer = 0.65;
+      state.serveHeld = state.manualMode;
       spawnBall(state, pad.x, 244, 92 * (Math.random() < 0.5 ? 1 : -1), -135);
     }
   }
@@ -616,12 +652,12 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.fillRect(px + Math.round(pad.w) - 5, py - 3, 3, 3);
   }
 
-  // Balls & glowing ribbon trail
+  // Balls & glowing ribbon trail (plus aim arrow when held for launch!)
   for (var bi = 0; bi < state.balls.length; bi++) {
     var ball = state.balls[bi];
     var bCol = state.fireballTimer > 0 ? pal.brightYellow : pal.brightCyan;
     for (var ti = 0; ti < ball.trail.length; ti++) {
-      ctx.globalAlpha = (ti / ball.trail.length) * 0.35;
+      ctx.globalAlpha = (ti / ball.trail.length) * (pal.isLight ? 0.48 : 0.35);
       ctx.fillStyle = bCol;
       var tr = ball.trail[ti];
       ctx.beginPath(); ctx.arc(ox + tr.x, tr.y + shakeY, ball.r * (0.4 + 0.5 * ti / ball.trail.length), 0, Math.PI * 2); ctx.fill();
@@ -629,8 +665,28 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.globalAlpha = 1;
     ctx.fillStyle = bCol;
     ctx.beginPath(); ctx.arc(ox + ball.x, ball.y + shakeY, ball.r, 0, Math.PI * 2); ctx.fill();
+    if (pal.isLight) {
+      ctx.strokeStyle = pal.brightFg;
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(Math.round(ox + ball.x - 1.5), Math.round(ball.y - 1.5 + shakeY), 2, 2);
+
+    if (state.serveHeld && state.manualMode && bi === 0) {
+      var aimAng = Math.atan2(ball.vy, ball.vx);
+      ctx.strokeStyle = pal.brightYellow;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(ox + ball.x, ball.y + shakeY);
+      ctx.lineTo(ox + ball.x + Math.cos(aimAng) * 22, ball.y + shakeY + Math.sin(aimAng) * 22);
+      ctx.stroke();
+      ctx.font = "bold 6.5px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = pal.brightYellow;
+      ctx.fillText("PRESS SPACE TO LAUNCH", ox + pad.x, pad.y - 26);
+      ctx.textAlign = "left";
+    }
   }
 
   // Shockwaves, Particles, Popups
@@ -690,14 +746,15 @@ function renderGame(ctx, width, height, state, pal) {
 
   // Banners
   if (state.dropInBannerTimer > 0) {
-    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "A/D PADDLE • SPACE LASER • SHIFT DASH", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6, "Built by @cgranier with Neon"));
+    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "A/D PADDLE • SPACE LASER • SHIFT DASH", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6), "Built by @cgranier with Neon");
   } else if (state.phase === "gameover") {
     drawBanner(ctx, viewW, 110, 200, 40, "OUT OF BALLS", "SCORE " + state.score + "  •  RESTARTING...", pal.brightRed, pal, 1);
   } else if (state.stageBannerTimer > 0) {
     drawBanner(ctx, viewW, 56, 190, 24, "STAGE " + (state.stageIdx + 1) + " • " + state.stageName, "", pal.accent, pal, Math.min(1, state.stageBannerTimer * 1.6));
   }
   if (state.themeToastTimer > 0) {
-    drawBanner(ctx, viewW, 92, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
+    var toastY = state.dropInBannerTimer > 0 ? 108 : ((state.stageBannerTimer > 0 || state.waveBannerTimer > 0 || state.sectorBannerTimer > 0 || state.workspaceBannerTimer > 0) ? 88 : 56);
+    drawBanner(ctx, viewW, toastY, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
   }
 
   // Bottom Hint Bar
@@ -714,10 +771,10 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.fillStyle = pal.fg;
     ctx.globalAlpha = 0.70 + 0.30 * Math.sin(state.time * 3.0);
     ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, WORLD_HEIGHT - 4);
-    ctx.globalAlpha = 0.65;
+    ctx.globalAlpha = 0.72;
     ctx.textAlign = "right";
     ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
+    ctx.fillStyle = pal.fg;
     ctx.fillText("@cgranier • Neon", viewW - 8, WORLD_HEIGHT - 4);
     ctx.globalAlpha = 1;
   }
@@ -748,9 +805,11 @@ function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha, c
     ctx.fillText(sub, bx + bw * 0.5, by + 29);
   }
   if (credit) {
-    ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
-    ctx.fillText(credit, bx + bw * 0.5, by + 40);
+    ctx.font = "6.5px monospace";
+    ctx.fillStyle = pal.fg;
+    ctx.globalAlpha = alpha * 0.82;
+    ctx.fillText(credit, bx + bw * 0.5, by + 41);
+    ctx.globalAlpha = alpha;
   }
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;

@@ -64,6 +64,8 @@ function createGame(opts) {
       fireCd: 0,
       invuln: 0.8
     },
+    invertY: false,
+    boss: null,
     objects: [],       // 3D world objects: { kind: "ring"|"drone"|"tower"|"clock", x, y, z, alive, hit }
     bolts: [],         // 3D plasma bolts: { x, y, z }
     particles: [],     // 2D screen-space bursts
@@ -166,6 +168,7 @@ function restartGame(state) {
   state.overclocked = false;
   state.shield = 100;
   state.phase = "playing";
+  state.boss = null;
   state.objects = [];
   state.bolts = [];
   state.jet.x = 0; state.jet.y = 0.12; state.jet.roll = 0; state.jet.invuln = 1.0;
@@ -192,6 +195,10 @@ function setInput(state, name, active) {
   else if (name === "down") state.input.down = active;
   else if (name === "primary") state.input.fire = active;
   else if (name === "secondary" || name === "hold") { if (active) state.input.boost = true; }
+  else if (name === "invertY" && active) {
+    state.invertY = !state.invertY;
+    spawnPopup(state, 0, -34, state.invertY ? "PITCH: INVERTED" : "PITCH: NORMAL", "brightCyan");
+  }
 }
 
 function spawnIncomingObject(state) {
@@ -249,6 +256,10 @@ function computeAutopilot(state) {
   if (nearestThreat) {
     targetX = nearestThreat.x > 0 ? -0.55 : 0.55;
     targetY = -0.25;
+  } else if (state.boss && state.boss.hp > 0) {
+    targetX = state.boss.x;
+    targetY = state.boss.y;
+    if (Math.abs(state.boss.x - j.x) < 0.28 && Math.abs(state.boss.y - j.y) < 0.28) wantFire = true;
   } else if (nearestRing) {
     targetX = nearestRing.x;
     targetY = nearestRing.y;
@@ -296,13 +307,23 @@ function stepGame(state, rawDt) {
     return;
   }
 
-  // Cycle visual sectors every 18s!
+  // Cycle visual sectors every 18s and deploy a Sector Cruiser Boss!
   state.sectorTimer += dt;
   if (state.sectorTimer >= 18.0) {
     state.sectorTimer = 0;
     state.sectorIdx = (state.sectorIdx + 1) % SECTORS.length;
     state.sectorBannerTimer = 1.6;
+    if (!state.boss) {
+      state.boss = { x: 0, y: -0.10, z: 4.4, hp: 10, maxHp: 10, hurtTimer: 0, phase: 0 };
+      spawnPopup(state, 0, -44, "CRUISER DETECTED!", "brightRed");
+    }
     emitSfx(state, "levelup");
+  }
+  if (state.boss && state.boss.hp > 0) {
+    state.boss.phase += dt * 1.4;
+    state.boss.x = Math.sin(state.boss.phase) * 0.58;
+    state.boss.y = -0.12 + Math.cos(state.boss.phase * 1.6) * 0.18;
+    if (state.boss.hurtTimer > 0) state.boss.hurtTimer = Math.max(0, state.boss.hurtTimer - dt);
   }
 
   var j = state.jet;
@@ -317,8 +338,9 @@ function stepGame(state, rawDt) {
   if (state.manualMode) {
     if (state.input.left) ax -= 1;
     if (state.input.right) ax += 1;
-    if (state.input.up) ay -= 1;
-    if (state.input.down) ay += 1;
+    var pitchSign = state.invertY ? -1 : 1;
+    if (state.input.up) ay -= pitchSign;
+    if (state.input.down) ay += pitchSign;
     wantFire = state.input.fire;
     wantBoost = state.input.boost;
     state.input.boost = false;
@@ -370,6 +392,29 @@ function stepGame(state, rawDt) {
     var bl = state.bolts[bi];
     bl.z += 16.5 * dt;
     if (bl.z > 12.0) { state.bolts.splice(bi, 1); continue; }
+    // Hit Sector Cruiser Boss!
+    if (state.boss && state.boss.hp > 0 && Math.abs(state.boss.z - bl.z) < 0.9 && Math.abs(state.boss.x - bl.x) < 0.30 && Math.abs(state.boss.y - bl.y) < 0.24) {
+      state.boss.hp--;
+      state.boss.hurtTimer = 0.09;
+      state.score += 100;
+      state.bolts.splice(bi, 1);
+      spawnBurst(state, state.boss.x * 160 / state.boss.z, state.boss.y * 120 / state.boss.z, "brightYellow", 8);
+      emitSfx(state, "bosshit");
+      if (state.boss.hp <= 0) {
+        state.score += 1500;
+        state.shield = Math.min(100, state.shield + 30);
+        state.dronesDown++;
+        state.hitstopTimer = 0.07;
+        state.impactFlashTimer = 0.09;
+        state.impactFlashColor = "brightYellow";
+        state.shakeMag = 5.0; state.shakeTime = 0.30;
+        spawnBurst(state, state.boss.x * 160 / state.boss.z, state.boss.y * 120 / state.boss.z, "brightRed", 28);
+        spawnPopup(state, 0, -28, "CRUISER DOWN! +1500", "brightYellow");
+        emitSfx(state, "bossko");
+        state.boss = null;
+      }
+      continue;
+    }
     for (var oi = 0; oi < state.objects.length; oi++) {
       var o = state.objects[oi];
       if (!o.alive || (o.kind !== "drone" && o.kind !== "clock")) continue;
@@ -693,8 +738,38 @@ function renderGame(ctx, width, height, state, pal) {
   ctx.fillRect(ret.sx - 1, ret.sy - 1, 2, 2);
   ctx.globalAlpha = 1;
 
-  // Sleek Vector-Pixel Fighter Jet!
-  if (state.phase !== "gameover" && (j.invuln <= 0 || Math.floor(state.time * 16) % 2 === 0)) {
+  // Sector Cruiser Boss (3D projected ahead of jet)
+  if (state.boss && state.boss.hp > 0) {
+    var bs = state.boss;
+    var bp = proj(bs.x, bs.y, bs.z);
+    var bsz = 30 * bp.sc;
+    ctx.fillStyle = bs.hurtTimer > 0 ? pal.brightFg : pal.brightRed;
+    ctx.beginPath();
+    ctx.moveTo(bp.sx, bp.sy - bsz * 0.55);
+    ctx.lineTo(bp.sx + bsz * 1.4, bp.sy);
+    ctx.lineTo(bp.sx + bsz * 0.7, bp.sy + bsz * 0.5);
+    ctx.lineTo(bp.sx - bsz * 0.7, bp.sy + bsz * 0.5);
+    ctx.lineTo(bp.sx - bsz * 1.4, bp.sy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = pal.brightYellow;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = pal.darkerBg;
+    ctx.fillRect(bp.sx - bsz * 0.5, bp.sy - bsz * 0.12, bsz, bsz * 0.28);
+    // Cruiser HP bar above hull
+    var hbw = 44;
+    ctx.fillStyle = pal.darkerBg;
+    ctx.fillRect(bp.sx - hbw * 0.5 - 1, bp.sy - bsz * 0.85 - 5, hbw + 2, 5);
+    ctx.strokeStyle = pal.brightRed;
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(bp.sx - hbw * 0.5 - 1, bp.sy - bsz * 0.85 - 5, hbw + 2, 5);
+    ctx.fillStyle = pal.brightYellow;
+    ctx.fillRect(bp.sx - hbw * 0.5, bp.sy - bsz * 0.85 - 4, Math.round(hbw * (bs.hp / bs.maxHp)), 3);
+  }
+
+  // Sleek Vector-Pixel Fighter Jet (translucent shield shimmer when invuln + dark light-theme outline!)
+  if (state.phase !== "gameover") {
     var jp = proj(j.x, j.y, 1.35);
     var jx = jp.sx;
     var jy = Math.min(WORLD_HEIGHT - 34, Math.max(58, jp.sy + 26));
@@ -703,6 +778,12 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.save();
     ctx.translate(jx, jy);
     ctx.rotate(totalRoll);
+    if (j.invuln > 0) {
+      ctx.globalAlpha = 0.52 + 0.35 * Math.sin(state.time * 28);
+      ctx.strokeStyle = pal.brightCyan;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.stroke();
+    }
 
     // Swept wings
     ctx.fillStyle = pal.accent;
@@ -715,7 +796,7 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.lineTo(-26, 8);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = pal.brightCyan;
+    ctx.strokeStyle = pal.isLight ? pal.brightFg : pal.brightCyan;
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
@@ -738,6 +819,7 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.fillRect(-6, 7, 3.5, flameH);
     ctx.fillRect(2.5, 7, 3.5, flameH);
     ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
   // Particles & Popups (centered on screen)
@@ -810,14 +892,15 @@ function renderGame(ctx, width, height, state, pal) {
 
   // Banners
   if (state.dropInBannerTimer > 0) {
-    drawBanner(ctx, viewW, 48, 232, 38, "PLAYER 1 JOINED!", "WASD BANK/PITCH • SPACE FIRE • SHIFT ROLL", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6, "Built by @cgranier with Neon"));
+    drawBanner(ctx, viewW, 48, 232, 38, "PLAYER 1 JOINED!", "WASD BANK/PITCH • SPACE FIRE • SHIFT ROLL", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6), "Built by @cgranier with Neon");
   } else if (state.phase === "gameover") {
     drawBanner(ctx, viewW, 108, 200, 40, "EJECTING...", "SCORE " + state.score + "  •  RELAUNCHING...", pal.brightRed, pal, 1);
   } else if (state.sectorBannerTimer > 0) {
     drawBanner(ctx, viewW, 48, 196, 24, "SECTOR " + (state.sectorIdx + 1) + " • " + sector.name, "", gridColor, pal, Math.min(1, state.sectorBannerTimer * 1.6));
   }
   if (state.themeToastTimer > 0) {
-    drawBanner(ctx, viewW, 84, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
+    var toastY = state.dropInBannerTimer > 0 ? 108 : ((state.stageBannerTimer > 0 || state.waveBannerTimer > 0 || state.sectorBannerTimer > 0 || state.workspaceBannerTimer > 0) ? 88 : 56);
+    drawBanner(ctx, viewW, toastY, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
   }
 
   // Bottom Hint Bar
@@ -829,15 +912,15 @@ function renderGame(ctx, width, height, state, pal) {
   ctx.textAlign = "center";
   if (state.manualMode) {
     ctx.fillStyle = pal.fg;
-    ctx.fillText("[WASD/ARROWS] FLY  [SPACE] CANNON  [SHIFT] BARREL ROLL  [1-4] SECTOR  [M] SOUND  [TAB] AI  [ESC] QUIT", viewW * 0.5, WORLD_HEIGHT - 4);
+    ctx.fillText("[WASD/ARROWS] FLY  [SPACE] CANNON  [SHIFT] ROLL  [I] INVERT Y  [1-4] SECTOR  [M] SOUND  [TAB] AI  [ESC] QUIT", viewW * 0.5, WORLD_HEIGHT - 4);
   } else if (state.showAttractHint) {
     ctx.fillStyle = pal.fg;
     ctx.globalAlpha = 0.70 + 0.30 * Math.sin(state.time * 3.0);
     ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, WORLD_HEIGHT - 4);
-    ctx.globalAlpha = 0.65;
+    ctx.globalAlpha = 0.72;
     ctx.textAlign = "right";
     ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
+    ctx.fillStyle = pal.fg;
     ctx.fillText("@cgranier • Neon", viewW - 8, WORLD_HEIGHT - 4);
     ctx.globalAlpha = 1;
   }
@@ -868,9 +951,11 @@ function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha, c
     ctx.fillText(sub, bx + bw * 0.5, by + 29);
   }
   if (credit) {
-    ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
-    ctx.fillText(credit, bx + bw * 0.5, by + 40);
+    ctx.font = "6.5px monospace";
+    ctx.fillStyle = pal.fg;
+    ctx.globalAlpha = alpha * 0.82;
+    ctx.fillText(credit, bx + bw * 0.5, by + 41);
+    ctx.globalAlpha = alpha;
   }
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;

@@ -514,12 +514,13 @@ function chooseGhostDir(state, g) {
 
 function stepMover(state, entity, speed, dt, isHero, allowDoor) {
   var move = speed * dt;
-  while (move > 0) {
+  var guard = 0;
+  while (move > 1e-6 && guard++ < 8) {
     var cx = Math.round(entity.x);
     var cy = Math.round(entity.y);
-    var distToCenter = Math.abs(entity.x - cx) + Math.abs(entity.y - cy);
+    var atCenter = Math.abs(entity.x - cx) < 1e-4 && Math.abs(entity.y - cy) < 1e-4;
 
-    if (distToCenter < 0.08) {
+    if (atCenter) {
       entity.x = cx;
       entity.y = cy;
       if (isHero) {
@@ -534,28 +535,68 @@ function stepMover(state, entity, speed, dt, isHero, allowDoor) {
       } else {
         entity.dir = chooseGhostDir(state, entity);
         if (!isWalkable(state.grid, cx + DIRS[entity.dir].dx, cy + DIRS[entity.dir].dy, allowDoor)) {
-          entity.dir = DIRS[entity.dir].opp;
-          break;
+          var opp = DIRS[entity.dir].opp;
+          if (isWalkable(state.grid, cx + DIRS[opp].dx, cy + DIRS[opp].dy, allowDoor)) {
+            entity.dir = opp;
+          } else {
+            break;
+          }
         }
       }
-      var step = Math.min(move, 0.25);
-      entity.x += DIRS[entity.dir].dx * step;
-      entity.y += DIRS[entity.dir].dy * step;
-      move -= step;
+      var stepOut = Math.min(move, 1.0);
+      entity.x += DIRS[entity.dir].dx * stepOut;
+      entity.y += DIRS[entity.dir].dy * stepOut;
+      move -= stepOut;
     } else {
-      // Allow instant 180-degree reversal mid-tile for snappy Pac-Man feel!
-      if (isHero && state.manualMode && state.input.wantDir === DIRS[entity.dir].opp) {
-        entity.dir = state.input.wantDir;
-        entity.nextDir = entity.dir;
+      // Allow instant 180-degree reversal mid-tile AND forgiving corner-cutting near intersections!
+      if (isHero && state.manualMode && state.input.wantDir >= 0) {
+        var wd = state.input.wantDir;
+        if (wd === DIRS[entity.dir].opp) {
+          entity.dir = wd;
+          entity.nextDir = wd;
+        } else if (wd !== entity.dir) {
+          var nearDist = Math.abs(entity.x - cx) + Math.abs(entity.y - cy);
+          if (nearDist < 0.24 && isWalkable(state.grid, cx + DIRS[wd].dx, cy + DIRS[wd].dy, false)) {
+            entity.x = cx;
+            entity.y = cy;
+            entity.dir = wd;
+            entity.nextDir = wd;
+            continue;
+          }
+        }
       }
-      var step2 = Math.min(move, distToCenter);
-      entity.x += DIRS[entity.dir].dx * step2;
-      entity.y += DIRS[entity.dir].dy * step2;
-      move -= step2;
+      var dx = DIRS[entity.dir].dx;
+      var dy = DIRS[entity.dir].dy;
+      var distToNext = 0;
+      var targetX = entity.x;
+      var targetY = entity.y;
+      if (dx > 0) {
+        targetX = Math.floor(entity.x + 1e-6) + 1;
+        distToNext = targetX - entity.x;
+      } else if (dx < 0) {
+        targetX = Math.ceil(entity.x - 1e-6) - 1;
+        distToNext = entity.x - targetX;
+      } else if (dy > 0) {
+        targetY = Math.floor(entity.y + 1e-6) + 1;
+        distToNext = targetY - entity.y;
+      } else if (dy < 0) {
+        targetY = Math.ceil(entity.y - 1e-6) - 1;
+        distToNext = entity.y - targetY;
+      }
+
+      if (move >= distToNext - 1e-6) {
+        entity.x = targetX;
+        entity.y = targetY;
+        move = Math.max(0, move - distToNext);
+      } else {
+        entity.x += dx * move;
+        entity.y += dy * move;
+        move = 0;
+      }
     }
 
-    if (entity.x < -0.4) entity.x += COLS;
-    if (entity.x >= COLS - 0.4) entity.x -= COLS;
+    if (entity.x < -0.5) entity.x += COLS;
+    if (entity.x >= COLS - 0.5) entity.x -= COLS;
   }
 }
 
@@ -1000,6 +1041,11 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.arc(hx, hy, 5.4, baseAng + open, baseAng + Math.PI * 2 - open);
     ctx.closePath();
     ctx.fill();
+    if (pal.isLight) {
+      ctx.strokeStyle = pal.brightFg;
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
   }
 
   // Ghosts
@@ -1077,14 +1123,15 @@ function renderGame(ctx, width, height, state, pal) {
 
   // Banners
   if (state.dropInBannerTimer > 0) {
-    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "WASD/ARROWS STEER • SPACE BOOST • ESC EXIT", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6, "Built by @cgranier with Neon"));
+    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "WASD/ARROWS STEER • SPACE BOOST • ESC EXIT", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6), "Built by @cgranier with Neon");
   } else if (state.phase === "gameover") {
     drawBanner(ctx, viewW, 110, 200, 40, "KERNEL PANIC!", "SCORE " + state.score + "  •  REBOOTING...", pal.brightRed, pal, 1);
   } else if (state.stageBannerTimer > 0) {
     drawBanner(ctx, viewW, 56, 178, 24, "O-MAZE SECTOR " + state.level, "", pal.accent, pal, Math.min(1, state.stageBannerTimer * 1.6));
   }
   if (state.themeToastTimer > 0) {
-    drawBanner(ctx, viewW, 92, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
+    var toastY = state.dropInBannerTimer > 0 ? 108 : ((state.stageBannerTimer > 0 || state.waveBannerTimer > 0 || state.sectorBannerTimer > 0 || state.workspaceBannerTimer > 0) ? 88 : 56);
+    drawBanner(ctx, viewW, toastY, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
   }
 
   // Bottom Hint Bar
@@ -1101,10 +1148,10 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.fillStyle = pal.fg;
     ctx.globalAlpha = 0.70 + 0.30 * Math.sin(state.time * 3.0);
     ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, WORLD_HEIGHT - 4);
-    ctx.globalAlpha = 0.65;
+    ctx.globalAlpha = 0.72;
     ctx.textAlign = "right";
     ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
+    ctx.fillStyle = pal.fg;
     ctx.fillText("@cgranier • Neon", viewW - 8, WORLD_HEIGHT - 4);
     ctx.globalAlpha = 1;
   }
@@ -1136,9 +1183,11 @@ function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha, c
     ctx.fillText(sub, bx + bw * 0.5, by + 29);
   }
   if (credit) {
-    ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
-    ctx.fillText(credit, bx + bw * 0.5, by + 40);
+    ctx.font = "6.5px monospace";
+    ctx.fillStyle = pal.fg;
+    ctx.globalAlpha = alpha * 0.82;
+    ctx.fillText(credit, bx + bw * 0.5, by + 41);
+    ctx.globalAlpha = alpha;
   }
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;

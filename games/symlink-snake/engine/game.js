@@ -37,6 +37,9 @@ function createGame(opts) {
     shakeMag: 0,
     phase: "playing",
     phaseTimer: 0,
+    stageIdx: 0,
+    stageName: "OPEN FS",
+    stageBannerTimer: 0,
     score: 0,
     bestScore: 0,
     eaten: 0,
@@ -46,6 +49,8 @@ function createGame(opts) {
     pkgIdx: 0,
     newRecordEvent: null,
     sfxQueue: [],
+    walls: [],
+    portals: [],
     snake: [],
     prevSnake: [],
     dir: 0,
@@ -65,7 +70,51 @@ function createGame(opts) {
   return state;
 }
 
-function resetSnake(state) {
+var STAGE_NAMES = ["OPEN FS", "TWIN PARTITIONS", "KERNEL CROSS", "MOUNT BRACKETS"];
+
+function buildStageWalls(state, stageIdx, safeAroundSnake) {
+  var idx = ((stageIdx % STAGE_NAMES.length) + STAGE_NAMES.length) % STAGE_NAMES.length;
+  state.stageIdx = idx;
+  state.stageName = STAGE_NAMES[idx];
+  var pts = [];
+  if (idx === 1) {
+    for (var y1 = 5; y1 <= 14; y1++) { pts.push({ x: 10, y: y1 }); pts.push({ x: 23, y: y1 }); }
+  } else if (idx === 2) {
+    for (var x2 = 13; x2 <= 20; x2++) { if (x2 !== 16 && x2 !== 17) pts.push({ x: x2, y: 10 }); }
+    for (var y2 = 5; y2 <= 15; y2++) { if (y2 !== 9 && y2 !== 10 && y2 !== 11) pts.push({ x: 17, y: y2 }); }
+  } else if (idx === 3) {
+    var corners = [[6,4],[7,4],[8,4],[6,5],[6,6],[27,4],[26,4],[25,4],[27,5],[27,6],[6,15],[7,15],[8,15],[6,14],[6,13],[27,15],[26,15],[25,15],[27,14],[27,13]];
+    for (var ci = 0; ci < corners.length; ci++) pts.push({ x: corners[ci][0], y: corners[ci][1] });
+  }
+  state.walls = [];
+  var h = state.snake[0];
+  for (var i = 0; i < pts.length; i++) {
+    var pt = pts[i];
+    if (safeAroundSnake && h) {
+      if (Math.abs(pt.x - h.x) + Math.abs(pt.y - h.y) < 4) continue;
+      if (isSnakeBody(state, pt.x, pt.y, false)) continue;
+    }
+    state.walls.push(pt);
+  }
+}
+
+function spawnPortals(state) {
+  state.portals = [];
+  var candidates = [
+    { a: { x: 5, y: 4 },   b: { x: 28, y: 15 } },
+    { a: { x: 28, y: 4 },  b: { x: 5, y: 15 } },
+    { a: { x: 8, y: 10 },  b: { x: 25, y: 10 } }
+  ];
+  var pick = candidates[state.stageIdx % candidates.length];
+  if (!isOccupied(state, pick.a.x, pick.a.y, false) && !isOccupied(state, pick.b.x, pick.b.y, false)) {
+    state.portals = [
+      { x: pick.a.x, y: pick.a.y, color: "brightCyan", label: "ln" },
+      { x: pick.b.x, y: pick.b.y, color: "brightMagenta", label: "->"}
+    ];
+  }
+}
+
+function resetSnake(state, targetStage) {
   state.snake = [
     { x: 12, y: 10 }, { x: 11, y: 10 }, { x: 10, y: 10 },
     { x: 9, y: 10 },  { x: 8, y: 10 },  { x: 7, y: 10 }
@@ -83,10 +132,13 @@ function resetSnake(state) {
   state.phaseTimer = 0;
   state.goldApple = null;
   state.goldTimer = 8.0;
+  buildStageWalls(state, targetStage !== undefined ? targetStage : 0, true);
+  spawnPortals(state);
+  state.stageBannerTimer = 1.25;
   spawnApple(state, false);
 }
 
-function isOccupied(state, x, y, ignoreTail) {
+function isSnakeBody(state, x, y, ignoreTail) {
   var len = state.snake.length - (ignoreTail ? 1 : 0);
   for (var i = 0; i < len; i++) {
     if (state.snake[i].x === x && state.snake[i].y === y) return true;
@@ -94,11 +146,24 @@ function isOccupied(state, x, y, ignoreTail) {
   return false;
 }
 
+function isWall(state, x, y) {
+  for (var i = 0; i < state.walls.length; i++) {
+    if (state.walls[i].x === x && state.walls[i].y === y) return true;
+  }
+  return false;
+}
+
+function isOccupied(state, x, y, ignoreTail) {
+  if (isWall(state, x, y)) return true;
+  return isSnakeBody(state, x, y, ignoreTail);
+}
+
 function spawnApple(state, isGold) {
   for (var tries = 0; tries < 200; tries++) {
     var x = 1 + Math.floor(Math.random() * (COLS - 2));
     var y = 1 + Math.floor(Math.random() * (ROWS - 2));
     if (isOccupied(state, x, y, false)) continue;
+    if (state.portals.length === 2 && ((state.portals[0].x === x && state.portals[0].y === y) || (state.portals[1].x === x && state.portals[1].y === y))) continue;
     if (state.apple && state.apple.x === x && state.apple.y === y) continue;
     if (isGold) {
       state.goldApple = { x: x, y: y, life: 7.5 };
@@ -179,10 +244,10 @@ function toggleManualMode(state) {
   spawnPopup(state, state.snake[0].x, state.snake[0].y, "AUTO-AI MODE", "accent");
 }
 
-function restartGame(state) { resetSnake(state); }
-function nextStage(state) { resetSnake(state); }
-function generateRandom(state) { resetSnake(state); }
-function jumpToStage(state) { resetSnake(state); }
+function restartGame(state) { resetSnake(state, 0); }
+function nextStage(state) { resetSnake(state, (state.stageIdx + 1) % STAGE_NAMES.length); }
+function generateRandom(state) { resetSnake(state, (state.stageIdx + 1) % STAGE_NAMES.length); }
+function jumpToStage(state, idx) { resetSnake(state, Math.max(0, idx || 0)); }
 
 function queueDir(state, newDir) {
   var lastDir = state.dirQueue.length > 0 ? state.dirQueue[state.dirQueue.length - 1] : state.dir;
@@ -278,6 +343,7 @@ function stepGame(state, rawDt) {
   state.time += dt;
   if (state.themeToastTimer > 0) state.themeToastTimer = Math.max(0, state.themeToastTimer - dt);
   if (state.dropInBannerTimer > 0) state.dropInBannerTimer = Math.max(0, state.dropInBannerTimer - dt);
+  if (state.stageBannerTimer > 0) state.stageBannerTimer = Math.max(0, state.stageBannerTimer - dt);
   if (state.impactFlashTimer > 0) state.impactFlashTimer = Math.max(0, state.impactFlashTimer - dt);
   if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
 
@@ -323,6 +389,27 @@ function stepGame(state, rawDt) {
     var nx = h.x + DIRS[state.dir].dx;
     var ny = h.y + DIRS[state.dir].dy;
 
+    // Symlink Portal warp! Entering Portal A emerges from Portal B cleanly!
+    var warped = false;
+    if (state.portals.length === 2) {
+      if (nx === state.portals[0].x && ny === state.portals[0].y) {
+        nx = state.portals[1].x + DIRS[state.dir].dx;
+        ny = state.portals[1].y + DIRS[state.dir].dy;
+        warped = true;
+      } else if (nx === state.portals[1].x && ny === state.portals[1].y) {
+        nx = state.portals[0].x + DIRS[state.dir].dx;
+        ny = state.portals[0].y + DIRS[state.dir].dy;
+        warped = true;
+      }
+      if (warped) {
+        state.score += 75;
+        spawnShockwave(state, state.portals[0].x, state.portals[0].y, 28, "brightCyan");
+        spawnShockwave(state, state.portals[1].x, state.portals[1].y, 28, "brightMagenta");
+        spawnPopup(state, nx, ny - 1, "SYMLINK JUMP! +75", "brightCyan");
+        emitSfx(state, "dash");
+      }
+    }
+
     if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS || isOccupied(state, nx, ny, true)) {
       state.phase = "gameover";
       state.phaseTimer = 0;
@@ -362,6 +449,13 @@ function stepGame(state, rawDt) {
         spawnBurst(state, nx, ny, "brightGreen", 10);
         spawnPopup(state, nx, ny, state.apple.label, "brightGreen");
         emitSfx(state, "pkg", state.combo);
+        if (state.eaten > 0 && state.eaten % 10 === 0) {
+          buildStageWalls(state, state.stageIdx + 1, true);
+          spawnPortals(state);
+          state.stageBannerTimer = 1.45;
+          spawnPopup(state, nx, ny - 1, "STAGE: " + state.stageName, "accent");
+          emitSfx(state, "levelup");
+        }
         spawnApple(state, false);
       }
       if (state.score > state.bestScore) {
@@ -397,6 +491,7 @@ function palColor(pal, key) {
     case "brightYellow": return pal.brightYellow;
     case "brightGreen": return pal.brightGreen;
     case "brightCyan": return pal.brightCyan;
+    case "brightMagenta": return pal.brightMagenta;
     default: return pal.brightFg;
   }
 }
@@ -445,6 +540,34 @@ function renderGame(ctx, width, height, state, pal) {
   ctx.lineWidth = 2;
   ctx.strokeRect(ox - 1, oy - 1, boardW + 2, boardH + 2);
 
+  // Stage Obstacle Walls
+  for (var wi = 0; wi < state.walls.length; wi++) {
+    var wl = state.walls[wi];
+    var wx = ox + wl.x * cell + 1, wy = oy + wl.y * cell + 1;
+    ctx.fillStyle = pal.lightBg;
+    ctx.fillRect(wx, wy, cell - 2, cell - 2);
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(wx + 0.5, wy + 0.5, cell - 3, cell - 3);
+  }
+
+  // Linked Symlink Portals (ln -s)
+  if (state.portals.length === 2) {
+    for (var pti = 0; pti < 2; pti++) {
+      var prt = state.portals[pti];
+      var px = ox + (prt.x + 0.5) * cell;
+      var py = oy + (prt.y + 0.5) * cell;
+      var pr = 4.6 + Math.sin(state.time * 7 + pti * Math.PI) * 0.8;
+      ctx.strokeStyle = palColor(pal, prt.color);
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = palColor(pal, prt.color);
+      ctx.beginPath(); ctx.arc(px, py, pr - 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
   // Package Apple
   if (state.apple) {
     var ax = ox + (state.apple.x + 0.5) * cell;
@@ -473,8 +596,9 @@ function renderGame(ctx, width, height, state, pal) {
   for (var i = state.snake.length - 1; i >= 0; i--) {
     var cur = state.snake[i];
     var prv = state.prevSnake[i] || cur;
-    var ix = prv.x + (cur.x - prv.x) * frac;
-    var iy = prv.y + (cur.y - prv.y) * frac;
+    var jumped = Math.abs(cur.x - prv.x) + Math.abs(cur.y - prv.y) > 2;
+    var ix = jumped ? cur.x : (prv.x + (cur.x - prv.x) * frac);
+    var iy = jumped ? cur.y : (prv.y + (cur.y - prv.y) * frac);
     var sx = ox + ix * cell + 1;
     var sy = oy + iy * cell + 1;
     var sz = cell - 2;
@@ -551,12 +675,15 @@ function renderGame(ctx, width, height, state, pal) {
 
   // Banners
   if (state.dropInBannerTimer > 0) {
-    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "WASD/ARROWS STEER • SPACE TURBO • ESC EXIT", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6, "Built by @cgranier with Neon"));
+    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "WASD/ARROWS STEER • SPACE TURBO • ESC EXIT", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6), "Built by @cgranier with Neon");
   } else if (state.phase === "gameover") {
     drawBanner(ctx, viewW, 110, 200, 40, "BROKEN SYMLINK!", "LENGTH " + state.snake.length + "  •  SCORE " + state.score, pal.brightRed, pal, 1);
+  } else if (state.stageBannerTimer > 0) {
+    drawBanner(ctx, viewW, 56, 186, 24, "FS " + (state.stageIdx + 1) + " • " + state.stageName, "", pal.accent, pal, Math.min(1, state.stageBannerTimer * 1.6));
   }
   if (state.themeToastTimer > 0) {
-    drawBanner(ctx, viewW, 92, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
+    var toastY = state.dropInBannerTimer > 0 ? 108 : ((state.stageBannerTimer > 0 || state.waveBannerTimer > 0 || state.sectorBannerTimer > 0 || state.workspaceBannerTimer > 0) ? 88 : 56);
+    drawBanner(ctx, viewW, toastY, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
   }
 
   // Bottom Hint Bar
@@ -571,10 +698,10 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.fillStyle = pal.fg;
     ctx.globalAlpha = 0.70 + 0.30 * Math.sin(state.time * 3.0);
     ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, WORLD_HEIGHT - 4);
-    ctx.globalAlpha = 0.65;
+    ctx.globalAlpha = 0.72;
     ctx.textAlign = "right";
     ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
+    ctx.fillStyle = pal.fg;
     ctx.fillText("@cgranier • Neon", viewW - 8, WORLD_HEIGHT - 4);
     ctx.globalAlpha = 1;
   }
@@ -602,9 +729,11 @@ function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha, c
     ctx.fillText(sub, bx + bw * 0.5, by + 29);
   }
   if (credit) {
-    ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
-    ctx.fillText(credit, bx + bw * 0.5, by + 40);
+    ctx.font = "6.5px monospace";
+    ctx.fillStyle = pal.fg;
+    ctx.globalAlpha = alpha * 0.82;
+    ctx.fillText(credit, bx + bw * 0.5, by + 41);
+    ctx.globalAlpha = alpha;
   }
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;

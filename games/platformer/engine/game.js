@@ -1351,14 +1351,13 @@ function renderGame(ctx, width, height, state, pal) {
   if (state.level.hasBoss && state.level.boss && state.level.boss.alive && state.hero.x >= state.level.boss.arenaStartX - 60) {
     drawBossHealthBar(ctx, state, pal, viewW);
   }
-  if (state.introTimer > 0 && state.phase === "running") {
+  if (state.dropInBannerTimer > 0) {
+    drawDropInBanner(ctx, state, pal, viewW);
+  } else if (state.introTimer > 0 && state.phase === "running") {
     drawStageIntroCard(ctx, state, pal, viewW);
   }
   if (state.themeToastTimer > 0 && state.phase === "running") {
     drawThemeToast(ctx, state, pal, viewW);
-  }
-  if (state.dropInBannerTimer > 0) {
-    drawDropInBanner(ctx, state, pal, viewW);
   }
   if (state.manualMode) {
     drawPlayHintBar(ctx, pal, viewW);
@@ -1968,14 +1967,21 @@ function drawHud(ctx, state, pal, viewW) {
   ctx.fillStyle = pal.brightGreen;
   ctx.fillText("PKGS: " + state.pkgsCollected + "/" + state.totalPkgs, centerX + 40, 15);
 
-  // Overclocked badge OR active Omarchy theme badge!
+  // Overclocked badge OR active Random Seed / Omarchy theme badge!
   if (state.overclocked) {
     ctx.fillStyle = (Math.floor(state.time * 10) % 2 === 0) ? pal.brightGreen : pal.brightCyan;
     ctx.fillText("OVERCLOCKED!", centerX + 126, 15);
+  } else if (state.level.stageIndex < 0 && state.level.randomSeed && viewW >= 440) {
+    ctx.font = "bold 7px monospace";
+    ctx.fillStyle = pal.brightCyan;
+    ctx.fillText("SEED #" + state.level.randomSeed, centerX + 122, 14);
+    ctx.font = "bold 9px monospace";
   } else if (state.themeName && viewW >= 460) {
     ctx.font = "bold 7px monospace";
-    ctx.fillStyle = pal.muted;
+    ctx.fillStyle = pal.fg;
+    ctx.globalAlpha = 0.72;
     ctx.fillText(state.themeName, centerX + 122, 14);
+    ctx.globalAlpha = 1;
     ctx.font = "bold 9px monospace";
   }
 
@@ -2012,7 +2018,8 @@ function drawStageIntroCard(ctx, state, pal, viewW) {
 function drawThemeToast(ctx, state, pal, viewW) {
   var alpha = Math.min(1, state.themeToastTimer * 1.5);
   var bw = 176, bh = 22;
-  var bx = Math.round((viewW - bw) * 0.5), by = 76;
+  var by = state.dropInBannerTimer > 0 ? 106 : (state.introTimer > 0 ? 78 : 48);
+  var bx = Math.round((viewW - bw) * 0.5);
   ctx.globalAlpha = alpha * 0.9;
   ctx.fillStyle = pal.darkerBg;
   ctx.fillRect(bx, by, bw, bh);
@@ -2046,9 +2053,10 @@ function drawDropInBanner(ctx, state, pal, viewW) {
   ctx.font = "bold 7px monospace";
   ctx.fillStyle = pal.brightFg;
   ctx.fillText("A/D MOVE • SPACE JUMP • SHIFT DASH • ESC EXIT", bx + bw * 0.5, by + 29);
-  ctx.font = "6px monospace";
-  ctx.fillStyle = pal.muted;
-  ctx.fillText("Built by @cgranier with Neon", bx + bw * 0.5, by + 40);
+  ctx.font = "6.5px monospace";
+  ctx.fillStyle = pal.fg;
+  ctx.globalAlpha = alpha * 0.82;
+  ctx.fillText("Built by @cgranier with Neon", bx + bw * 0.5, by + 41);
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;
 }
@@ -2083,10 +2091,10 @@ function drawAttractHintBar(ctx, state, pal, viewW) {
   ctx.textAlign = "center";
   ctx.fillStyle = pal.fg;
   ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, Level.WORLD_HEIGHT - 5);
-  ctx.globalAlpha = 0.55;
+  ctx.globalAlpha = 0.72;
   ctx.textAlign = "right";
   ctx.font = "6px monospace";
-  ctx.fillStyle = pal.muted;
+  ctx.fillStyle = pal.fg;
   ctx.fillText("@cgranier • Neon", viewW - 8, Level.WORLD_HEIGHT - 5);
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;

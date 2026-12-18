@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Window
+import QtCore
 
 // Shared native fullscreen / windowed Wayland host (launched via qml6).
 // Dynamically mounts any games/<slug>/CanvasHost.qml via --game-qml <path>.
@@ -36,6 +37,10 @@ Window {
   property string lastThemeRaw: ""
   property int paletteRevision: 0
   property var savedScores: ({})
+  property var scoreStore: null
+  property string hudToastText: ""
+  property string hudToastColor: "#7aa2f7"
+  property real hudToastOpacity: 0.0
 
   property var currentPalette: ({
     isLight: false,
@@ -179,6 +184,63 @@ Window {
     xhr.send()
   }
 
+  function initScoreStore(scoresPath) {
+    if (!scoresPath) return
+    var iniPath = scoresPath.replace(/\.json$/i, "") + ".ini"
+    try {
+      var qml = 'import QtCore; Settings { location: ' + JSON.stringify("file://" + iniPath) + ' }'
+      scoreStore = Qt.createQmlObject(qml, previewWin, "scoreStore")
+      if (scoreStore) {
+        var raw = String(scoreStore.value("scoresJson", "{}"))
+        if (raw && raw !== "{}") {
+          var parsed = JSON.parse(raw)
+          if (parsed && typeof parsed === "object") {
+            savedScores = parsed
+            return
+          }
+        }
+      }
+    } catch (e) {}
+    loadScoresFile(scoresPath)
+  }
+
+  function persistRecord(payloadStr) {
+    try {
+      var rec = typeof payloadStr === "string" ? JSON.parse(payloadStr) : payloadStr
+      if (!rec || typeof rec !== "object") return
+      var merged = {}
+      if (savedScores && typeof savedScores === "object") {
+        var keys = Object.keys(savedScores)
+        for (var i = 0; i < keys.length; i++) merged[keys[i]] = savedScores[keys[i]]
+      }
+      if (rec.code !== undefined && rec.time !== undefined) {
+        merged[rec.code] = rec.time
+      } else {
+        var rkeys = Object.keys(rec)
+        for (var j = 0; j < rkeys.length; j++) merged[rkeys[j]] = rec[rkeys[j]]
+      }
+      savedScores = merged
+      if (scoreStore) {
+        scoreStore.setValue("scoresJson", JSON.stringify(merged))
+        scoreStore.sync()
+      }
+    } catch (e) {}
+  }
+
+  function showHudToast(text, col) {
+    hudToastText = text
+    hudToastColor = col || currentPalette.accent
+    hudToastOpacity = 1.0
+    hudToastTimer.restart()
+  }
+
+  Timer {
+    id: hudToastTimer
+    interval: 1200
+    repeat: false
+    onTriggered: previewWin.hudToastOpacity = 0.0
+  }
+
   function loadScoresFile(path) {
     if (!path) return
     var xhr = new XMLHttpRequest()
@@ -258,7 +320,7 @@ Window {
       loadThemeFile(themePath, derived)
       if (!derived && themeNamePath) loadThemeNameFile(themeNamePath)
     }
-    if (scoresPath) loadScoresFile(scoresPath)
+    if (scoresPath) initScoreStore(scoresPath)
     if (gameQml) {
       gameQmlUrl = gameQml.indexOf("://") >= 0 ? gameQml : ("file://" + gameQml)
     }
@@ -335,12 +397,7 @@ Window {
       }
       if (event.key === Qt.Key_M) {
         var on = arcadeAudio.toggleMute()
-        if (previewWin.gameCanvas.gameState && previewWin.gameCanvas.gameState.popups) {
-          previewWin.gameCanvas.gameState.popups.push({
-            x: 0, y: -36, vy: -20, text: on ? "SOUND: ON" : "SOUND: OFF",
-            colorKey: on ? "brightGreen" : "muted", scale: 1, life: 1.0, maxLife: 1.0
-          })
-        }
+        previewWin.showHudToast(on ? "SOUND: ON" : "SOUND: OFF", on ? previewWin.currentPalette.brightGreen : previewWin.currentPalette.muted)
         event.accepted = true
         return
       }
@@ -359,6 +416,11 @@ Window {
         event.accepted = true
         return
       }
+      if (event.key === Qt.Key_I || event.text === "i" || event.text === "I") {
+        if (!event.isAutoRepeat) previewWin.gameCanvas.setInput("invertY", true)
+        event.accepted = true
+        return
+      }
       if (event.key >= Qt.Key_1 && event.key <= Qt.Key_7) {
         previewWin.gameCanvas.jumpToStage(event.key - Qt.Key_1)
         event.accepted = true
@@ -369,7 +431,7 @@ Window {
       var isPlayKey = (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter
         || event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Up || event.key === Qt.Key_Down
         || event.key === Qt.Key_A || event.key === Qt.Key_D || event.key === Qt.Key_W || event.key === Qt.Key_S
-        || event.key === Qt.Key_Z || event.key === Qt.Key_X || event.key === Qt.Key_C || event.key === Qt.Key_Shift)
+        || event.key === Qt.Key_Z || event.key === Qt.Key_X || event.key === Qt.Key_C || event.key === Qt.Key_Shift || event.key === Qt.Key_Slash)
       if (isPlayKey && previewWin.gameCanvas.gameState && !previewWin.gameCanvas.gameState.manualMode) {
         previewWin.playerJoined = true
         previewWin.gameCanvas.triggerDropIn()
@@ -385,10 +447,19 @@ Window {
       } else if (event.key === Qt.Key_Up || event.key === Qt.Key_W || event.key === Qt.Key_X || event.text === "w" || event.text === "W" || event.text === "x" || event.text === "X") {
         if (!event.isAutoRepeat) { gc.setInput("up", true); gc.setInput("rotCW", true) }
       } else if (event.key === Qt.Key_Z || event.text === "z" || event.text === "Z" || event.key === Qt.Key_Control) {
-        if (!event.isAutoRepeat) gc.setInput("rotCCW", true)
+        if (!event.isAutoRepeat) { gc.setInput("rotCCW", true); gc.setInput("leftShift", true) }
+      } else if (event.key === Qt.Key_Slash || event.text === "/") {
+        if (!event.isAutoRepeat) gc.setInput("rightShift", true)
       } else if (event.key === Qt.Key_Space) {
         if (!event.isAutoRepeat) gc.setInput("primary", true)
-      } else if (event.key === Qt.Key_C || event.key === Qt.Key_Shift || event.key === Qt.Key_K || event.text === "c" || event.text === "C") {
+      } else if (event.key === Qt.Key_Shift) {
+        if (!event.isAutoRepeat) {
+          gc.setInput("hold", true)
+          gc.setInput("secondary", true)
+          if (event.nativeScanCode === 62) gc.setInput("rightShift", true)
+          else gc.setInput("leftShift", true)
+        }
+      } else if (event.key === Qt.Key_C || event.key === Qt.Key_K || event.text === "c" || event.text === "C") {
         if (!event.isAutoRepeat) { gc.setInput("hold", true); gc.setInput("secondary", true) }
       }
       event.accepted = true
@@ -417,12 +488,20 @@ Window {
         gc.setInput("up", false); gc.setInput("rotCW", false)
       }
       if (event.key === Qt.Key_Z || event.text === "z" || event.text === "Z" || event.key === Qt.Key_Control) {
-        gc.setInput("rotCCW", false)
+        gc.setInput("rotCCW", false); gc.setInput("leftShift", false)
+      }
+      if (event.key === Qt.Key_Slash || event.text === "/") {
+        gc.setInput("rightShift", false)
       }
       if (event.key === Qt.Key_Space) {
         gc.setInput("primary", false)
       }
-      if (event.key === Qt.Key_C || event.key === Qt.Key_Shift || event.key === Qt.Key_K || event.text === "c" || event.text === "C") {
+      if (event.key === Qt.Key_Shift) {
+        gc.setInput("hold", false); gc.setInput("secondary", false)
+        if (event.nativeScanCode === 62) gc.setInput("rightShift", false)
+        else gc.setInput("leftShift", false)
+      }
+      if (event.key === Qt.Key_C || event.key === Qt.Key_K || event.text === "c" || event.text === "C") {
         gc.setInput("hold", false); gc.setInput("secondary", false)
       }
       event.accepted = true
@@ -443,6 +522,7 @@ Window {
         item.initialStage = previewWin.startStage
         item.savedScores = Qt.binding(function() { return previewWin.savedScores })
         item.sfxTriggered.connect(function(name, extra) { arcadeAudio.playSfx(name) })
+        item.recordUpdated.connect(function(payload) { previewWin.persistRecord(payload) })
         if (previewWin.playMode && item.gameState && !item.gameState.manualMode) {
           item.gameState.manualMode = true
         }
@@ -469,6 +549,9 @@ Window {
       onWheel: previewWin.requestScreensaverDismiss()
 
       onPositionChanged: function(mouse) {
+        if (previewWin.gameCanvas && previewWin.gameCanvas.gameState && previewWin.gameCanvas.gameState.manualMode && width > 0) {
+          previewWin.gameCanvas.setPointer(Math.max(0, Math.min(1, mouse.x / width)))
+        }
         if (!previewWin.screensaverMode || previewWin.playerJoined || !previewWin.dismissArmed) return
         if (!hasAnchor) {
           hasAnchor = true
@@ -481,6 +564,33 @@ Window {
         if (dx * dx + dy * dy > 64) {
           previewWin.requestScreensaverDismiss()
         }
+      }
+    }
+
+    Rectangle {
+      id: hudToast
+      anchors.horizontalCenter: parent.horizontalCenter
+      anchors.top: parent.top
+      anchors.topMargin: Math.round(parent.height * 0.11)
+      width: Math.max(180, hudToastLabel.implicitWidth + 32)
+      height: 36
+      color: previewWin.currentPalette.darkerBg
+      border.color: previewWin.hudToastColor
+      border.width: 2
+      opacity: previewWin.hudToastOpacity * 0.94
+      visible: opacity > 0.01
+      z: 50
+
+      Behavior on opacity { NumberAnimation { duration: 180 } }
+
+      Text {
+        id: hudToastLabel
+        anchors.centerIn: parent
+        text: previewWin.hudToastText
+        color: previewWin.hudToastColor
+        font.family: "monospace"
+        font.pixelSize: 15
+        font.bold: true
       }
     }
   }

@@ -49,6 +49,18 @@ def build_game(slug: str) -> pathlib.Path:
     description = meta["description"]
     controls_html = meta.get("controlsHtml", "")
     input_profile = meta.get("inputProfile", "tetris")
+    bgm_style = meta.get("bgmStyle", "")
+    if not bgm_style:
+        ch_path = game_dir / "CanvasHost.qml"
+        ch_txt = ch_path.read_text(encoding="utf-8") if ch_path.is_file() else ""
+        if "bgm_platformer" in ch_txt:
+            bgm_style = "platformer"
+        elif "bgm_synth" in ch_txt:
+            bgm_style = "synth"
+        elif "bgm_arcade" in ch_txt:
+            bgm_style = "arcade"
+        else:
+            bgm_style = "blocks"
     stages_json = json.dumps(meta.get("stages", []))
     has_stages = bool(meta.get("stages"))
     stage_picker_html = '<div class="stages" id="stagePicker"></div>' if has_stages else ""
@@ -373,30 +385,118 @@ def build_game(slug: str) -> pathlib.Path:
 
     function midiFreq(m) {{ return 440 * Math.pow(2, (m - 69) / 12); }}
 
-    const BGM_CHORDS = [
-      [57,[0,3,7]], [57,[0,3,7]], [53,[0,4,7]], [55,[0,4,7]],
-      [60,[0,4,7]], [55,[0,4,7]], [57,[0,3,7]], [52,[0,4,7]],
-      [53,[0,4,7]], [55,[0,4,7]], [60,[0,4,7]], [57,[0,3,7]],
-      [50,[0,3,7]], [53,[0,4,7]], [52,[0,4,7]], [52,[0,4,7]],
-    ];
-    const BGM_MELODY = [
-      [[0,76,4],[4,72,2],[6,74,2],[8,76,3],[11,79,3],[14,76,2]],
-      [[0,74,4],[4,72,2],[6,71,2],[8,69,6],[14,72,2]],
-      [[0,77,4],[4,76,2],[6,74,2],[8,72,4],[12,74,4]],
-      [[0,79,4],[4,77,2],[6,76,2],[8,74,6],[14,71,2]],
-      [[0,72,3],[3,76,3],[6,79,2],[8,84,4],[12,83,2],[14,79,2]],
-      [[0,79,4],[4,77,2],[6,74,2],[8,71,4],[12,74,4]],
-      [[0,76,3],[3,72,3],[6,69,2],[8,72,4],[12,76,4]],
-      [[0,76,4],[4,74,2],[6,71,2],[8,76,6],[14,79,2]],
-      [[0,81,4],[4,79,2],[6,77,2],[8,76,4],[12,77,4]],
-      [[0,79,4],[4,77,2],[6,74,2],[8,79,6],[14,81,2]],
-      [[0,84,4],[4,83,2],[6,79,2],[8,76,4],[12,79,4]],
-      [[0,81,3],[3,79,3],[6,76,2],[8,72,6],[14,74,2]],
-      [[0,74,3],[3,77,3],[6,81,2],[8,79,4],[12,77,4]],
-      [[0,77,4],[4,76,2],[6,74,2],[8,72,4],[12,76,4]],
-      [[0,76,3],[3,79,3],[6,80,2],[8,83,4],[12,80,4]],
-      [[0,83,2],[2,80,2],[4,76,2],[6,71,2],[8,76,4],[12,74,2],[14,71,2]],
-    ];
+    const BGM_STYLE = "{bgm_style}";
+    const BGM_TRACKS = {{
+      blocks: {{
+        bpm: 138, lead: "square", bass: "triangle",
+        chords: [
+          [57,[0,3,7]], [57,[0,3,7]], [53,[0,4,7]], [55,[0,4,7]],
+          [60,[0,4,7]], [55,[0,4,7]], [57,[0,3,7]], [52,[0,4,7]],
+          [53,[0,4,7]], [55,[0,4,7]], [60,[0,4,7]], [57,[0,3,7]],
+          [50,[0,3,7]], [53,[0,4,7]], [52,[0,4,7]], [52,[0,4,7]],
+        ],
+        melody: [
+          [[0,76,4],[4,72,2],[6,74,2],[8,76,3],[11,79,3],[14,76,2]],
+          [[0,74,4],[4,72,2],[6,71,2],[8,69,6],[14,72,2]],
+          [[0,77,4],[4,76,2],[6,74,2],[8,72,4],[12,74,4]],
+          [[0,79,4],[4,77,2],[6,76,2],[8,74,6],[14,71,2]],
+          [[0,72,3],[3,76,3],[6,79,2],[8,84,4],[12,83,2],[14,79,2]],
+          [[0,79,4],[4,77,2],[6,74,2],[8,71,4],[12,74,4]],
+          [[0,76,3],[3,72,3],[6,69,2],[8,72,4],[12,76,4]],
+          [[0,76,4],[4,74,2],[6,71,2],[8,76,6],[14,79,2]],
+          [[0,81,4],[4,79,2],[6,77,2],[8,76,4],[12,77,4]],
+          [[0,79,4],[4,77,2],[6,74,2],[8,79,6],[14,81,2]],
+          [[0,84,4],[4,83,2],[6,79,2],[8,76,4],[12,79,4]],
+          [[0,81,3],[3,79,3],[6,76,2],[8,72,6],[14,74,2]],
+          [[0,74,3],[3,77,3],[6,81,2],[8,79,4],[12,77,4]],
+          [[0,77,4],[4,76,2],[6,74,2],[8,72,4],[12,76,4]],
+          [[0,76,3],[3,79,3],[6,80,2],[8,83,4],[12,80,4]],
+          [[0,83,2],[2,80,2],[4,76,2],[6,71,2],[8,76,4],[12,74,2],[14,71,2]],
+        ]
+      }},
+      platformer: {{
+        bpm: 148, lead: "square", bass: "triangle",
+        chords: [
+          [60,[0,4,7]], [55,[0,4,7]], [57,[0,3,7]], [53,[0,4,7]],
+          [60,[0,4,7]], [53,[0,4,7]], [55,[0,4,7]], [55,[0,4,7]],
+          [57,[0,3,7]], [53,[0,4,7]], [60,[0,4,7]], [55,[0,4,7]],
+          [50,[0,3,7]], [53,[0,4,7]], [55,[0,4,7]], [60,[0,4,7]],
+        ],
+        melody: [
+          [[0,72,2],[2,76,2],[4,79,4],[8,84,4],[12,79,4]],
+          [[0,83,3],[3,79,3],[6,74,2],[8,79,6],[14,76,2]],
+          [[0,76,2],[2,79,2],[4,81,4],[8,84,3],[11,81,3],[14,79,2]],
+          [[0,77,4],[4,76,2],[6,72,2],[8,77,4],[12,81,4]],
+          [[0,84,4],[4,79,2],[6,76,2],[8,72,4],[12,76,4]],
+          [[0,77,2],[2,81,2],[4,84,4],[8,81,4],[12,77,4]],
+          [[0,79,4],[4,83,2],[6,86,2],[8,83,4],[12,79,4]],
+          [[0,79,2],[2,81,2],[4,83,4],[8,86,4],[12,83,4]],
+          [[0,81,4],[4,84,2],[6,88,2],[8,84,4],[12,81,4]],
+          [[0,81,2],[2,77,2],[4,72,4],[8,77,4],[12,81,4]],
+          [[0,84,4],[4,88,2],[6,84,2],[8,79,4],[12,76,4]],
+          [[0,79,3],[3,83,3],[6,86,2],[8,83,6],[14,79,2]],
+          [[0,74,2],[2,77,2],[4,81,4],[8,86,4],[12,81,4]],
+          [[0,81,2],[2,77,2],[4,79,4],[8,81,4],[12,84,4]],
+          [[0,86,4],[4,83,2],[6,79,2],[8,83,4],[12,86,4]],
+          [[0,88,4],[4,84,4],[8,79,4],[12,84,4]],
+        ]
+      }},
+      arcade: {{
+        bpm: 144, lead: "square", bass: "sawtooth",
+        chords: [
+          [52,[0,3,7]], [52,[0,3,7]], [55,[0,4,7]], [57,[0,3,7]],
+          [52,[0,3,7]], [59,[0,3,7]], [57,[0,3,7]], [59,[0,4,7]],
+          [48,[0,4,7]], [50,[0,4,7]], [52,[0,3,7]], [55,[0,4,7]],
+          [48,[0,4,7]], [50,[0,4,7]], [59,[0,4,7]], [52,[0,3,7]],
+        ],
+        melody: [
+          [[0,76,2],[2,79,2],[4,83,2],[6,79,2],[8,76,4],[12,74,4]],
+          [[0,76,2],[2,79,2],[4,83,4],[8,86,4],[12,83,4]],
+          [[0,79,2],[2,83,2],[4,86,4],[8,83,4],[12,79,4]],
+          [[0,81,3],[3,79,3],[6,76,2],[8,81,4],[12,79,4]],
+          [[0,76,2],[2,74,2],[4,71,4],[8,76,4],[12,79,4]],
+          [[0,83,4],[4,79,2],[6,78,2],[8,74,4],[12,78,4]],
+          [[0,76,2],[2,79,2],[4,81,4],[8,79,4],[12,76,4]],
+          [[0,78,4],[4,79,2],[6,83,2],[8,87,6],[14,83,2]],
+          [[0,84,3],[3,79,3],[6,76,2],[8,84,4],[12,83,4]],
+          [[0,86,3],[3,81,3],[6,78,2],[8,86,4],[12,83,4]],
+          [[0,88,4],[4,86,2],[6,83,2],[8,79,4],[12,76,4]],
+          [[0,79,2],[2,83,2],[4,86,4],[8,88,4],[12,86,4]],
+          [[0,84,2],[2,83,2],[4,79,4],[8,84,4],[12,79,4]],
+          [[0,81,2],[2,83,2],[4,86,4],[8,81,4],[12,78,4]],
+          [[0,83,3],[3,87,3],[6,91,2],[8,87,4],[12,83,4]],
+          [[0,88,4],[4,83,2],[6,79,2],[8,76,6],[14,79,2]],
+        ]
+      }},
+      synth: {{
+        bpm: 126, lead: "sawtooth", bass: "sawtooth",
+        chords: [
+          [50,[0,3,7]], [50,[0,3,7]], [46,[0,4,7]], [48,[0,4,7]],
+          [53,[0,4,7]], [48,[0,4,7]], [50,[0,3,7]], [45,[0,4,7]],
+          [46,[0,4,7]], [48,[0,4,7]], [50,[0,3,7]], [53,[0,4,7]],
+          [46,[0,4,7]], [48,[0,4,7]], [45,[0,4,7]], [50,[0,3,7]],
+        ],
+        melody: [
+          [[0,74,6],[6,77,2],[8,81,4],[12,79,4]],
+          [[0,77,4],[4,74,4],[8,72,6],[14,74,2]],
+          [[0,70,6],[6,74,2],[8,77,4],[12,74,4]],
+          [[0,72,4],[4,76,4],[8,79,6],[14,76,2]],
+          [[0,77,6],[6,81,2],[8,84,4],[12,81,4]],
+          [[0,79,4],[4,76,4],[8,72,4],[12,76,4]],
+          [[0,74,6],[6,72,2],[8,69,4],[12,74,4]],
+          [[0,73,4],[4,76,4],[8,81,6],[14,79,2]],
+          [[0,82,6],[6,81,2],[8,77,4],[12,74,4]],
+          [[0,79,6],[6,76,2],[8,72,4],[12,76,4]],
+          [[0,81,6],[6,77,2],[8,74,4],[12,77,4]],
+          [[0,84,4],[4,81,4],[8,77,4],[12,81,4]],
+          [[0,82,4],[4,77,4],[8,74,4],[12,77,4]],
+          [[0,79,4],[4,76,4],[8,79,4],[12,84,4]],
+          [[0,81,4],[4,76,4],[8,73,4],[12,76,4]],
+          [[0,74,8],[8,81,4],[12,77,4]],
+        ]
+      }}
+    }};
+    const ACTIVE_BGM = BGM_TRACKS[BGM_STYLE] || BGM_TRACKS.blocks;
 
     function ensureAudio() {{
       if (!soundEnabled) return null;
@@ -412,30 +512,30 @@ def build_game(slug: str) -> pathlib.Path:
       if (!soundEnabled || uiMode !== "playing" || !gameState.manualMode) return;
       const ctx = ensureAudio();
       if (!ctx) return;
-      const stepSec = 60 / 138 / 4;
+      const stepSec = 60 / ACTIVE_BGM.bpm / 4;
       const bar = Math.floor(bgmStep / 16) % 16;
       const s = bgmStep % 16;
-      const [root, triad] = BGM_CHORDS[bar];
+      const [root, triad] = ACTIVE_BGM.chords[bar];
 
-      for (const [off, midi, len] of BGM_MELODY[bar]) {{
-        if (off === s) beep(midiFreq(midi), midiFreq(midi), len * stepSec * 0.9, "square", 0.036);
+      for (const [off, midi, len] of ACTIVE_BGM.melody[bar]) {{
+        if (off === s) beep(midiFreq(midi), midiFreq(midi), len * stepSec * 0.9, ACTIVE_BGM.lead, 0.032);
       }}
       if (s % 2 === 0) {{
         const e = s >> 1;
         const bassMidi = root - 12 + (e === 6 ? triad[2] : (e % 2 === 1 ? 12 : 0));
-        beep(midiFreq(bassMidi), midiFreq(bassMidi), stepSec * 1.75, "triangle", 0.055);
+        beep(midiFreq(bassMidi), midiFreq(bassMidi), stepSec * 1.7, ACTIVE_BGM.bass, ACTIVE_BGM.bass === "sawtooth" ? 0.030 : 0.052);
         const arpMidi = root + triad[e % 3] + (e % 4 === 3 ? 12 : 0);
-        beep(midiFreq(arpMidi), midiFreq(arpMidi), stepSec * 1.1, "square", 0.015);
+        beep(midiFreq(arpMidi), midiFreq(arpMidi), stepSec * 1.1, "square", 0.014);
       }}
-      if (s === 0 || s === 8 || s === 10) beep(140, 42, 0.065, "triangle", 0.06);
-      if (s === 4 || s === 12) beep(220, 110, 0.055, "sawtooth", 0.025);
+      if (s === 0 || s === 8 || (BGM_STYLE !== "synth" && s === 10)) beep(140, 42, 0.065, "triangle", 0.058);
+      if (s === 4 || s === 12) beep(220, 110, 0.055, "sawtooth", 0.024);
       bgmStep = (bgmStep + 1) % 256;
     }}
 
     function syncBgmLoop() {{
       const want = soundEnabled && uiMode === "playing" && gameState.manualMode;
       if (want && !bgmTimer) {{
-        bgmTimer = setInterval(stepBgm, Math.round((60 / 138 / 4) * 1000));
+        bgmTimer = setInterval(stepBgm, Math.round((60 / ACTIVE_BGM.bpm / 4) * 1000));
       }} else if (!want && bgmTimer) {{
         clearInterval(bgmTimer);
         bgmTimer = null;
@@ -629,14 +729,27 @@ def build_game(slug: str) -> pathlib.Path:
       syncBgmLoop();
     }}
 
+    function formatPauseLabel() {{
+      if (gameState.level && typeof gameState.level === "object" && gameState.level.code) {{
+        return gameState.level.code + "  " + gameState.level.name;
+      }}
+      const parts = ["SCORE " + (gameState.score || 0)];
+      if (gameState.lines !== undefined) parts.push("LINES " + gameState.lines);
+      else if (gameState.wave !== undefined) parts.push("WAVE " + gameState.wave);
+      else if (gameState.snake) parts.push("LENGTH " + gameState.snake.length);
+      else if (gameState.ringsCleared !== undefined) parts.push("RINGS " + gameState.ringsCleared);
+      else if (gameState.stageName) parts.push("STAGE " + ((gameState.stageIdx || 0) + 1));
+      else if (typeof gameState.level === "number") parts.push("LEVEL " + gameState.level);
+      else if (gameState.ballsLeft !== undefined) parts.push("BALLS " + gameState.ballsLeft);
+      return parts.join("  •  ");
+    }}
+
     function setPaused(paused) {{
       if (uiMode === "title") return;
       uiMode = paused ? "paused" : "playing";
       pauseOverlay.classList.toggle("hidden", !paused);
       if (paused) {{
-        pauseLabel.textContent = gameState.level
-          ? (gameState.level.code + "  " + gameState.level.name)
-          : ("SCORE " + (gameState.score || 0) + "  •  LINES " + (gameState.lines || 0));
+        pauseLabel.textContent = formatPauseLabel();
         doClearInputs();
       }}
       syncBgmLoop();
@@ -693,9 +806,12 @@ def build_game(slug: str) -> pathlib.Path:
         if (gameState.stageIndex !== undefined) {{
           if (gameState.stageIndex < 0) doRandom(0);
           else if (Game.jumpToStage) Game.jumpToStage(gameState, gameState.stageIndex + 1);
+        }} else if (Game.nextStage) {{
+          Game.nextStage(gameState);
         }}
         return;
       }}
+      if (code === "KeyI") {{ e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "invertY", true); return; }}
       if (code >= "Digit1" && code <= "Digit9") {{ e.preventDefault(); if (Game.jumpToStage) Game.jumpToStage(gameState, Number(code.slice(5)) - 1); return; }}
 
       if (!gameState.manualMode && (code === "Space" || code === "Enter" || code === "ArrowLeft" || code === "ArrowRight" || code === "KeyA" || code === "KeyD" || code === "KeyW" || code === "ArrowUp")) {{
@@ -714,7 +830,11 @@ def build_game(slug: str) -> pathlib.Path:
         else if (code === "ArrowDown" || code === "KeyS") {{ e.preventDefault(); Game.setInput(gameState, "down", true); }}
         else if (code === "ArrowUp" || code === "KeyW") {{ e.preventDefault(); Game.setInput(gameState, "up", true); }}
         else if (code === "Space") {{ e.preventDefault(); Game.setInput(gameState, "primary", true); }}
-        else if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyK" || code === "KeyX") {{ e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "secondary", true); }}
+        else if (code === "ShiftLeft") {{ e.preventDefault(); if (!e.repeat) {{ Game.setInput(gameState, "secondary", true); Game.setInput(gameState, "leftShift", true); }} }}
+        else if (code === "ShiftRight") {{ e.preventDefault(); if (!e.repeat) {{ Game.setInput(gameState, "secondary", true); Game.setInput(gameState, "rightShift", true); }} }}
+        else if (code === "KeyZ") {{ e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "leftShift", true); }}
+        else if (code === "Slash") {{ e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "rightShift", true); }}
+        else if (code === "KeyK" || code === "KeyX") {{ e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "secondary", true); }}
       }} else {{
         if (code === "ArrowLeft" || code === "KeyA") {{ e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "left", true); }}
         else if (code === "ArrowRight" || code === "KeyD") {{ e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "right", true); }}
@@ -738,7 +858,11 @@ def build_game(slug: str) -> pathlib.Path:
         if (code === "ArrowDown" || code === "KeyS") Game.setInput(gameState, "down", false);
         if (code === "ArrowUp" || code === "KeyW") Game.setInput(gameState, "up", false);
         if (code === "Space") Game.setInput(gameState, "primary", false);
-        if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyK" || code === "KeyX") Game.setInput(gameState, "secondary", false);
+        if (code === "ShiftLeft") {{ Game.setInput(gameState, "secondary", false); Game.setInput(gameState, "leftShift", false); }}
+        if (code === "ShiftRight") {{ Game.setInput(gameState, "secondary", false); Game.setInput(gameState, "rightShift", false); }}
+        if (code === "KeyZ") Game.setInput(gameState, "leftShift", false);
+        if (code === "Slash") Game.setInput(gameState, "rightShift", false);
+        if (code === "KeyK" || code === "KeyX") Game.setInput(gameState, "secondary", false);
       }} else {{
         if (code === "ArrowLeft" || code === "KeyA") Game.setInput(gameState, "left", false);
         if (code === "ArrowRight" || code === "KeyD") Game.setInput(gameState, "right", false);
@@ -747,6 +871,12 @@ def build_game(slug: str) -> pathlib.Path:
         if (code === "KeyZ" || code === "ControlLeft" || code === "ControlRight") Game.setInput(gameState, "rotCCW", false);
         if (code === "Space") Game.setInput(gameState, "primary", false);
         if (code === "KeyC" || code === "ShiftLeft" || code === "ShiftRight") Game.setInput(gameState, "hold", false);
+      }}
+    }});
+
+    window.addEventListener("mousemove", (e) => {{
+      if (uiMode === "playing" && gameState.manualMode && Game.setPointer && window.innerWidth > 0) {{
+        Game.setPointer(gameState, Math.max(0, Math.min(1, e.clientX / window.innerWidth)));
       }}
     }});
 
@@ -771,7 +901,13 @@ def build_game(slug: str) -> pathlib.Path:
         if (gameState.newRecordEvent) {{
           const rec = gameState.newRecordEvent;
           gameState.newRecordEvent = null;
-          saved.set("scores", rec);
+          const cur = saved.get("scores", {{}});
+          if (rec && typeof rec === "object" && rec.code !== undefined && rec.time !== undefined) {{
+            cur[rec.code] = rec.time;
+            saved.set("scores", cur);
+          }} else if (rec && typeof rec === "object") {{
+            saved.set("scores", Object.assign({{}}, cur, rec));
+          }}
         }}
       }}
 

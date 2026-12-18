@@ -11,10 +11,10 @@
       "file": "engine/game.js",
       "exports": [
         "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
-        "setInput", "clearInputs", "triggerDropIn", "toggleManualMode",
+        "setInput", "setPointer", "clearInputs", "triggerDropIn", "toggleManualMode",
         "restartGame", "nextStage", "generateRandom", "jumpToStage"
       ]
     }
   ],
-  "controlsHtml": "<span class=\"key\">A/D</span> or <span class=\"key\">←/→</span> Move Paddle &nbsp; <span class=\"key\">SPACE</span> Laser &nbsp; <span class=\"key\">SHIFT</span> Dash<br><span class=\"key\">1-4</span> Mosaic &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
+  "controlsHtml": "<span class=\"key\">MOUSE</span> or <span class=\"key\">A/D / ←/→</span> Move Paddle &nbsp; <span class=\"key\">SPACE</span> Launch / Laser &nbsp; <span class=\"key\">SHIFT</span> Dash<br><span class=\"key\">1-4</span> Mosaic &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
 }

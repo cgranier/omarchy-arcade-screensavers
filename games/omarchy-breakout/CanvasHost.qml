@@ -10,6 +10,7 @@ Shared.ArcadeCanvas {
     stepGame: Breakout.stepGame,
     renderGame: Breakout.renderGame,
     setInput: Breakout.setInput,
+    setPointer: Breakout.setPointer,
     clearInputs: Breakout.clearInputs,
     triggerDropIn: Breakout.triggerDropIn,
     toggleManualMode: Breakout.toggleManualMode,

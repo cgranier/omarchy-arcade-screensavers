@@ -62,13 +62,16 @@ function createGame(opts) {
       fireCd: 0,
       warpCd: 0,
       invuln: 1.4,
-      thrusting: false
+      thrusting: false,
+      spreadTimer: 0,
+      shieldTimer: 0
     },
     rocks: [],
     ufo: null,
     ufoTimer: 16.0,
     bullets: [],
     ufoBullets: [],
+    powerups: [],
     particles: [],
     shockwaves: [],
     popups: [],
@@ -286,6 +289,8 @@ function stepGame(state, rawDt) {
   if (sh.fireCd > 0) sh.fireCd = Math.max(0, sh.fireCd - dt);
   if (sh.warpCd > 0) sh.warpCd = Math.max(0, sh.warpCd - dt);
   if (sh.invuln > 0) sh.invuln = Math.max(0, sh.invuln - dt);
+  if (sh.spreadTimer > 0) sh.spreadTimer = Math.max(0, sh.spreadTimer - dt);
+  if (sh.shieldTimer > 0) sh.shieldTimer = Math.max(0, sh.shieldTimer - dt);
 
   var turn = 0, thrust = false, fire = false, warp = false;
   if (state.manualMode) {
@@ -335,14 +340,18 @@ function stepGame(state, rawDt) {
   sh.y = (sh.y + sh.vy * dt + ARENA_H) % ARENA_H;
 
   if (fire && sh.fireCd <= 0) {
-    sh.fireCd = 0.16;
-    state.bullets.push({
-      x: sh.x + Math.cos(sh.angle) * 10,
-      y: sh.y + Math.sin(sh.angle) * 10,
-      vx: Math.cos(sh.angle) * 320 + sh.vx * 0.25,
-      vy: Math.sin(sh.angle) * 320 + sh.vy * 0.25,
-      life: 0.85
-    });
+    sh.fireCd = sh.spreadTimer > 0 ? 0.14 : 0.16;
+    var angles = sh.spreadTimer > 0 ? [sh.angle - 0.18, sh.angle, sh.angle + 0.18] : [sh.angle];
+    for (var ai2 = 0; ai2 < angles.length; ai2++) {
+      var ba = angles[ai2];
+      state.bullets.push({
+        x: sh.x + Math.cos(ba) * 10,
+        y: sh.y + Math.sin(ba) * 10,
+        vx: Math.cos(ba) * 320 + sh.vx * 0.25,
+        vy: Math.sin(ba) * 320 + sh.vy * 0.25,
+        life: 0.85
+      });
+    }
     emitSfx(state, "jump");
   }
 
@@ -381,9 +390,17 @@ function stepGame(state, rawDt) {
     b.x = (b.x + b.vx * dt + ARENA_W) % ARENA_W;
     b.y = (b.y + b.vy * dt + ARENA_H) % ARENA_H;
 
-    // Hit UFO
+    // Hit UFO -> drops a Spread Shot or Shield Powerup Orb!
     if (state.ufo && Math.hypot(b.x - state.ufo.x, b.y - state.ufo.y) < 13) {
       state.score += 500;
+      var dropKind = Math.random() < 0.55 ? "spread" : "shield";
+      state.powerups.push({
+        x: state.ufo.x, y: state.ufo.y,
+        kind: dropKind,
+        label: dropKind === "spread" ? "TRIPLE CANNON!" : "ENERGY SHIELD!",
+        color: dropKind === "spread" ? "brightCyan" : "brightGreen",
+        life: 11.0
+      });
       spawnShockwave(state, state.ufo.x, state.ufo.y, 56, "brightYellow");
       spawnBurst(state, state.ufo.x, state.ufo.y, "brightYellow", 22);
       spawnPopup(state, state.ufo.x, state.ufo.y, "CLOCK UFO +500", "brightYellow");
@@ -421,9 +438,25 @@ function stepGame(state, rawDt) {
     if (ub.life <= 0) { state.ufoBullets.splice(ubi, 1); continue; }
     ub.x = (ub.x + ub.vx * dt + ARENA_W) % ARENA_W;
     ub.y = (ub.y + ub.vy * dt + ARENA_H) % ARENA_H;
-    if (sh.invuln <= 0 && Math.hypot(ub.x - sh.x, ub.y - sh.y) < 9) {
+    if (sh.invuln <= 0 && sh.shieldTimer <= 0 && Math.hypot(ub.x - sh.x, ub.y - sh.y) < 9) {
       state.ufoBullets.splice(ubi, 1);
       damageShip(state);
+    }
+  }
+
+  // Powerups dropped by Clock UFOs
+  for (var pui = state.powerups.length - 1; pui >= 0; pui--) {
+    var pu = state.powerups[pui];
+    pu.life -= dt;
+    if (pu.life <= 0) { state.powerups.splice(pui, 1); continue; }
+    if (Math.hypot(pu.x - sh.x, pu.y - sh.y) < 15) {
+      if (pu.kind === "spread") sh.spreadTimer = 10.0;
+      else sh.shieldTimer = 10.0;
+      state.score += 250;
+      spawnShockwave(state, sh.x, sh.y, 44, pu.color);
+      spawnPopup(state, sh.x, sh.y - 12, pu.label, pu.color);
+      emitSfx(state, "levelup");
+      state.powerups.splice(pui, 1);
     }
   }
 
@@ -434,7 +467,7 @@ function stepGame(state, rawDt) {
     r2.y = (r2.y + r2.vy * dt + ARENA_H) % ARENA_H;
     r2.angle += r2.rotSpd * dt;
 
-    if (sh.invuln <= 0 && Math.hypot(r2.x - sh.x, r2.y - sh.y) < r2.r + 6) {
+    if (sh.invuln <= 0 && sh.shieldTimer <= 0 && Math.hypot(r2.x - sh.x, r2.y - sh.y) < r2.r + 6) {
       damageShip(state);
     }
   }
@@ -545,32 +578,61 @@ function renderGame(ctx, width, height, state, pal) {
   ctx.strokeRect(ox + 0.5, oy + 0.5, ARENA_W - 1, ARENA_H - 1);
   ctx.globalAlpha = 1;
 
-  // Vector Asteroids
+  // Vector Asteroids + Ship clipped cleanly to arena with seamless screen-wrap ghost rendering!
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ox, oy, ARENA_W, ARENA_H);
+  ctx.clip();
+
   for (var i = 0; i < state.rocks.length; i++) {
     var rk = state.rocks[i];
-    ctx.save();
-    ctx.translate(ox + rk.x, oy + rk.y);
-    ctx.rotate(rk.angle);
-    ctx.strokeStyle = palColor(pal, rk.colorKey);
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(rk.poly[0][0], rk.poly[0][1]);
-    for (var v = 1; v < rk.poly.length; v++) ctx.lineTo(rk.poly[v][0], rk.poly[v][1]);
-    ctx.closePath();
-    ctx.fillStyle = pal.bg;
-    ctx.globalAlpha = 0.55;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.stroke();
-    ctx.restore();
+    var wrapXs = [0];
+    if (rk.x < rk.r + 4) wrapXs.push(ARENA_W);
+    else if (rk.x > ARENA_W - rk.r - 4) wrapXs.push(-ARENA_W);
+    var wrapYs = [0];
+    if (rk.y < rk.r + 4) wrapYs.push(ARENA_H);
+    else if (rk.y > ARENA_H - rk.r - 4) wrapYs.push(-ARENA_H);
 
-    if (rk.tier === 3) {
-      ctx.font = "bold 6px monospace";
-      ctx.textAlign = "center";
-      ctx.fillStyle = pal.fg;
-      ctx.fillText(rk.tag, Math.round(ox + rk.x), Math.round(oy + rk.y + 2));
-      ctx.textAlign = "left";
+    for (var wx = 0; wx < wrapXs.length; wx++) {
+      for (var wy = 0; wy < wrapYs.length; wy++) {
+        var rx = ox + rk.x + wrapXs[wx];
+        var ry = oy + rk.y + wrapYs[wy];
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.rotate(rk.angle);
+        ctx.strokeStyle = palColor(pal, rk.colorKey);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(rk.poly[0][0], rk.poly[0][1]);
+        for (var v = 1; v < rk.poly.length; v++) ctx.lineTo(rk.poly[v][0], rk.poly[v][1]);
+        ctx.closePath();
+        ctx.fillStyle = pal.bg;
+        ctx.globalAlpha = 0.55;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.stroke();
+        ctx.restore();
+
+        if (rk.tier === 3) {
+          ctx.font = "bold 6px monospace";
+          ctx.textAlign = "center";
+          ctx.fillStyle = pal.fg;
+          ctx.fillText(rk.tag, Math.round(rx), Math.round(ry + 2));
+          ctx.textAlign = "left";
+        }
+      }
     }
+  }
+
+  // UFO Powerup Orbs
+  for (var pdi = 0; pdi < state.powerups.length; pdi++) {
+    var pdu = state.powerups[pdi];
+    var pulse = 5.5 + Math.sin(state.time * 9) * 1.4;
+    ctx.strokeStyle = palColor(pal, pdu.color);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(ox + pdu.x, oy + pdu.y, pulse, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = palColor(pal, pdu.color);
+    ctx.beginPath(); ctx.arc(ox + pdu.x, oy + pdu.y, 2.5, 0, Math.PI * 2); ctx.fill();
   }
 
   // Hostile Clock UFO
@@ -598,34 +660,52 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.fillRect(Math.round(ox + state.ufoBullets[ubi].x - 2), Math.round(oy + state.ufoBullets[ubi].y - 2), 4, 4);
   }
 
-  // Vector Triangle Ship
+  // Vector Triangle Ship (seamless ghost wrap + translucent shield shimmer instead of vanishing!)
   var sh = state.ship;
-  if (state.phase !== "gameover" && (sh.invuln <= 0 || Math.floor(state.time * 16) % 2 === 0)) {
-    ctx.save();
-    ctx.translate(ox + sh.x, oy + sh.y);
-    ctx.rotate(sh.angle);
-    if (sh.thrusting) {
-      ctx.strokeStyle = pal.brightYellow;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(-6, -3);
-      ctx.lineTo(-12 - Math.random() * 5, 0);
-      ctx.lineTo(-6, 3);
-      ctx.stroke();
+  if (state.phase !== "gameover") {
+    var sWrapX = [0];
+    if (sh.x < 14) sWrapX.push(ARENA_W); else if (sh.x > ARENA_W - 14) sWrapX.push(-ARENA_W);
+    var sWrapY = [0];
+    if (sh.y < 14) sWrapY.push(ARENA_H); else if (sh.y > ARENA_H - 14) sWrapY.push(-ARENA_H);
+    for (var swx = 0; swx < sWrapX.length; swx++) {
+      for (var swy = 0; swy < sWrapY.length; swy++) {
+        ctx.save();
+        ctx.translate(ox + sh.x + sWrapX[swx], oy + sh.y + sWrapY[swy]);
+        if (sh.shieldTimer > 0 || sh.invuln > 0) {
+          ctx.strokeStyle = sh.shieldTimer > 0 ? pal.brightGreen : pal.brightCyan;
+          ctx.globalAlpha = 0.55 + 0.35 * Math.sin(state.time * 24);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(0, 0, 12.5, 0, Math.PI * 2); ctx.stroke();
+          if (sh.invuln > 0) ctx.globalAlpha = 0.55 + 0.35 * Math.sin(state.time * 28);
+          else ctx.globalAlpha = 1;
+        }
+        ctx.rotate(sh.angle);
+        if (sh.thrusting) {
+          ctx.strokeStyle = pal.brightYellow;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-6, -3);
+          ctx.lineTo(-12 - Math.random() * 5, 0);
+          ctx.lineTo(-6, 3);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = sh.spreadTimer > 0 ? pal.brightYellow : pal.brightCyan;
+        ctx.fillStyle = pal.bg;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.lineTo(-7, -6.5);
+        ctx.lineTo(-4, 0);
+        ctx.lineTo(-7, 6.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
     }
-    ctx.strokeStyle = pal.brightCyan;
-    ctx.fillStyle = pal.bg;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(10, 0);
-    ctx.lineTo(-7, -6.5);
-    ctx.lineTo(-4, 0);
-    ctx.lineTo(-7, 6.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
+    ctx.globalAlpha = 1;
   }
+  ctx.restore();
 
   // Shockwaves, Particles, Popups
   for (var swi = 0; swi < state.shockwaves.length; swi++) {
@@ -680,14 +760,15 @@ function renderGame(ctx, width, height, state, pal) {
 
   // Banners
   if (state.dropInBannerTimer > 0) {
-    drawBanner(ctx, viewW, 56, 232, 38, "PLAYER 1 JOINED!", "A/D ROTATE • W THRUST • SPACE FIRE • SHIFT WARP", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6, "Built by @cgranier with Neon"));
+    drawBanner(ctx, viewW, 56, 232, 38, "PLAYER 1 JOINED!", "A/D ROTATE • W THRUST • SPACE FIRE • SHIFT WARP", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6), "Built by @cgranier with Neon");
   } else if (state.phase === "gameover") {
     drawBanner(ctx, viewW, 110, 200, 40, "DRIFT TERMINATED", "SCORE " + state.score + "  •  RESPAWNING...", pal.brightRed, pal, 1);
   } else if (state.waveBannerTimer > 0) {
     drawBanner(ctx, viewW, 56, 178, 24, "VECTOR SECTOR " + state.wave, "", pal.brightCyan, pal, Math.min(1, state.waveBannerTimer * 1.6));
   }
   if (state.themeToastTimer > 0) {
-    drawBanner(ctx, viewW, 92, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
+    var toastY = state.dropInBannerTimer > 0 ? 108 : ((state.stageBannerTimer > 0 || state.waveBannerTimer > 0 || state.sectorBannerTimer > 0 || state.workspaceBannerTimer > 0) ? 88 : 56);
+    drawBanner(ctx, viewW, toastY, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
   }
 
   // Bottom Hint Bar
@@ -702,10 +783,10 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.fillStyle = pal.fg;
     ctx.globalAlpha = 0.70 + 0.30 * Math.sin(state.time * 3.0);
     ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, WORLD_HEIGHT - 4);
-    ctx.globalAlpha = 0.65;
+    ctx.globalAlpha = 0.72;
     ctx.textAlign = "right";
     ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
+    ctx.fillStyle = pal.fg;
     ctx.fillText("@cgranier • Neon", viewW - 8, WORLD_HEIGHT - 4);
     ctx.globalAlpha = 1;
   }
@@ -733,9 +814,11 @@ function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha, c
     ctx.fillText(sub, bx + bw * 0.5, by + 29);
   }
   if (credit) {
-    ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
-    ctx.fillText(credit, bx + bw * 0.5, by + 40);
+    ctx.font = "6.5px monospace";
+    ctx.fillStyle = pal.fg;
+    ctx.globalAlpha = alpha * 0.82;
+    ctx.fillText(credit, bx + bw * 0.5, by + 41);
+    ctx.globalAlpha = alpha;
   }
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;

@@ -16,5 +16,5 @@
       ]
     }
   ],
-  "controlsHtml": "<span class=\"key\">A/←</span> Left Flipper &nbsp; <span class=\"key\">D/→</span> Right Flipper &nbsp; <span class=\"key\">SPACE</span> Nudge<br><span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
+  "controlsHtml": "<span class=\"key\">L-SHIFT / A / ←</span> Left Flipper &nbsp; <span class=\"key\">R-SHIFT / D / →</span> Right Flipper &nbsp; <span class=\"key\">SPACE</span> Plunger / Nudge<br><span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
 }

@@ -76,16 +76,30 @@ function createGame(opts) {
     shockwaves: [],
     popups: [],
     nudgeCd: 0,
+    tiltCount: 0,
+    tiltDecay: 0,
+    tiltTimer: 0,
+    plungerReady: false,
+    plungerCharge: 0,
     ballSaveTimer: 5.0,
-    input: { left: false, right: false, nudge: false }
+    input: { left: false, right: false, leftShift: false, rightShift: false, nudge: false, plunger: false }
   };
 
-  launchBall(state, 1);
+  launchBall(state, 1, manualMode);
   return state;
 }
 
-function launchBall(state, count) {
+function launchBall(state, count, usePlunger) {
   state.ballSaveTimer = 5.0;
+  if (usePlunger && (count || 1) === 1) {
+    state.plungerReady = true;
+    state.plungerCharge = 0;
+    state.balls.push({
+      x: 194, y: 176, vx: 0, vy: 0, r: 4.5, trail: [], stuckTimer: 0, onPlunger: true
+    });
+    return;
+  }
+  state.plungerReady = false;
   for (var i = 0; i < (count || 1); i++) {
     state.balls.push({
       x: 190 - i * 16,
@@ -93,7 +107,9 @@ function launchBall(state, count) {
       vx: -85 - Math.random() * 55,
       vy: -250 - Math.random() * 45,
       r: 4.5,
-      trail: []
+      trail: [],
+      stuckTimer: 0,
+      onPlunger: false
     });
   }
 }
@@ -143,7 +159,9 @@ function spawnShockwave(state, x, y, maxR, colorKey) {
 
 function clearInputs(state) {
   if (!state || !state.input) return;
-  state.input.left = false; state.input.right = false; state.input.nudge = false;
+  state.input.left = false; state.input.right = false;
+  state.input.leftShift = false; state.input.rightShift = false;
+  state.input.nudge = false; state.input.plunger = false;
 }
 
 function triggerDropIn(state) {
@@ -168,11 +186,12 @@ function toggleManualMode(state) {
 function restartGame(state) {
   state.score = 0; state.ballsLeft = 3; state.multiplier = 1;
   state.multiballActive = false; state.combo = 0; state.phase = "playing";
+  state.tiltCount = 0; state.tiltTimer = 0;
   state.balls = [];
   for (var i = 0; i < state.targets.length; i++) state.targets[i].lit = false;
-  launchBall(state, 1);
+  launchBall(state, 1, state.manualMode);
 }
-function nextStage(state) { launchBall(state, 1); }
+function nextStage(state) { launchBall(state, 1, false); }
 function generateRandom(state) { restartGame(state); }
 function jumpToStage(state) { restartGame(state); }
 
@@ -180,9 +199,38 @@ function setInput(state, name, active) {
   if (!state || !state.input) return;
   if (name === "left") state.input.left = active;
   else if (name === "right") state.input.right = active;
-  else if (name === "primary" || name === "up" || name === "rotCW" || name === "secondary") {
-    if (active) state.input.nudge = true;
+  else if (name === "leftShift") state.input.leftShift = active;
+  else if (name === "rightShift") state.input.rightShift = active;
+  else if (name === "primary" || name === "down") {
+    if (state.plungerReady) {
+      if (active) {
+        state.input.plunger = true;
+      } else if (state.input.plunger) {
+        state.input.plunger = false;
+        releasePlunger(state);
+      }
+    } else if (active && name === "primary") {
+      state.input.nudge = true;
+    }
+  } else if (name === "up" || name === "rotCW") {
+    if (active && !state.plungerReady) state.input.nudge = true;
   }
+}
+
+function releasePlunger(state) {
+  if (!state.plungerReady) return;
+  state.plungerReady = false;
+  var power = 0.45 + 0.55 * Math.min(1, state.plungerCharge);
+  state.plungerCharge = 0;
+  for (var i = 0; i < state.balls.length; i++) {
+    if (state.balls[i].onPlunger) {
+      state.balls[i].onPlunger = false;
+      state.balls[i].vx = -75 - power * 65;
+      state.balls[i].vy = -215 - power * 145;
+      state.ballSaveTimer = 5.0;
+    }
+  }
+  emitSfx(state, "spring");
 }
 
 function collideSegment(ball, x1, y1, x2, y2, restitution, extraKick, angularVel, px, py) {
@@ -233,6 +281,19 @@ function stepGame(state, rawDt) {
   if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
   if (state.nudgeCd > 0) state.nudgeCd = Math.max(0, state.nudgeCd - dt);
   if (state.ballSaveTimer > 0) state.ballSaveTimer = Math.max(0, state.ballSaveTimer - dt);
+  if (state.tiltTimer > 0) state.tiltTimer = Math.max(0, state.tiltTimer - dt);
+  if (state.tiltCount > 0) {
+    state.tiltDecay += dt;
+    if (state.tiltDecay >= 2.2) { state.tiltDecay = 0; state.tiltCount = Math.max(0, state.tiltCount - 1); }
+  }
+  if (state.plungerReady) {
+    if (!state.manualMode) {
+      state.plungerCharge = 0.85;
+      releasePlunger(state);
+    } else if (state.input.plunger) {
+      state.plungerCharge = Math.min(1, state.plungerCharge + dt * 1.15);
+    }
+  }
 
   for (var bi = 0; bi < state.bumpers.length; bi++) {
     if (state.bumpers[bi].flash > 0) state.bumpers[bi].flash = Math.max(0, state.bumpers[bi].flash - dt);
@@ -245,19 +306,32 @@ function stepGame(state, rawDt) {
     return;
   }
 
-  // Flipper controls (Manual or Smart Auto-AI)
+  // Flipper controls (Manual with A/D, Arrows, L/R Shift, Z/Slash, or Smart Auto-AI)
   var wantLeft = false, wantRight = false;
   if (state.manualMode) {
-    wantLeft = state.input.left;
-    wantRight = state.input.right;
-    if (state.input.nudge && state.nudgeCd <= 0) {
-      state.nudgeCd = 0.6;
-      state.shakeMag = 2.5; state.shakeTime = 0.12;
-      for (var nb = 0; nb < state.balls.length; nb++) {
-        state.balls[nb].vy -= 75;
-        state.balls[nb].vx += (Math.random() - 0.5) * 60;
+    if (state.tiltTimer <= 0) {
+      wantLeft = state.input.left || state.input.leftShift;
+      wantRight = state.input.right || state.input.rightShift;
+    }
+    if (state.input.nudge && state.nudgeCd <= 0 && !state.plungerReady) {
+      state.nudgeCd = 0.55;
+      state.tiltCount++;
+      state.tiltDecay = 0;
+      if (state.tiltCount >= 3) {
+        state.tiltTimer = 2.2;
+        state.tiltCount = 0;
+        state.shakeMag = 5.0; state.shakeTime = 0.28;
+        spawnPopup(state, TABLE_W * 0.5, 130, "TILT! FLIPPERS LOCKED", "brightRed");
+        emitSfx(state, "hurt");
+      } else {
+        state.shakeMag = 2.5; state.shakeTime = 0.12;
+        for (var nb = 0; nb < state.balls.length; nb++) {
+          if (state.balls[nb].onPlunger) continue;
+          state.balls[nb].vy -= 75;
+          state.balls[nb].vx += (Math.random() - 0.5) * 60;
+        }
+        emitSfx(state, "lock");
       }
-      emitSfx(state, "lock");
     }
     state.input.nudge = false;
   } else {
@@ -296,6 +370,11 @@ function stepGame(state, rawDt) {
 
     for (var bIdx = state.balls.length - 1; bIdx >= 0; bIdx--) {
       var ball = state.balls[bIdx];
+      if (ball.onPlunger) {
+        ball.x = 194;
+        ball.y = 176 + state.plungerCharge * 14;
+        continue;
+      }
       ball.vy += GRAVITY * sdt;
       ball.x += ball.vx * sdt;
       ball.y += ball.vy * sdt;
@@ -377,11 +456,26 @@ function stepGame(state, rawDt) {
     }
   }
 
-  // Record smooth ball trails
+  // Record smooth ball trails + auto-kick failsafe if a ball ever stalls!
   for (var tb = 0; tb < state.balls.length; tb++) {
     var b2 = state.balls[tb];
     b2.trail.push({ x: b2.x, y: b2.y });
     if (b2.trail.length > 8) b2.trail.shift();
+    if (!b2.onPlunger) {
+      if (Math.hypot(b2.vx, b2.vy) < 18) {
+        b2.stuckTimer = (b2.stuckTimer || 0) + dt;
+        if (b2.stuckTimer >= 2.2) {
+          b2.stuckTimer = 0;
+          b2.vy = -240;
+          b2.vx = (TABLE_W * 0.5 - b2.x) * 1.4;
+          spawnShockwave(state, b2.x, b2.y, 26, "brightYellow");
+          spawnPopup(state, b2.x, b2.y - 8, "UNSTUCK!", "brightYellow");
+          emitSfx(state, "spring");
+        }
+      } else {
+        b2.stuckTimer = 0;
+      }
+    }
   }
 
   if (state.balls.length === 0) {
@@ -399,7 +493,7 @@ function stepGame(state, rawDt) {
         state.phase = "gameover";
         state.phaseTimer = 0;
       } else {
-        launchBall(state, 1);
+        launchBall(state, 1, state.manualMode);
       }
     }
   }
@@ -555,11 +649,34 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.textAlign = "left";
   }
 
+  // Spring Plunger Launcher visual (when ready to launch in manual mode)
+  if (state.plungerReady) {
+    var springTop = oy + 181 + state.plungerCharge * 14;
+    var springBot = oy + 206;
+    ctx.strokeStyle = state.plungerCharge > 0.65 ? pal.brightYellow : pal.brightCyan;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ox + 190, springTop); ctx.lineTo(ox + 198, springTop);
+    ctx.moveTo(ox + 194, springTop); ctx.lineTo(ox + 194, springBot);
+    ctx.stroke();
+    // Charge bar
+    ctx.fillStyle = pal.lightBg;
+    ctx.fillRect(ox + 201, oy + 168, 4, 34);
+    var chH = Math.round(34 * state.plungerCharge);
+    ctx.fillStyle = state.plungerCharge > 0.7 ? pal.brightRed : pal.brightGreen;
+    ctx.fillRect(ox + 201, oy + 202 - chH, 4, chH);
+    ctx.font = "bold 6.5px monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = pal.brightYellow;
+    ctx.fillText("HOLD SPACE TO LAUNCH", ox + TABLE_W * 0.5, oy + 158);
+    ctx.textAlign = "left";
+  }
+
   // Flippers
   var flips = [state.leftFlip, state.rightFlip];
   for (var fi = 0; fi < flips.length; fi++) {
     var fl = flips[fi];
-    ctx.strokeStyle = fl.held ? pal.brightYellow : pal.brightCyan;
+    ctx.strokeStyle = state.tiltTimer > 0 ? pal.muted : (fl.held ? pal.brightYellow : pal.brightCyan);
     ctx.lineWidth = 6;
     ctx.lineCap = "round";
     ctx.beginPath();
@@ -642,12 +759,13 @@ function renderGame(ctx, width, height, state, pal) {
 
   // Banners
   if (state.dropInBannerTimer > 0) {
-    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "A/← LEFT FLIP • D/→ RIGHT FLIP • SPACE NUDGE", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6, "Built by @cgranier with Neon"));
+    drawBanner(ctx, viewW, 56, 232, 38, "PLAYER 1 JOINED!", "L/R SHIFT or A/D FLIP • SPACE LAUNCH/NUDGE", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6), "Built by @cgranier with Neon");
   } else if (state.phase === "gameover") {
     drawBanner(ctx, viewW, 110, 200, 40, "GAME OVER", "SCORE " + state.score + "  •  NEW BALL...", pal.brightRed, pal, 1);
   }
   if (state.themeToastTimer > 0) {
-    drawBanner(ctx, viewW, 92, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
+    var toastY = state.dropInBannerTimer > 0 ? 108 : ((state.stageBannerTimer > 0 || state.waveBannerTimer > 0 || state.sectorBannerTimer > 0 || state.workspaceBannerTimer > 0) ? 88 : 56);
+    drawBanner(ctx, viewW, toastY, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
   }
 
   // Bottom Hint Bar
@@ -657,15 +775,15 @@ function renderGame(ctx, width, height, state, pal) {
   ctx.textAlign = "center";
   if (state.manualMode) {
     ctx.fillStyle = pal.fg;
-    ctx.fillText("[A/←] LEFT FLIPPER  [D/→] RIGHT FLIPPER  [SPACE] NUDGE  [M] SOUND  [R] RESET  [TAB] AI  [ESC] QUIT", viewW * 0.5, WORLD_HEIGHT - 4);
+    ctx.fillText("[L-SHIFT/A/←] LEFT  [R-SHIFT/D/→] RIGHT  [SPACE] LAUNCH/NUDGE  [M] SOUND  [R] RESET  [TAB] AI  [ESC] QUIT", viewW * 0.5, WORLD_HEIGHT - 4);
   } else if (state.showAttractHint) {
     ctx.fillStyle = pal.fg;
     ctx.globalAlpha = 0.70 + 0.30 * Math.sin(state.time * 3.0);
     ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, WORLD_HEIGHT - 4);
-    ctx.globalAlpha = 0.65;
+    ctx.globalAlpha = 0.72;
     ctx.textAlign = "right";
     ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
+    ctx.fillStyle = pal.fg;
     ctx.fillText("@cgranier • Neon", viewW - 8, WORLD_HEIGHT - 4);
     ctx.globalAlpha = 1;
   }
@@ -693,9 +811,11 @@ function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha, c
     ctx.fillText(sub, bx + bw * 0.5, by + 29);
   }
   if (credit) {
-    ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
-    ctx.fillText(credit, bx + bw * 0.5, by + 40);
+    ctx.font = "6.5px monospace";
+    ctx.fillStyle = pal.fg;
+    ctx.globalAlpha = alpha * 0.82;
+    ctx.fillText(credit, bx + bw * 0.5, by + 41);
+    ctx.globalAlpha = alpha;
   }
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;

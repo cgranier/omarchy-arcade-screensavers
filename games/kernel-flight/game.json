@@ -16,5 +16,5 @@
       ]
     }
   ],
-  "controlsHtml": "<span class=\"key\">WASD</span> or <span class=\"key\">Arrows</span> Pitch &amp; Bank &nbsp; <span class=\"key\">SPACE</span> Vulcan Cannon &nbsp; <span class=\"key\">SHIFT</span> Barrel Roll<br><span class=\"key\">1-4</span> Sector &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Autopilot &nbsp; <span class=\"key\">ESC</span> Pause"
+  "controlsHtml": "<span class=\"key\">WASD</span> or <span class=\"key\">Arrows</span> Pitch &amp; Bank &nbsp; <span class=\"key\">SPACE</span> Vulcan Cannon &nbsp; <span class=\"key\">SHIFT</span> Barrel Roll &nbsp; <span class=\"key\">I</span> Invert Y<br><span class=\"key\">1-4</span> Sector &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Autopilot &nbsp; <span class=\"key\">ESC</span> Pause"
 }

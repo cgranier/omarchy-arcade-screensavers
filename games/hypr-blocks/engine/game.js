@@ -535,10 +535,11 @@ function hardDrop(state) {
       topRow: Math.max(HIDDEN_ROWS, startY),
       botRow: targetY + 1,
       colorKey: Pieces.PIECE_META[a.kind].bright,
-      life: 0.16,
-      maxLife: 0.16
+      life: 0.22,
+      maxLife: 0.22
     });
     state.score += dist * 2;
+    spawnBurst(state, (a.x + (minC + maxC) * 0.5 - 4.5) * 11, (targetY - HIDDEN_ROWS - 9.5) * 11, Pieces.PIECE_META[a.kind].bright, 5);
   }
 
   a.y = targetY;
@@ -1448,20 +1449,21 @@ function renderGame(ctx, width, height, state, pal) {
     var aMeta = Pieces.PIECE_META[a.kind];
     var gy = getGhostY(state.board, a.kind, a.rot, a.x, a.y);
 
-    // Ghost outline
-    ctx.strokeStyle = palColor(pal, aMeta.bright);
-    ctx.globalAlpha = pal.isLight ? 0.50 : 0.38;
-    ctx.lineWidth = 1;
+    // Ghost outline + subtle tinted preview fill
+    var ghostCol = palColor(pal, aMeta.bright);
+    ctx.fillStyle = ghostCol;
+    ctx.strokeStyle = ghostCol;
+    ctx.lineWidth = 1.5;
     for (var gi = 0; gi < aCells.length; gi++) {
       var gcx = a.x + aCells[gi][0];
       var gcy = gy + aCells[gi][1];
       if (gcy >= HIDDEN_ROWS) {
-        ctx.strokeRect(
-          boardX + gcx * cellSize + 1.5,
-          boardY + (gcy - HIDDEN_ROWS) * cellSize + 1.5,
-          cellSize - 3,
-          cellSize - 3
-        );
+        var gx0 = boardX + gcx * cellSize + 1.5;
+        var gy0 = boardY + (gcy - HIDDEN_ROWS) * cellSize + 1.5;
+        ctx.globalAlpha = pal.isLight ? 0.16 : 0.10;
+        ctx.fillRect(gx0, gy0, cellSize - 3, cellSize - 3);
+        ctx.globalAlpha = pal.isLight ? 0.70 : 0.48;
+        ctx.strokeRect(gx0, gy0, cellSize - 3, cellSize - 3);
       }
     }
     ctx.globalAlpha = 1;
@@ -1598,14 +1600,15 @@ function renderGame(ctx, width, height, state, pal) {
 
   // Banners (Drop-In, Theme Swap, Workspace Level-Up, Game Over)
   if (state.dropInBannerTimer > 0) {
-    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "A/D MOVE • W ROTATE • SPACE DROP • C HOLD", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6, "Built by @cgranier with Neon"));
+    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "A/D MOVE • W ROTATE • SPACE DROP • C HOLD", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6), "Built by @cgranier with Neon");
   } else if (state.phase === "gameover") {
     drawBanner(ctx, viewW, 110, 210, 44, "WORKSPACE OVERFLOW", "SCORE " + state.score + "  •  LINES " + state.lines + "  •  RESTARTING...", pal.brightRed, pal, 1);
   } else if (state.workspaceBannerTimer > 0) {
     drawBanner(ctx, viewW, 56, 196, 26, state.workspaceBannerText, "", pal.brightGreen, pal, Math.min(1, state.workspaceBannerTimer * 1.6));
   }
   if (state.themeToastTimer > 0) {
-    drawBanner(ctx, viewW, 92, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
+    var toastY = state.dropInBannerTimer > 0 ? 108 : ((state.stageBannerTimer > 0 || state.waveBannerTimer > 0 || state.sectorBannerTimer > 0 || state.workspaceBannerTimer > 0) ? 88 : 56);
+    drawBanner(ctx, viewW, toastY, 168, 22, "THEME: " + state.themeName, "", pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6));
   }
 
   // Bottom Hint Bar
@@ -1622,10 +1625,10 @@ function renderGame(ctx, width, height, state, pal) {
     ctx.fillStyle = pal.fg;
     ctx.globalAlpha = 0.70 + 0.30 * Math.sin(state.time * 3.0);
     ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, WORLD_HEIGHT - 4);
-    ctx.globalAlpha = 0.65;
+    ctx.globalAlpha = 0.72;
     ctx.textAlign = "right";
     ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
+    ctx.fillStyle = pal.fg;
     ctx.fillText("@cgranier • Neon", viewW - 8, WORLD_HEIGHT - 4);
     ctx.globalAlpha = 1;
   }
@@ -1658,9 +1661,11 @@ function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha, c
     ctx.fillText(sub, bx + bw * 0.5, by + 29);
   }
   if (credit) {
-    ctx.font = "6px monospace";
-    ctx.fillStyle = pal.muted;
-    ctx.fillText(credit, bx + bw * 0.5, by + 40);
+    ctx.font = "6.5px monospace";
+    ctx.fillStyle = pal.fg;
+    ctx.globalAlpha = alpha * 0.82;
+    ctx.fillText(credit, bx + bw * 0.5, by + 41);
+    ctx.globalAlpha = alpha;
   }
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;
