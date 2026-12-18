@@ -810,7 +810,7 @@ function renderGame(ctx, width, height, state, pal) {
 
   // Banners
   if (state.dropInBannerTimer > 0) {
-    drawBanner(ctx, viewW, 48, 232, 38, "PLAYER 1 JOINED!", "WASD BANK/PITCH • SPACE FIRE • SHIFT ROLL", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6));
+    drawBanner(ctx, viewW, 48, 232, 38, "PLAYER 1 JOINED!", "WASD BANK/PITCH • SPACE FIRE • SHIFT ROLL", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6, "Built by @cgranier with Neon"));
   } else if (state.phase === "gameover") {
     drawBanner(ctx, viewW, 108, 200, 40, "EJECTING...", "SCORE " + state.score + "  •  RELAUNCHING...", pal.brightRed, pal, 1);
   } else if (state.sectorBannerTimer > 0) {
@@ -843,23 +843,29 @@ function renderGame(ctx, width, height, state, pal) {
   ctx.restore();
 }
 
-function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha) {
+function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha, credit) {
   var bx = Math.round((viewW - bw) * 0.5);
+  var h = credit ? Math.max(bh, 47) : bh;
   ctx.globalAlpha = alpha * 0.94;
   ctx.fillStyle = pal.darkerBg;
-  ctx.fillRect(bx, by, bw, bh);
+  ctx.fillRect(bx, by, bw, h);
   ctx.strokeStyle = borderCol;
   ctx.lineWidth = 2;
-  ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
+  ctx.strokeRect(bx + 1, by + 1, bw - 2, h - 2);
   ctx.globalAlpha = alpha;
   ctx.textAlign = "center";
   ctx.font = "bold 10px monospace";
   ctx.fillStyle = borderCol;
-  ctx.fillText(title, bx + bw * 0.5, sub ? (by + 16) : (by + bh * 0.5 + 3.5));
+  ctx.fillText(title, bx + bw * 0.5, sub ? (by + 16) : (by + h * 0.5 + 3.5));
   if (sub) {
     ctx.font = "bold 6.5px monospace";
     ctx.fillStyle = pal.brightFg;
     ctx.fillText(sub, bx + bw * 0.5, by + 29);
+  }
+  if (credit) {
+    ctx.font = "6px monospace";
+    ctx.fillStyle = pal.muted;
+    ctx.fillText(credit, bx + bw * 0.5, by + 40);
   }
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;

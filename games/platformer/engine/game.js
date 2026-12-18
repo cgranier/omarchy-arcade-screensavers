@@ -2030,7 +2030,7 @@ function drawThemeToast(ctx, state, pal, viewW) {
 
 function drawDropInBanner(ctx, state, pal, viewW) {
   var alpha = Math.min(1, state.dropInBannerTimer * 1.6);
-  var bw = 224, bh = 38;
+  var bw = 224, bh = 47;
   var bx = Math.round((viewW - bw) * 0.5), by = 52;
   ctx.globalAlpha = alpha * 0.92;
   ctx.fillStyle = pal.darkerBg;
@@ -2042,10 +2042,13 @@ function drawDropInBanner(ctx, state, pal, viewW) {
   ctx.textAlign = "center";
   ctx.font = "bold 11px monospace";
   ctx.fillStyle = pal.brightCyan;
-  ctx.fillText("PLAYER 1 JOINED!", bx + bw * 0.5, by + 17);
+  ctx.fillText("PLAYER 1 JOINED!", bx + bw * 0.5, by + 16);
   ctx.font = "bold 7px monospace";
   ctx.fillStyle = pal.brightFg;
-  ctx.fillText("A/D MOVE • SPACE JUMP • SHIFT DASH • ESC EXIT", bx + bw * 0.5, by + 30);
+  ctx.fillText("A/D MOVE • SPACE JUMP • SHIFT DASH • ESC EXIT", bx + bw * 0.5, by + 29);
+  ctx.font = "6px monospace";
+  ctx.fillStyle = pal.muted;
+  ctx.fillText("Built by @cgranier with Neon", bx + bw * 0.5, by + 40);
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;
 }

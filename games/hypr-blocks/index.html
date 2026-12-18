@@ -131,6 +131,22 @@
       font-size: 11px;
       color: var(--muted);
     }
+    .credits {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .credits strong {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .credits span {
+      color: var(--cyan);
+      font-weight: 700;
+    }
     .pause-actions {
       display: flex;
       flex-wrap: wrap;
@@ -164,6 +180,7 @@
       <button id="playBtn" class="primary-btn">PRESS SPACE TO PLAY</button>
       <div class="controls"><span class="key">A/D</span> or <span class="key">←/→</span> Move &nbsp; <span class="key">W/↑</span> Rotate CW &nbsp; <span class="key">Z</span> Rotate CCW &nbsp; <span class="key">S/↓</span> Soft Drop<br><span class="key">SPACE</span> Hard Drop &nbsp; <span class="key">C/SHIFT</span> Hold &nbsp; <span class="key">R</span> Reset &nbsp; <span class="key">M</span> Sound &nbsp; <span class="key">TAB</span> Auto-AI &nbsp; <span class="key">ESC</span> Pause</div>
       <p class="leave">Press <span class="key">ESC</span> to return to Game Vibes</p>
+      <p class="credits">Built by <strong>@cgranier</strong> with <span>Neon</span></p>
     </div>
   </div>
 
@@ -179,6 +196,7 @@
         <button id="leaveBtn" class="sec-btn danger">BACK TO GAME VIBES (Q)</button>
       </div>
       <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
+      <p class="credits">Built by <strong>@cgranier</strong> with <span>Neon</span></p>
     </div>
   </div>
 
@@ -1924,7 +1942,7 @@ function renderGame(ctx, width, height, state, pal) {
 
   // Banners (Drop-In, Theme Swap, Workspace Level-Up, Game Over)
   if (state.dropInBannerTimer > 0) {
-    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "A/D MOVE • W ROTATE • SPACE DROP • C HOLD", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6));
+    drawBanner(ctx, viewW, 56, 224, 38, "PLAYER 1 JOINED!", "A/D MOVE • W ROTATE • SPACE DROP • C HOLD", pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6, "Built by @cgranier with Neon"));
   } else if (state.phase === "gameover") {
     drawBanner(ctx, viewW, 110, 210, 44, "WORKSPACE OVERFLOW", "SCORE " + state.score + "  •  LINES " + state.lines + "  •  RESTARTING...", pal.brightRed, pal, 1);
   } else if (state.workspaceBannerTimer > 0) {
@@ -1959,23 +1977,29 @@ function renderGame(ctx, width, height, state, pal) {
   ctx.restore();
 }
 
-function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha) {
+function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha, credit) {
   var bx = Math.round((viewW - bw) * 0.5);
+  var h = credit ? Math.max(bh, 47) : bh;
   ctx.globalAlpha = alpha * 0.94;
   ctx.fillStyle = pal.darkerBg;
-  ctx.fillRect(bx, by, bw, bh);
+  ctx.fillRect(bx, by, bw, h);
   ctx.strokeStyle = borderCol;
   ctx.lineWidth = 2;
-  ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
+  ctx.strokeRect(bx + 1, by + 1, bw - 2, h - 2);
   ctx.globalAlpha = alpha;
   ctx.textAlign = "center";
   ctx.font = "bold 10px monospace";
   ctx.fillStyle = borderCol;
-  ctx.fillText(title, bx + bw * 0.5, sub ? (by + 16) : (by + bh * 0.5 + 3.5));
+  ctx.fillText(title, bx + bw * 0.5, sub ? (by + 16) : (by + h * 0.5 + 3.5));
   if (sub) {
     ctx.font = "bold 6.5px monospace";
     ctx.fillStyle = pal.brightFg;
     ctx.fillText(sub, bx + bw * 0.5, by + 29);
+  }
+  if (credit) {
+    ctx.font = "6px monospace";
+    ctx.fillStyle = pal.muted;
+    ctx.fillText(credit, bx + bw * 0.5, by + 40);
   }
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;

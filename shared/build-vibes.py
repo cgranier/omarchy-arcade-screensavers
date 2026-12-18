@@ -194,6 +194,22 @@ def build_game(slug: str) -> pathlib.Path:
       font-size: 11px;
       color: var(--muted);
     }}
+    .credits {{
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }}
+    .credits strong {{
+      color: var(--accent);
+      font-weight: 700;
+    }}
+    .credits span {{
+      color: var(--cyan);
+      font-weight: 700;
+    }}
     .pause-actions {{
       display: flex;
       flex-wrap: wrap;
@@ -227,6 +243,7 @@ def build_game(slug: str) -> pathlib.Path:
       <button id="playBtn" class="primary-btn">PRESS SPACE TO PLAY</button>
       <div class="controls">{controls_html}</div>
       <p class="leave">Press <span class="key">ESC</span> to return to Game Vibes</p>
+      <p class="credits">Built by <strong>@cgranier</strong> with <span>Neon</span></p>
     </div>
   </div>
 
@@ -242,6 +259,7 @@ def build_game(slug: str) -> pathlib.Path:
         <button id="leaveBtn" class="sec-btn danger">BACK TO GAME VIBES (Q)</button>
       </div>
       <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
+      <p class="credits">Built by <strong>@cgranier</strong> with <span>Neon</span></p>
     </div>
   </div>
 
