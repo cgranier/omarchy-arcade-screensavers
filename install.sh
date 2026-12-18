@@ -1,7 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR=""
+if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
+
+REPO_URL="https://github.com/cgranier/omarchy-arcade-screensavers.git"
+TMP_CLONE=""
+cleanup() {
+  if [[ -n "$TMP_CLONE" && -d "$TMP_CLONE" ]]; then
+    rm -rf "$TMP_CLONE"
+  fi
+}
+trap cleanup EXIT
+
+if [[ -z "$SCRIPT_DIR" || ! -f "$SCRIPT_DIR/shared/WindowPreview.qml" ]]; then
+  echo "Fetching omarchy-arcade-screensavers from GitHub..."
+  TMP_CLONE="$(mktemp -d)"
+  git clone --depth 1 "$REPO_URL" "$TMP_CLONE"
+  SCRIPT_DIR="$TMP_CLONE"
+fi
 INSTALL_DIR="$HOME/.local/share/omarchy-arcade-screensavers"
 OVERRIDE_BIN_DIR="$INSTALL_DIR/override-bin"
 BIN_DIR="$HOME/.local/bin"
