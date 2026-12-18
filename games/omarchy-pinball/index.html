@@ -195,7 +195,7 @@ const Game = (function() {
 var WORLD_HEIGHT = 292;
 var TABLE_W = 216;
 var TABLE_H = 248;
-var GRAVITY = 410;
+var GRAVITY = 310;
 
 var OMARCHY_EMBLEM = [
   "AAAAAAAAAAA","A.........A","A.AAAAAAA.A","A.A.....A.A","A.A.AAA.A.A",
@@ -228,8 +228,8 @@ function createGame(opts) {
     newRecordEvent: null,
     sfxQueue: [],
     balls: [],
-    leftFlip:  { px: 64,  py: 222, len: 36, restAng: 0.44,  upAng: -0.52, ang: 0.44,  prevAng: 0.44,  held: false },
-    rightFlip: { px: 152, py: 222, len: 36, restAng: 2.70,  upAng: 3.66,  ang: 2.70,  prevAng: 2.70,  held: false },
+    leftFlip:  { px: 62,  py: 222, len: 40, restAng: 0.44,  upAng: -0.52, ang: 0.44,  prevAng: 0.44,  held: false },
+    rightFlip: { px: 154, py: 222, len: 40, restAng: 2.70,  upAng: 3.66,  ang: 2.70,  prevAng: 2.70,  held: false },
     bumpers: [
       { x: 108, y: 74,  r: 15, flash: 0, label: "O", pts: 150, color: "brightCyan" },
       { x: 72,  y: 104, r: 13, flash: 0, label: "M", pts: 120, color: "brightMagenta" },
@@ -264,6 +264,7 @@ function createGame(opts) {
     shockwaves: [],
     popups: [],
     nudgeCd: 0,
+    ballSaveTimer: 5.0,
     input: { left: false, right: false, nudge: false }
   };
 
@@ -272,12 +273,13 @@ function createGame(opts) {
 }
 
 function launchBall(state, count) {
+  state.ballSaveTimer = 5.0;
   for (var i = 0; i < (count || 1); i++) {
     state.balls.push({
       x: 190 - i * 16,
       y: 165 - i * 18,
-      vx: -95 - Math.random() * 65,
-      vy: -285 - Math.random() * 55,
+      vx: -85 - Math.random() * 55,
+      vy: -250 - Math.random() * 45,
       r: 4.5,
       trail: []
     });
@@ -418,6 +420,7 @@ function stepGame(state, rawDt) {
   if (state.impactFlashTimer > 0) state.impactFlashTimer = Math.max(0, state.impactFlashTimer - dt);
   if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
   if (state.nudgeCd > 0) state.nudgeCd = Math.max(0, state.nudgeCd - dt);
+  if (state.ballSaveTimer > 0) state.ballSaveTimer = Math.max(0, state.ballSaveTimer - dt);
 
   for (var bi = 0; bi < state.bumpers.length; bi++) {
     if (state.bumpers[bi].flash > 0) state.bumpers[bi].flash = Math.max(0, state.bumpers[bi].flash - dt);
@@ -570,15 +573,22 @@ function stepGame(state, rawDt) {
   }
 
   if (state.balls.length === 0) {
-    state.ballsLeft--;
-    state.multiballActive = false;
-    state.combo = 0;
-    emitSfx(state, state.ballsLeft > 0 ? "hurt" : "gameover");
-    if (state.ballsLeft <= 0) {
-      state.phase = "gameover";
-      state.phaseTimer = 0;
-    } else {
+    if (state.ballSaveTimer > 0) {
+      spawnPopup(state, TABLE_W * 0.5, 195, "BALL SAVED!", "brightCyan");
+      emitSfx(state, "levelup");
       launchBall(state, 1);
+      state.ballSaveTimer = 0;
+    } else {
+      state.ballsLeft--;
+      state.multiballActive = false;
+      state.combo = 0;
+      emitSfx(state, state.ballsLeft > 0 ? "hurt" : "gameover");
+      if (state.ballsLeft <= 0) {
+        state.phase = "gameover";
+        state.phaseTimer = 0;
+      } else {
+        launchBall(state, 1);
+      }
     }
   }
 

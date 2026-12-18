@@ -51,7 +51,7 @@ function createGame(opts) {
     dir: 0,
     dirQueue: [],
     moveAccum: 0,
-    stepPeriod: 0.095,
+    stepPeriod: 0.155,
     apple: null,
     goldApple: null,
     goldTimer: 9.0,
@@ -304,7 +304,7 @@ function stepGame(state, rawDt) {
     if (state.goldApple.life <= 0) state.goldApple = null;
   }
 
-  var basePeriod = Math.max(0.062, 0.108 - state.eaten * 0.0012);
+  var basePeriod = Math.max(0.075, 0.155 - state.eaten * 0.0022);
   var boost = state.manualMode && state.input.boost;
   state.stepPeriod = boost ? basePeriod * 0.58 : basePeriod;
 

@@ -301,10 +301,10 @@ var DIRS = [
 ];
 
 var GHOST_SPECS = [
-  { name: "SEGFAULT", color: "brightRed",     scatterC: 19, scatterR: 1,  startC: 10, startR: 7, delay: 0.0 },
-  { name: "OOM",      color: "brightMagenta", scatterC: 1,  scatterR: 1,  startC: 9,  startR: 9, delay: 2.2 },
-  { name: "XORG",     color: "brightCyan",    scatterC: 19, scatterR: 15, startC: 10, startR: 9, delay: 4.5 },
-  { name: "DKMS",     color: "brightYellow",  scatterC: 1,  scatterR: 15, startC: 11, startR: 9, delay: 7.0 }
+  { name: "SEGFAULT", color: "brightRed",     scatterC: 19, scatterR: 1,  startC: 10, startR: 7, delay: 0.8 },
+  { name: "OOM",      color: "brightMagenta", scatterC: 1,  scatterR: 1,  startC: 9,  startR: 9, delay: 3.8 },
+  { name: "XORG",     color: "brightCyan",    scatterC: 19, scatterR: 15, startC: 10, startR: 9, delay: 7.2 },
+  { name: "DKMS",     color: "brightYellow",  scatterC: 1,  scatterR: 15, startC: 11, startR: 9, delay: 10.5 }
 ];
 
 var BONUS_PKGS = ["+hyprland", "+neovim", "+omarchy", "+ghostty", "+quickshell", "+ripgrep"];
@@ -399,7 +399,7 @@ function resetPositions(state) {
     dir: 0,
     nextDir: 0,
     mouth: 0,
-    speed: 4.9 + Math.min(1.2, (state.level - 1) * 0.2)
+    speed: 4.5 + Math.min(1.4, (state.level - 1) * 0.22)
   };
   state.ghosts = [];
   for (var i = 0; i < GHOST_SPECS.length; i++) {
@@ -413,9 +413,9 @@ function resetPositions(state) {
       x: sp.startC,
       y: sp.startR,
       dir: (i % 2 === 0) ? 2 : 0,
-      state: (i === 0) ? "active" : "house", // "house" | "active" | "fright" | "eyes"
+      state: "house", // "house" | "active" | "fright" | "eyes"
       releaseTimer: sp.delay,
-      speed: 4.15 + Math.min(1.1, (state.level - 1) * 0.18)
+      speed: 3.15 + Math.min(1.4, (state.level - 1) * 0.22)
     });
   }
 }
@@ -835,7 +835,7 @@ function stepGame(state, rawDt) {
     state.grid[hr][hc] = " ";
     state.pelletsLeft--;
     state.score += 50;
-    state.frightTimer = Math.max(4.5, 7.5 - (state.level - 1) * 0.4);
+    state.frightTimer = Math.max(5.5, 9.0 - (state.level - 1) * 0.45);
     state.frightCombo = 0;
     for (var gi = 0; gi < state.ghosts.length; gi++) {
       if (state.ghosts[gi].state === "active") {

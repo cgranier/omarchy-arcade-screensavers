@@ -531,15 +531,16 @@ function stepGame(state, rawDt) {
   var targetRoll = -j.vx * 0.42;
   j.roll += (targetRoll - j.roll) * Math.min(1, 10 * dt);
 
-  // Forward velocity (Mach 1.2 -> 2.8)
-  var targetSpd = (j.boostTimer > 0 ? 2.45 : (state.overclocked ? 1.85 : 1.35));
+  // Forward velocity (smooth comfortable cruise that ramps with rings & boost!)
+  var ramp = Math.min(0.45, state.ringsCleared * 0.03);
+  var targetSpd = (j.boostTimer > 0 ? 1.95 : (state.overclocked ? 1.45 : (0.98 + ramp)));
   state.speed += (targetSpd - state.speed) * Math.min(1, 5 * dt);
-  state.dist += state.speed * 4.4 * dt;
+  state.dist += state.speed * 4.0 * dt;
   state.score += Math.round(state.speed * 10 * dt);
 
   // Twin Vulcan Cannon
   if (wantFire && j.fireCd <= 0) {
-    j.fireCd = state.overclocked ? 0.11 : 0.16;
+    j.fireCd = state.overclocked ? 0.11 : 0.15;
     state.bolts.push({ x: j.x - 0.08, y: j.y + 0.03, z: 1.1 });
     state.bolts.push({ x: j.x + 0.08, y: j.y + 0.03, z: 1.1 });
     emitSfx(state, "jump");
@@ -548,7 +549,7 @@ function stepGame(state, rawDt) {
   // Spawn incoming world objects
   state.spawnTimer -= dt * state.speed;
   if (state.spawnTimer <= 0) {
-    state.spawnTimer = 0.92;
+    state.spawnTimer = 1.22;
     spawnIncomingObject(state);
   }
 
@@ -580,22 +581,22 @@ function stepGame(state, rawDt) {
   for (var i = state.objects.length - 1; i >= 0; i--) {
     var obj = state.objects[i];
     if (!obj.alive) { state.objects.splice(i, 1); continue; }
-    obj.z -= state.speed * 4.4 * dt;
+    obj.z -= state.speed * 4.0 * dt;
     if (obj.kind === "drone") {
-      obj.x += Math.sin(state.time * 2.4 + (obj.phase || 0)) * 0.28 * dt;
+      obj.x += Math.sin(state.time * 2.1 + (obj.phase || 0)) * 0.22 * dt;
     }
 
     // Check pass through jet plane (z around 1.0)
-    if (obj.z <= 1.18 && obj.z >= 0.72 && !obj.checked) {
+    if (obj.z <= 1.22 && obj.z >= 0.70 && !obj.checked) {
       obj.checked = true;
       if (obj.kind === "ring") {
         var dist2 = Math.hypot(obj.x - j.x, obj.y - j.y);
-        if (dist2 < 0.34) {
+        if (dist2 < 0.42) {
           state.ringsCleared++;
           state.streak++;
           state.score += 300;
-          state.shield = Math.min(100, state.shield + 8);
-          j.boostTimer = Math.max(j.boostTimer, 0.55);
+          state.shield = Math.min(100, state.shield + 12);
+          j.boostTimer = Math.max(j.boostTimer, 0.45);
           if (state.streak >= 4 && !state.overclocked) {
             state.overclocked = true;
             spawnPopup(state, 0, -40, "MACH OVERCLOCK!", "brightGreen");
@@ -610,9 +611,9 @@ function stepGame(state, rawDt) {
       } else if (j.invuln <= 0) {
         var hitX = Math.abs(obj.x - j.x);
         var hitY = obj.kind === "tower" ? (j.y > -0.18 ? 0 : 1) : Math.abs(obj.y - j.y);
-        if (hitX < 0.20 && hitY < 0.20) {
+        if (hitX < 0.17 && hitY < 0.17) {
           obj.alive = false;
-          state.shield = Math.max(0, state.shield - 34);
+          state.shield = Math.max(0, state.shield - 25);
           state.streak = 0;
           state.overclocked = false;
           j.invuln = 1.1;

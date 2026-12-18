@@ -150,8 +150,8 @@ function createGame(opts) {
     paddle: {
       x: PLAY_W * 0.5,
       y: 262,
-      baseW: 58,
-      w: 58,
+      baseW: 70,
+      w: 70,
       h: 8,
       wideTimer: 0,
       laserTimer: 0,
@@ -159,6 +159,7 @@ function createGame(opts) {
       dashTimer: 0,
       dashCd: 0
     },
+    serveGraceTimer: 0.65,
     fireballTimer: 0,
     balls: [],
     bricks: [],
@@ -189,9 +190,10 @@ function loadStage(state, stageIdx) {
   state.lasers = [];
   state.balls = [];
   state.stageBannerTimer = 1.5;
+  state.serveGraceTimer = 0.65;
   state.paddle.x = PLAY_W * 0.5;
   var ang = -Math.PI * 0.38 - Math.random() * 0.24;
-  var spd = 205 + Math.min(60, stageIdx * 14);
+  var spd = 158 + Math.min(55, stageIdx * 14);
   spawnBall(state, PLAY_W * 0.5, 248, Math.cos(ang) * spd, Math.sin(ang) * spd);
 }
 
@@ -330,7 +332,7 @@ function stepGame(state, rawDt) {
   if (pad.dashCd > 0) pad.dashCd = Math.max(0, pad.dashCd - dt);
   if (state.fireballTimer > 0) state.fireballTimer = Math.max(0, state.fireballTimer - dt);
 
-  var targetW = pad.wideTimer > 0 ? 84 : pad.baseW;
+  var targetW = pad.wideTimer > 0 ? 96 : pad.baseW;
   pad.w += (targetW - pad.w) * Math.min(1, 10 * dt);
 
   // Move paddle (Manual or Smooth Predictive Edge-Spin Auto-AI!)
@@ -388,6 +390,15 @@ function stepGame(state, rawDt) {
     }
   }
 
+  if (state.serveGraceTimer > 0) {
+    state.serveGraceTimer = Math.max(0, state.serveGraceTimer - dt);
+    if (state.balls.length === 1) {
+      state.balls[0].x = pad.x;
+      state.balls[0].y = pad.y - 10;
+    }
+    return;
+  }
+
   // Update balls
   for (var i = state.balls.length - 1; i >= 0; i--) {
     var ball = state.balls[i];
@@ -407,7 +418,7 @@ function stepGame(state, rawDt) {
         ball.x >= pad.x - pad.w * 0.5 - 3 && ball.x <= pad.x + pad.w * 0.5 + 3) {
       var rel = (ball.x - pad.x) / (pad.w * 0.5);
       rel = Math.max(-0.92, Math.min(0.92, rel));
-      var spd = Math.min(310, Math.hypot(ball.vx, ball.vy) * 1.015);
+      var spd = Math.min(265, Math.hypot(ball.vx, ball.vy) * 1.012);
       var ang = -Math.PI * 0.5 + rel * 1.05;
       ball.vx = Math.cos(ang) * spd;
       ball.vy = Math.sin(ang) * spd;
@@ -454,7 +465,8 @@ function stepGame(state, rawDt) {
       state.phase = "gameover";
       state.phaseTimer = 0;
     } else {
-      spawnBall(state, pad.x, 244, 115 * (Math.random() < 0.5 ? 1 : -1), -185);
+      state.serveGraceTimer = 0.65;
+      spawnBall(state, pad.x, 244, 92 * (Math.random() < 0.5 ? 1 : -1), -135);
     }
   }
 

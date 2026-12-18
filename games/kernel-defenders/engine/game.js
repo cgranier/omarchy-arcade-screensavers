@@ -133,7 +133,7 @@ function spawnWave(state, waveNum) {
   state.formationDir = 1;
   state.formationOffsetX = 0;
   state.formationOffsetY = 0;
-  state.diveTimer = Math.max(1.0, 2.4 - waveNum * 0.12);
+  state.diveTimer = Math.max(1.3, 3.8 - waveNum * 0.18);
   state.waveBannerTimer = 1.5;
 
   if (waveNum % 3 === 0) {
@@ -175,7 +175,7 @@ function spawnWave(state, waveNum) {
         diveStartX: 0,
         diveStartY: 0,
         diveTargetX: 0,
-        fireCd: 1.4 + Math.random() * 4.5,
+        fireCd: 2.2 + Math.random() * 5.5,
         pts: (4 - r) * 50
       });
     }
@@ -284,7 +284,7 @@ function fireShipWeapon(state) {
   var sh = state.ship;
   if (sh.fireCd > 0) return;
   var rapid = sh.powerKind === "rapid" || state.overclocked;
-  sh.fireCd = rapid ? 0.13 : 0.22;
+  sh.fireCd = rapid ? 0.11 : 0.18;
 
   if (sh.powerKind === "spread") {
     state.bullets.push({ x: sh.x, y: sh.y - 8, vx: 0, vy: -310, pierce: false, color: "brightCyan" });
@@ -438,20 +438,20 @@ function stepGame(state, rawDt) {
     }
   }
 
-  var marchSpeed = (24 + state.wave * 3.5) * (1 + Math.max(0, 1 - aliveCount / 36) * 1.1);
+  var marchSpeed = (16 + state.wave * 3.2) * (1 + Math.max(0, 1 - aliveCount / 36) * 0.95);
   state.formationOffsetX += state.formationDir * marchSpeed * dt;
   if (maxX > PLAY_W - 24 && state.formationDir > 0) {
     state.formationDir = -1;
-    state.formationOffsetY = Math.min(54, state.formationOffsetY + 6);
+    state.formationOffsetY = Math.min(54, state.formationOffsetY + 5);
   } else if (minX < 24 && state.formationDir < 0) {
     state.formationDir = 1;
-    state.formationOffsetY = Math.min(54, state.formationOffsetY + 6);
+    state.formationOffsetY = Math.min(54, state.formationOffsetY + 5);
   }
 
   // Trigger periodic Galaga swoop dives!
   state.diveTimer -= dt;
   if (state.diveTimer <= 0 && aliveCount > 0) {
-    state.diveTimer = Math.max(0.85, 2.3 - state.wave * 0.12);
+    state.diveTimer = Math.max(1.2, 3.6 - state.wave * 0.18);
     var candidates = [];
     for (var ci = 0; ci < state.invaders.length; ci++) {
       if (state.invaders[ci].alive && !state.invaders[ci].diving) candidates.push(state.invaders[ci]);
@@ -486,9 +486,9 @@ function stepGame(state, rawDt) {
     } else {
       iv.fireCd -= dt;
       if (iv.fireCd <= 0) {
-        iv.fireCd = Math.max(1.4, 5.2 - state.wave * 0.25) + Math.random() * 3.5;
-        if (state.enemyBullets.length < 7 + state.wave) {
-          state.enemyBullets.push({ x: iv.x, y: iv.y + 7, vx: 0, vy: 122 + state.wave * 5 });
+        iv.fireCd = Math.max(1.8, 6.2 - state.wave * 0.30) + Math.random() * 4.0;
+        if (state.enemyBullets.length < 3 + state.wave) {
+          state.enemyBullets.push({ x: iv.x, y: iv.y + 7, vx: 0, vy: 92 + state.wave * 6 });
         }
       }
     }

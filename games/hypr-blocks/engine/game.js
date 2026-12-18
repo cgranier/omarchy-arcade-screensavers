@@ -10,7 +10,7 @@ var HIDDEN_ROWS = 2;
 
 var DAS_DELAY = 0.135;   // Initial auto-shift delay (s)
 var ARR_RATE = 0.032;    // Auto-repeat rate (s)
-var LOCK_DELAY = 0.48;   // Grace time before piece locks on floor (s)
+var LOCK_DELAY = 0.52;   // Grace time before piece locks on floor (s)
 var MAX_LOCK_RESETS = 15;
 
 var CLEAR_TITLES = [
@@ -982,7 +982,7 @@ function stepGame(state, rawDt) {
   // Gravity + Lock Delay
   var a = state.active;
   if (!a) return;
-  var gravRate = Math.max(0.06, 0.78 * Math.pow(0.84, state.level - 1));
+  var gravRate = Math.max(0.06, 0.86 * Math.pow(0.84, state.level - 1));
   if (state.manualMode && state.input.down) gravRate = Math.min(gravRate, 0.042);
 
   var onFloor = collides(state.board, a.kind, a.rot, a.x, a.y + 1);
