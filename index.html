@@ -390,7 +390,7 @@
         : location.hash;
       hubEl.classList.add("hidden");
       stageEl.classList.add("active");
-      gameFrame.src = `./games/${g.slug}/index.html${hash}`;
+      gameFrame.src = `./games/${g.slug}/index.html?cabinet=1${hash}`;
       gameFrame.onload = () => {
         try {
           gameFrame.contentWindow.focus();

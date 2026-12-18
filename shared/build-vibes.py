@@ -718,7 +718,7 @@ def build_game(slug: str) -> pathlib.Path:
     updateSoundLabel();
 
     function leaveToGameVibes() {{
-      if (window.parent && window.parent !== window) {{
+      if (launchParam("cabinet") === "1" && window.parent && window.parent !== window) {{
         try {{ window.parent.postMessage({{ type: "arcade:back" }}, "*"); return; }} catch {{}}
       }}
       if (history.length > 1) history.back();
