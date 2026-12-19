@@ -1,0 +1,20 @@
+{
+  "slug": "arch-lander",
+  "vibesSlug": "omarchy-arch-lander",
+  "title": "Arch-Lander",
+  "subtitle": "LUNAR LANDER • PRECISION RETRO-THRUST + CANYON PADS",
+  "description": "Pilot the sleek vector Arch-Lander across jagged neon lunar canyons and nail precision touchdowns on 1x, 2x, and 4x pads",
+  "inputProfile": "arcade",
+  "modules": [
+    {
+      "name": "Game",
+      "file": "engine/game.js",
+      "exports": [
+        "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
+        "setInput", "clearInputs", "triggerDropIn", "toggleManualMode",
+        "restartGame", "nextStage", "generateRandom", "jumpToStage"
+      ]
+    }
+  ],
+  "controlsHtml": "<span class=\"key\">A/D</span> or <span class=\"key\">←/→</span> Rotate &nbsp; <span class=\"key\">W/↑</span> or <span class=\"key\">SPACE</span> Thrust &nbsp; <span class=\"key\">SHIFT</span> Stabilize<br><span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
+}

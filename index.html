@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Omarchy Arcade Cabinet</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <meta name="description" content="10 theme-adaptive retro arcade games &amp; 3D WebGL showcase for Omarchy Game Vibes">
+  <meta name="description" content="16 theme-adaptive arcade games: 4 real-time 3D WebGL showcases + 12 retro classics for Omarchy Game Vibes">
   <style>
     :root {
       --background: #1a1b26;
@@ -34,25 +34,27 @@
       height: 100%;
       display: flex;
       flex-direction: column;
-      padding: clamp(10px, 1.8vh, 20px) clamp(16px, 2.8vw, 36px);
-      background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 12%, var(--background)), var(--darker_background) 78%);
+      padding: clamp(10px, 1.6vh, 18px) clamp(14px, 2.4vw, 30px);
+      background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 13%, var(--background)), var(--darker_background) 78%);
     }
     .hub.hidden { display: none; }
     #hub:focus { outline: none; }
+
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
       padding-bottom: 10px;
       border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-      margin-bottom: clamp(8px, 1.4vh, 14px);
+      margin-bottom: clamp(8px, 1.3vh, 13px);
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
       min-width: 0;
     }
     .brand img {
@@ -63,12 +65,12 @@
       flex-shrink: 0;
     }
     .brand h1 {
-      font-size: clamp(16px, 2.1vw, 22px);
+      font-size: clamp(15px, 2vw, 22px);
       letter-spacing: 0.08em;
       color: var(--bright_foreground);
     }
     .brand p {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--green);
       letter-spacing: 0.09em;
       text-transform: uppercase;
@@ -76,62 +78,56 @@
     }
     .header-actions {
       display: flex;
-      gap: 8px;
+      gap: 7px;
       align-items: center;
-      flex-shrink: 0;
+      flex-wrap: wrap;
     }
-    .theme-select {
+    .theme-select, .btn {
       background: var(--lighter_background);
       color: var(--bright_foreground);
       border: 1px solid var(--muted);
       padding: 6px 10px;
       font-family: inherit;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-      outline: none;
-    }
-    .theme-select:hover, .theme-select:focus {
-      border-color: var(--accent);
-    }
-    .btn {
-      background: var(--lighter_background);
-      color: var(--bright_foreground);
-      border: 1px solid var(--muted);
-      padding: 7px 13px;
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       cursor: pointer;
     }
-    .btn:hover, .btn.primary {
+    .theme-select:hover, .btn:hover {
       border-color: var(--accent);
       background: color-mix(in srgb, var(--accent) 20%, var(--lighter_background));
+    }
+    .btn.trophy-btn {
+      border-color: color-mix(in srgb, var(--yellow) 65%, var(--muted));
+      color: var(--yellow);
+    }
+    .btn.daily-btn {
+      border-color: color-mix(in srgb, var(--cyan) 65%, var(--muted));
+      color: var(--cyan);
     }
     .btn.primary {
       background: var(--accent);
       color: var(--darker_background);
+      border-color: var(--accent);
     }
+
     .grid {
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      grid-template-rows: auto repeat(3, minmax(0, 1fr));
-      gap: clamp(8px, 1.2vh, 12px) clamp(10px, 1.4vw, 16px);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: clamp(7px, 1vw, 13px);
     }
-    @media (max-width: 780px) {
+    @media (max-width: 960px) {
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; overflow-y: auto; }
     }
     .card {
       position: relative;
-      min-height: 0;
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: clamp(8px, 1.1vw, 13px);
+      gap: 11px;
+      padding: clamp(7px, 1vw, 12px);
       background: color-mix(in srgb, var(--background) 88%, transparent);
       border: 2px solid color-mix(in srgb, var(--muted) 60%, transparent);
       cursor: pointer;
@@ -139,118 +135,100 @@
       transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
       overflow: hidden;
     }
-    .card.featured {
-      grid-column: 1 / -1;
-      padding: clamp(8px, 1.1vh, 11px) clamp(12px, 1.5vw, 18px);
-      border-color: color-mix(in srgb, var(--accent) 55%, var(--muted));
-      background: linear-gradient(95deg, color-mix(in srgb, var(--accent) 14%, var(--background)), color-mix(in srgb, var(--cyan) 9%, var(--background)));
+    .card.featured-3d {
+      border-color: color-mix(in srgb, var(--cyan) 68%, var(--accent));
+      background: linear-gradient(135deg, color-mix(in srgb, var(--cyan) 12%, var(--background)), color-mix(in srgb, var(--accent) 10%, var(--darker_background)));
     }
     .card:hover, .card.selected {
       border-color: var(--accent);
       background: color-mix(in srgb, var(--accent) 16%, var(--background));
       transform: translateY(-2px);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+    .card.featured-3d.selected, .card.featured-3d:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 10px 26px color-mix(in srgb, var(--cyan) 22%, rgba(0,0,0,0.4));
     }
     .card img {
-      width: clamp(46px, 5.4vw, 64px);
-      height: clamp(46px, 5.4vw, 64px);
+      width: clamp(42px, 4.8vw, 60px);
+      height: clamp(42px, 4.8vw, 60px);
       flex-shrink: 0;
-      border-radius: 13px;
-      border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+      border-radius: 12px;
+      border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
     }
-    .card.featured img {
-      width: clamp(48px, 5.4vw, 60px);
-      height: clamp(48px, 5.4vw, 60px);
-    }
-    .card-meta {
-      min-width: 0;
-      flex: 1;
-    }
+    .card-meta { min-width: 0; flex: 1; }
     .card-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
       margin-bottom: 3px;
     }
     .tag {
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: 0.1em;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
       color: var(--cyan);
       text-transform: uppercase;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .card.featured .tag {
-      color: var(--yellow);
-    }
-    .card-badges {
+    .card.featured-3d .tag { color: var(--green); }
+    .badges {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       flex-shrink: 0;
     }
-    .score-pill {
-      font-size: 9.5px;
+    .best-badge {
+      font-size: 8.5px;
       font-weight: 800;
-      padding: 1px 6px;
+      padding: 1px 5px;
       background: color-mix(in srgb, var(--green) 16%, var(--lighter_background));
       border: 1px solid color-mix(in srgb, var(--green) 55%, var(--muted));
       color: var(--green);
-      letter-spacing: 0.04em;
-      white-space: nowrap;
     }
-    .score-pill.empty { display: none; }
     .num {
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 800;
-      padding: 1px 6px;
+      padding: 1px 5px;
       background: var(--lighter_background);
       border: 1px solid var(--muted);
       color: var(--yellow);
     }
-    .card.selected .num {
-      border-color: var(--accent);
-      color: var(--bright_foreground);
-    }
     .card h2 {
-      font-size: clamp(13px, 1.35vw, 15.5px);
+      font-size: clamp(11.5px, 1.25vw, 14.5px);
       color: var(--bright_foreground);
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       margin-bottom: 3px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .card.featured h2 {
-      font-size: clamp(14px, 1.55vw, 17px);
-    }
     .card p {
-      font-size: clamp(10px, 0.95vw, 11.2px);
+      font-size: clamp(9.5px, 0.88vw, 10.8px);
       color: var(--foreground);
       opacity: 0.85;
-      line-height: 1.32;
+      line-height: 1.28;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .card.featured p {
-      -webkit-line-clamp: 1;
-    }
+
     footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding-top: 9px;
-      margin-top: clamp(8px, 1.2vh, 14px);
+      padding-top: 8px;
+      margin-top: clamp(7px, 1.1vh, 12px);
       border-top: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--foreground);
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
     .key {
       display: inline-block;
@@ -258,14 +236,12 @@
       border: 1px solid var(--muted);
       background: var(--lighter_background);
       color: var(--bright_foreground);
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
     }
-    .credit {
-      color: var(--foreground);
-      opacity: 0.72;
-      letter-spacing: 0.04em;
-    }
+    .credit { color: var(--foreground); opacity: 0.72; letter-spacing: 0.04em; }
+
+    /* Stage Iframe */
     .stage {
       position: fixed;
       inset: 0;
@@ -274,12 +250,7 @@
       z-index: 20;
     }
     .stage.active { display: block; }
-    .stage iframe {
-      width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
-    }
+    .stage iframe { width: 100%; height: 100%; border: 0; display: block; }
     .back-pill {
       position: fixed;
       top: 8px;
@@ -298,27 +269,185 @@
       transition: opacity 0.15s ease;
     }
     .back-pill:hover { opacity: 1; }
+
+    /* Trophy Shelf / Leaderboard / Initials Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: color-mix(in srgb, var(--darker_background) 78%, transparent);
+      backdrop-filter: blur(3px);
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(860px, 95vw);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--darker_background);
+      border: 2px solid var(--accent);
+      box-shadow: 0 22px 60px rgba(0,0,0,0.55);
+      overflow: hidden;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--background);
+      border-bottom: 1px solid var(--muted);
+      flex-wrap: wrap;
+    }
+    .modal-head h2 {
+      font-size: 16px;
+      color: var(--yellow);
+      letter-spacing: 0.08em;
+    }
+    .initials-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+    .initials-input {
+      width: 58px;
+      text-align: center;
+      text-transform: uppercase;
+      background: var(--lighter_background);
+      color: var(--bright_foreground);
+      border: 1px solid var(--accent);
+      padding: 4px 6px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+    }
+    .modal-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 18px;
+      border-bottom: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+    }
+    .modal-body {
+      padding: 14px 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .trophy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 640px) { .trophy-grid { grid-template-columns: 1fr; } }
+    .trophy {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--muted);
+      background: color-mix(in srgb, var(--background) 80%, transparent);
+      opacity: 0.56;
+    }
+    .trophy.unlocked {
+      opacity: 1;
+      border-color: var(--yellow);
+      background: color-mix(in srgb, var(--yellow) 10%, var(--background));
+    }
+    .trophy-icon {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--muted);
+      background: var(--lighter_background);
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .trophy.unlocked .trophy-icon {
+      border-color: var(--yellow);
+      color: var(--yellow);
+    }
+    .trophy h3 { font-size: 12px; color: var(--bright_foreground); margin-bottom: 2px; }
+    .trophy p { font-size: 10.5px; color: var(--foreground); opacity: 0.85; }
+    .lb-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 640px) { .lb-grid { grid-template-columns: 1fr; } }
+    .lb-card {
+      border: 1px solid var(--muted);
+      background: color-mix(in srgb, var(--background) 85%, transparent);
+      padding: 10px 12px;
+    }
+    .lb-card h3 {
+      font-size: 11.5px;
+      color: var(--accent);
+      margin-bottom: 6px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      padding: 2px 0;
+      border-bottom: 1px dashed color-mix(in srgb, var(--muted) 35%, transparent);
+    }
+    .lb-row:last-child { border-bottom: none; }
+    .lb-rank { color: var(--yellow); font-weight: 800; width: 22px; }
+    .lb-init { color: var(--bright_foreground); font-weight: 800; letter-spacing: 0.1em; }
+    .lb-score { color: var(--green); font-weight: 800; }
+    .lb-date { color: var(--muted); font-size: 10px; }
+
+    .unlock-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 50;
+      background: var(--darker_background);
+      border: 2px solid var(--yellow);
+      color: var(--bright_foreground);
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .unlock-toast.show { opacity: 1; transform: translateY(0); }
+    .unlock-toast span { color: var(--yellow); display: block; font-size: 10px; letter-spacing: 0.1em; margin-bottom: 2px; }
   </style>
 </head>
 <body>
-  <div class="hub" id="hub">
+  <div class="hub" id="hub" tabindex="-1">
     <header>
       <div class="brand">
         <img src="./icon.svg" alt="Omarchy Arcade">
         <div>
           <h1>OMARCHY ARCADE CABINET</h1>
-          <p>10 Theme-Adaptive Arcade Classics + 3D Showcase</p>
+          <p>4 Real-Time 3D Showcases • 12 Retro Classics • Live Omarchy Themes</p>
         </div>
       </div>
       <div class="header-actions">
         <select id="themeSelect" class="theme-select" aria-label="Theme preview">
-          <option value="">Theme: Live/Default</option>
+          <option value="">Theme: Live</option>
           <option value="tokyo-night">Tokyo Night</option>
-          <option value="catppuccin-latte">Catppuccin Latte (Light)</option>
+          <option value="catppuccin-latte">Catppuccin Latte</option>
           <option value="gruvbox">Gruvbox</option>
           <option value="everforest">Everforest</option>
           <option value="rose-pine">Rose Pine</option>
         </select>
+        <button class="btn trophy-btn" id="trophyBtn" type="button">★ TROPHIES [T]</button>
+        <button class="btn daily-btn" id="dailyBtn" type="button">DAILY SEED [Y]</button>
         <button class="btn" id="randomBtn" type="button">RANDOM [R]</button>
         <button class="btn primary" id="playSelectedBtn" type="button">PLAY [ENTER]</button>
       </div>
@@ -329,11 +458,13 @@
     <footer>
       <div>
         <span class="key">WASD / ARROWS</span> Browse &nbsp;
-        <span class="key">ENTER / 0-9</span> Play &nbsp;
+        <span class="key">ENTER</span> Play &nbsp;
+        <span class="key">T</span> Trophies &amp; Initials &nbsp;
+        <span class="key">Y</span> Daily Seed &nbsp;
         <span class="key">R</span> Random &nbsp;
         <span class="key">ESC</span> Exit
       </div>
-      <div class="credit">Built by @cgranier with Neon</div>
+      <div class="credit" id="creditLine">Player: OMR • Built by @cgranier with Neon</div>
     </footer>
   </div>
 
@@ -342,108 +473,177 @@
     <iframe id="gameFrame" title="Omarchy Arcade Game" allow="autoplay"></iframe>
   </div>
 
+  <div class="modal-backdrop" id="trophyModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modalTitle">★ CABINET TROPHY SHELF &amp; HIGH SCORES</h2>
+        <div class="initials-box">
+          <label for="initialsInput">ARCADE INITIALS:</label>
+          <input id="initialsInput" class="initials-input" maxlength="3" value="OMR" spellcheck="false">
+          <button class="btn" id="closeModalBtn" type="button">CLOSE [ESC]</button>
+        </div>
+      </div>
+      <div class="modal-tabs">
+        <button class="btn primary" id="tabTrophies" type="button">ACHIEVEMENTS</button>
+        <button class="btn" id="tabBoards" type="button">TOP-5 LEADERBOARDS</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="unlock-toast" id="unlockToast">
+    <span>TROPHY UNLOCKED!</span>
+    <div id="unlockToastText"></div>
+  </div>
+
   <script>
   (() => {
-    const FEATURED_GAME = {
-      slug: "tokyo-drift-3d",
-      vibesSlug: "omarchy-tokyo-drift-3d",
-      title: "Tokyo-Night Drift 3D",
-      tag: "Featured 3D • WebGL + GLSL",
-      desc: "Carve rainy neon highway S-curves in 3D, chain slip-angle drifts for Nitro, and dodge cyber-traffic or watch Auto-AI."
-    };
+    const ALL_GAMES = [
+      // Row 1: 4 Real-Time 3D WebGL + GLSL Showcases
+      { slug: "tokyo-drift-3d",     vibesSlug: "omarchy-tokyo-drift-3d",     title: "Tokyo-Night Drift 3D",  tag: "3D WebGL • Drift",    is3d: true,  desc: "Rainy Tokyo expressway with custom GLSL wet asphalt, 3D neon skyline, sculpted coupe & Nitro drifts." },
+      { slug: "flight-sim-3d",      vibesSlug: "omarchy-flight-sim-3d",      title: "Omarchy Flight Sim 3D", tag: "3D WebGL • Flight",   is3d: true,  desc: "Real 3D canyon terrain, GLSL water reflections, cloud decks, glass cockpit HUD & O-Maze warp rings." },
+      { slug: "pinball-3d",         vibesSlug: "omarchy-pinball-3d",         title: "3D Mechanical Pinball", tag: "3D WebGL • Pinball",  is3d: true,  desc: "Lit 3D glass pinball cabinet with chrome steel balls, spring plunger, O-M-A bumpers & 3-ball multiball." },
+      { slug: "orbital-station-3d", vibesSlug: "omarchy-orbital-station-3d", title: "3D Orbital Station",    tag: "3D WebGL • Space",    is3d: true,  desc: "Procedural GLSL planet & rotating O-Maze orbital ring; launch your shuttle to defend & dock." },
 
-    const GAMES = [
-      { slug: "platformer",       vibesSlug: "omarchy-platformer",       title: "Omarchy Platformer", tag: "Platformer", desc: "Leap across the Omarchy logo, stomp bugs, beat the install clock across 7 worlds + random seeds." },
-      { slug: "hypr-blocks",      vibesSlug: "omarchy-hypr-blocks",      title: "Hypr-Blocks",        tag: "Puzzle",     desc: "Hyprland tiling-window Tetris with SRS wall kicks, T-spins, hold queue, and Overclock combos." },
-      { slug: "o-maze",           vibesSlug: "omarchy-o-maze",           title: "O-Maze Runner",      tag: "Maze",       desc: "Chomp packages through neon Omarchy corridors, grab Root Access orbs, and patch daemon ghosts." },
-      { slug: "kernel-defenders", vibesSlug: "omarchy-kernel-defenders", title: "Kernel Defenders",   tag: "Shooter",    desc: "Galaga-style bug waves, destructible OMARCHY bunkers, dash dodges, and Coredump Mothership bosses." },
-      { slug: "kernel-flight",    vibesSlug: "omarchy-kernel-flight",    title: "Kernel Flight",      tag: "3D Flight",  desc: "Synthwave 2.5D vector jet over scrolling horizons with O-Maze warp rings and Sector Cruiser bosses." },
-      { slug: "omarchy-breakout", vibesSlug: "omarchy-breakout",         title: "Omarchy Breakout",   tag: "Arkanoid",   desc: "Shatter Omarchy brick mosaics with multiball, fireball, laser capsules, and mouse/keyboard control." },
-      { slug: "wayland-drift",    vibesSlug: "omarchy-wayland-drift",    title: "Wayland Drift",      tag: "Vector",     desc: "Zero-G vector asteroids with seamless screen wrap, hyperspace warp, and Clock UFO powerups." },
-      { slug: "symlink-snake",    vibesSlug: "omarchy-symlink-snake",    title: "Symlink Snake",      tag: "Arcade",     desc: "Smooth cyber-snake with paired ln -s teleport portals and 4 progressive filesystem stages." },
-      { slug: "omarchy-pinball",  vibesSlug: "omarchy-pinball",          title: "Omarchy Pinball",    tag: "Pinball",    desc: "Neon pinball with spring plunger, L/R Shift flippers, TILT, O-M-A bumpers, and 3-ball multiball." }
+      // Rows 2-4: 12 Retro Arcade Classics
+      { slug: "platformer",         vibesSlug: "omarchy-platformer",         title: "Omarchy Platformer",    tag: "Platformer",          is3d: false, desc: "Speedrun the Omarchy logo across 7 worlds + procedural seeds, stomping bugs & beating the clock." },
+      { slug: "hypr-blocks",        vibesSlug: "omarchy-hypr-blocks",        title: "Hypr-Blocks",           tag: "Puzzle",              is3d: false, desc: "Hyprland tiling-WM Tetris with SRS kicks, T-spins, Hold queue, laser clears & Overclock combos." },
+      { slug: "o-maze",             vibesSlug: "omarchy-o-maze",             title: "O-Maze Runner",         tag: "Maze",                is3d: false, desc: "Chomp packages in neon Omarchy corridors, grab Root Access orbs & patch daemon ghosts." },
+      { slug: "kernel-defenders",   vibesSlug: "omarchy-kernel-defenders",   title: "Kernel Defenders",      tag: "Shooter",             is3d: false, desc: "Galaga bug waves, destructible OMARCHY bunkers, dash dodges & Coredump Mothership bosses." },
+      { slug: "kernel-flight",      vibesSlug: "omarchy-kernel-flight",      title: "Kernel Flight",         tag: "2.5D Flight",         is3d: false, desc: "Retro synthwave vector jet threading O-Maze warp rings & fighting Sector Cruiser bosses." },
+      { slug: "omarchy-breakout",   vibesSlug: "omarchy-breakout",           title: "Omarchy Breakout",      tag: "Arkanoid",            is3d: false, desc: "Shatter Omarchy brick mosaics with multiball, fireball, laser capsules & mouse/keyboard paddle." },
+      { slug: "wayland-drift",      vibesSlug: "omarchy-wayland-drift",      title: "Wayland Drift",         tag: "Vector",              is3d: false, desc: "Zero-G vector asteroids with seamless screen wrap, warp & Clock UFO powerups." },
+      { slug: "symlink-snake",      vibesSlug: "omarchy-symlink-snake",      title: "Symlink Snake",         tag: "Arcade",              is3d: false, desc: "Smooth cyber-snake with paired ln -s teleport portals & 4 progressive filesystem stages." },
+      { slug: "omarchy-pinball",    vibesSlug: "omarchy-pinball",            title: "Omarchy Pinball",       tag: "Pinball",             is3d: false, desc: "Retro pixel pinball with spring plunger, L/R Shift flippers, TILT & 3-ball multiball." },
+      { slug: "arch-lander",        vibesSlug: "omarchy-arch-lander",        title: "Arch-Lander",           tag: "Lander",              is3d: false, desc: "Precision lunar thruster landing on glowing multiplier pads across jagged neon canyons." },
+      { slug: "kernel-command",     vibesSlug: "omarchy-kernel-command",     title: "Kernel Command",        tag: "Defense",             is3d: false, desc: "Defend 6 Omarchy desktop nodes from bug meteors with chain-reaction interceptor blasts." },
+      { slug: "wayland-racer",      vibesSlug: "omarchy-wayland-racer",      title: "Wayland Racer",         tag: "OutRun 2.5D",         is3d: false, desc: "Classic OutRun pseudo-3D pixel highway with sweeping hills, turbo overdrive & checkpoints." }
     ];
 
-    const THEME_PRESETS = {
-      "tokyo-night": {
-        mode: "dark",
-        background: "#1a1b26",
-        darker_background: "#0e0e14",
-        lighter_background: "#24283b",
-        foreground: "#a9b1d6",
-        bright_foreground: "#c0caf5",
-        accent: "#7aa2f7",
-        muted: "#414868",
-        green: "#9ece6a",
-        red: "#f7768e",
-        yellow: "#e0af68",
-        cyan: "#449dab",
-        magenta: "#bb9af7"
-      },
-      "catppuccin-latte": {
-        mode: "light",
-        background: "#eff1f5",
-        darker_background: "#dce0e8",
-        lighter_background: "#e6e9ef",
-        foreground: "#4c4f69",
-        bright_foreground: "#1e1e2e",
-        accent: "#1e66f5",
-        muted: "#9ca0b0",
-        green: "#40a02b",
-        red: "#d20f39",
-        yellow: "#df8e1d",
-        cyan: "#179299",
-        magenta: "#8839ef"
-      },
-      "gruvbox": {
-        mode: "dark",
-        background: "#282828",
-        darker_background: "#1d2021",
-        lighter_background: "#3c3836",
-        foreground: "#ebdbb2",
-        bright_foreground: "#fbf1c7",
-        accent: "#83a598",
-        muted: "#665c54",
-        green: "#b8bb26",
-        red: "#fb4934",
-        yellow: "#fabd2f",
-        cyan: "#8ec07c",
-        magenta: "#d3869b"
-      },
-      "everforest": {
-        mode: "dark",
-        background: "#2d353b",
-        darker_background: "#232a2e",
-        lighter_background: "#343f44",
-        foreground: "#d3c6aa",
-        bright_foreground: "#e6dec9",
-        accent: "#a7c080",
-        muted: "#56635f",
-        green: "#a7c080",
-        red: "#e67e80",
-        yellow: "#dbbc7f",
-        cyan: "#83c092",
-        magenta: "#d699b6"
-      },
-      "rose-pine": {
-        mode: "dark",
-        background: "#191724",
-        darker_background: "#111019",
-        lighter_background: "#26233a",
-        foreground: "#e0def4",
-        bright_foreground: "#f4f2ff",
-        accent: "#c4a7e7",
-        muted: "#6e6a86",
-        green: "#9ccfd8",
-        red: "#eb6f92",
-        yellow: "#f6c177",
-        cyan: "#31748f",
-        magenta: "#ebbcba"
-      }
+    const PRESET_THEMES = {
+      "tokyo-night":      { mode: "dark",  background: "#1a1b26", darker_background: "#0e0e14", lighter_background: "#24283b", foreground: "#a9b1d6", bright_foreground: "#c0caf5", accent: "#7aa2f7", muted: "#414868", green: "#9ece6a", red: "#f7768e", yellow: "#e0af68", cyan: "#0db9d7", magenta: "#bb9af7" },
+      "catppuccin-latte": { mode: "light", background: "#eff1f5", darker_background: "#dce0e8", lighter_background: "#ccd0da", foreground: "#4c4f69", bright_foreground: "#1e2030", accent: "#1e66f5", muted: "#8c8fa1", green: "#40a02b", red: "#d20f39", yellow: "#df8e1d", cyan: "#04a5e5", magenta: "#8839ef" },
+      "gruvbox":          { mode: "dark",  background: "#282828", darker_background: "#1d2021", lighter_background: "#3c3836", foreground: "#ebdbb2", bright_foreground: "#fbf1c7", accent: "#fe8019", muted: "#665c54", green: "#b8bb26", red: "#fb4934", yellow: "#fabd2f", cyan: "#8ec07c", magenta: "#d3869b" },
+      "everforest":       { mode: "dark",  background: "#2d353b", darker_background: "#232a2e", lighter_background: "#343f44", foreground: "#d3c6aa", bright_foreground: "#ece3cc", accent: "#a7c080", muted: "#5c6a72", green: "#a7c080", red: "#e67e80", yellow: "#dbbc7f", cyan: "#83c092", magenta: "#d699b6" },
+      "rose-pine":        { mode: "dark",  background: "#191724", darker_background: "#12101b", lighter_background: "#26233a", foreground: "#e0def4", bright_foreground: "#f4f2ff", accent: "#c4a7e7", muted: "#6e6a86", green: "#9ccfd8", red: "#eb6f92", yellow: "#f6c177", cyan: "#31748f", magenta: "#ebbcba" }
     };
 
-    let rawPalette = {};
-    let initialPalette = {};
+    // --- Cabinet Meta Storage (Initials, Played Set, Top-5 Leaderboards, Trophies, Daily Seed) ---
+    const META_KEY = "omarchy-arcade:cabinet-meta:v1";
+    function loadMeta() {
+      try {
+        const d = JSON.parse(localStorage.getItem(META_KEY) || "{}");
+        return {
+          initials: (typeof d.initials === "string" && /^[A-Z0-9]{1,3}$/.test(d.initials)) ? d.initials : "OMR",
+          played: Array.isArray(d.played) ? d.played : [],
+          dailyCount: Number(d.dailyCount || 0),
+          trophies: (d.trophies && typeof d.trophies === "object") ? d.trophies : {},
+          boards: (d.boards && typeof d.boards === "object") ? d.boards : {}
+        };
+      } catch {
+        return { initials: "OMR", played: [], dailyCount: 0, trophies: {}, boards: {} };
+      }
+    }
+    let meta = loadMeta();
+    function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch {} }
+
+    function todayKey() {
+      const d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function dailySeedNumber() {
+      const k = todayKey();
+      let h = 2166136261;
+      for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0) % 99991 + 100;
+    }
+
+    function readGameScoreObj(vibesSlug) {
+      try {
+        const raw = localStorage.getItem("omarchy-game:" + vibesSlug + ":scores");
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && typeof parsed === "object") ? parsed : null;
+      } catch { return null; }
+    }
+    function readBestNumber(vibesSlug) {
+      const obj = readGameScoreObj(vibesSlug);
+      if (!obj) return 0;
+      if (typeof obj.bestScore === "number" && obj.bestScore > 0) return Math.floor(obj.bestScore);
+      // Platformer stores stage times like {"1-1": 14.2}
+      const keys = Object.keys(obj).filter((k) => typeof obj[k] === "number" && obj[k] > 0);
+      if (keys.length > 0) return keys.length;
+      return 0;
+    }
+    function formatBestBadge(g) {
+      const obj = readGameScoreObj(g.vibesSlug);
+      if (!obj) return "";
+      if (typeof obj.bestScore === "number" && obj.bestScore > 0) return String(Math.floor(obj.bestScore));
+      const times = Object.values(obj).filter((v) => typeof v === "number" && v > 0);
+      if (times.length > 0) return Math.min(...times).toFixed(1) + "s";
+      return "";
+    }
+
+    function syncScoreToBoard(g) {
+      const val = readBestNumber(g.vibesSlug);
+      if (!val || g.slug === "platformer") return;
+      const list = Array.isArray(meta.boards[g.slug]) ? meta.boards[g.slug] : [];
+      const exists = list.some((e) => e.score === val && e.initials === meta.initials);
+      if (!exists) {
+        list.push({ initials: meta.initials, score: val, date: todayKey() });
+        list.sort((a, b) => b.score - a.score);
+        meta.boards[g.slug] = list.slice(0, 5);
+      }
+    }
+
+    const ACHIEVEMENTS = [
+      { id: "explorer3",  icon: "🕹", title: "Cabinet Explorer",   desc: "Play 3 different games in the Cabinet",        check: () => meta.played.length >= 3 },
+      { id: "explorer8",  icon: "⚡", title: "Arcade Regular",     desc: "Play 8 different games in the Cabinet",        check: () => meta.played.length >= 8 },
+      { id: "explorer16", icon: "👑", title: "Full Cabinet Master",desc: "Play all 16 games in the Omarchy Cabinet",     check: () => meta.played.length >= 16 },
+      { id: "daily1",     icon: "📅", title: "Daily Challenger",   desc: "Launch a Daily Seed Challenge run",            check: () => meta.dailyCount >= 1 },
+      { id: "tokyo",      icon: "🏎", title: "Midnight Drifter",   desc: "Score 2,500+ in Tokyo-Night Drift 3D",         check: () => readBestNumber("omarchy-tokyo-drift-3d") >= 2500 },
+      { id: "flight3d",   icon: "✈", title: "Canyon Ace 3D",      desc: "Score 2,500+ in Omarchy Flight Sim 3D",        check: () => readBestNumber("omarchy-flight-sim-3d") >= 2500 },
+      { id: "pinball3d",  icon: "🎱", title: "Chrome Wizard 3D",   desc: "Score 15,000+ in 3D Mechanical Pinball",       check: () => readBestNumber("omarchy-pinball-3d") >= 15000 },
+      { id: "orbital3d",  icon: "🛰", title: "Orbit Commander",    desc: "Score 2,500+ in 3D Orbital Station",           check: () => readBestNumber("omarchy-orbital-station-3d") >= 2500 },
+      { id: "hypr",       icon: "🧱", title: "Hypr-Stacker",       desc: "Score 2,000+ in Hypr-Blocks",                  check: () => readBestNumber("omarchy-hypr-blocks") >= 2000 },
+      { id: "platformer", icon: "⏱", title: "Speed Installer",    desc: "Clear a stage in Omarchy Platformer",          check: () => readBestNumber("omarchy-platformer") >= 1 },
+      { id: "omaze",      icon: "👻", title: "Root Access",        desc: "Score 1,500+ in O-Maze Runner",                check: () => readBestNumber("omarchy-o-maze") >= 1500 },
+      { id: "defenders",  icon: "👾", title: "Kernel Guardian",    desc: "Score 3,000+ in Kernel Defenders",             check: () => readBestNumber("omarchy-kernel-defenders") >= 3000 },
+      { id: "breakout",   icon: "💥", title: "Mosaic Shatterer",   desc: "Score 2,000+ in Omarchy Breakout",             check: () => readBestNumber("omarchy-breakout") >= 2000 },
+      { id: "drift",      icon: "☄", title: "Zero-G Pilot",       desc: "Score 3,000+ in Wayland Drift",                check: () => readBestNumber("omarchy-wayland-drift") >= 3000 },
+      { id: "snake",      icon: "🐍", title: "Symlink Master",     desc: "Score 800+ in Symlink Snake",                  check: () => readBestNumber("omarchy-symlink-snake") >= 800 },
+      { id: "new3",       icon: "🚀", title: "New Classics Club",  desc: "Score 1,000+ in Arch-Lander, Kernel Cmd, or Racer", check: () => Math.max(readBestNumber("omarchy-arch-lander"), readBestNumber("omarchy-kernel-command"), readBestNumber("omarchy-wayland-racer")) >= 1000 }
+    ];
+
+    const unlockToast = document.getElementById("unlockToast");
+    const unlockToastText = document.getElementById("unlockToastText");
+    let toastTimer = null;
+    function showUnlockToast(msg) {
+      unlockToastText.textContent = msg;
+      unlockToast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => unlockToast.classList.remove("show"), 3200);
+    }
+
+    function evaluateTrophies(announce) {
+      ALL_GAMES.forEach(syncScoreToBoard);
+      const newly = [];
+      for (const a of ACHIEVEMENTS) {
+        if (!meta.trophies[a.id] && a.check()) {
+          meta.trophies[a.id] = todayKey();
+          newly.push(a.title);
+        }
+      }
+      saveMeta();
+      const count = Object.keys(meta.trophies).length;
+      document.getElementById("trophyBtn").textContent = `★ TROPHIES (${count}/${ACHIEVEMENTS.length}) [T]`;
+      document.getElementById("creditLine").textContent = `Player: ${meta.initials} • Daily #${dailySeedNumber()} • Built by @cgranier with Neon`;
+      if (announce && newly.length > 0) showUnlockToast(newly.join(" • "));
+    }
+
+    // --- Palette & Live Theme Bridge ---
+    let livePalette = {};
+    let activePalette = {};
     function launchParam(name) {
       const h = new URLSearchParams(location.hash.replace(/^#/, "")).get(name);
       if (h !== null) return h;
@@ -468,279 +668,231 @@
       return "#" + p2(r) + p2(g) + p2(bl);
     }
 
+    const hubEl = document.getElementById("hub");
+    const gridEl = document.getElementById("grid");
+    const stageEl = document.getElementById("stage");
+    const gameFrame = document.getElementById("gameFrame");
+    const themeSelect = document.getElementById("themeSelect");
+    const trophyModal = document.getElementById("trophyModal");
+    const modalBody = document.getElementById("modalBody");
+    const initialsInput = document.getElementById("initialsInput");
+    initialsInput.value = meta.initials;
+
+    let selected = 0;
+    let activeSlug = "";
+    let modalTab = "trophies";
+
     function applyPalette(raw) {
-      rawPalette = raw && typeof raw === "object" ? Object.assign({}, raw) : {};
-      const bg = validHex(rawPalette.background) || validHex(rawPalette.color0) || "#1a1b26";
-      const fg = validHex(rawPalette.foreground) || validHex(rawPalette.color7) || "#a9b1d6";
-      const isLight = (rawPalette.mode || rawPalette.theme_type) === "light" || (!(rawPalette.mode || rawPalette.theme_type) && hexLuminance(bg) > 0.55);
+      activePalette = raw || {};
+      const bg = validHex(activePalette.background) || validHex(activePalette.color0) || "#1a1b26";
+      const fg = validHex(activePalette.foreground) || validHex(activePalette.color7) || "#a9b1d6";
+      const isLight = (activePalette.mode || activePalette.theme_type) === "light" || (!(activePalette.mode || activePalette.theme_type) && hexLuminance(bg) > 0.55);
       const s = document.documentElement.style;
       s.setProperty("--background", bg);
-      s.setProperty("--darker_background", validHex(rawPalette.darker_background) || validHex(rawPalette.dark_bg) || mixHex(bg, "#000000", isLight ? 0.08 : 0.40));
-      s.setProperty("--lighter_background", validHex(rawPalette.lighter_background) || mixHex(bg, fg, isLight ? 0.08 : 0.12));
+      s.setProperty("--darker_background", validHex(activePalette.darker_background) || validHex(activePalette.dark_bg) || mixHex(bg, "#000000", isLight ? 0.08 : 0.40));
+      s.setProperty("--lighter_background", validHex(activePalette.lighter_background) || mixHex(bg, fg, isLight ? 0.08 : 0.12));
       s.setProperty("--foreground", fg);
-      s.setProperty("--bright_foreground", validHex(rawPalette.bright_foreground) || validHex(rawPalette.color15) || mixHex(fg, isLight ? "#000000" : "#ffffff", 0.25));
-      s.setProperty("--accent", validHex(rawPalette.accent) || validHex(rawPalette.blue) || validHex(rawPalette.color4) || "#7aa2f7");
-      s.setProperty("--muted", validHex(rawPalette.muted) || validHex(rawPalette.color8) || mixHex(bg, fg, 0.35));
-      s.setProperty("--green", validHex(rawPalette.green) || validHex(rawPalette.color2) || "#9ece6a");
-      s.setProperty("--red", validHex(rawPalette.red) || validHex(rawPalette.color1) || "#f7768e");
-      s.setProperty("--yellow", validHex(rawPalette.yellow) || validHex(rawPalette.color3) || "#e0af68");
-      s.setProperty("--cyan", validHex(rawPalette.cyan) || validHex(rawPalette.color6) || "#449dab");
-
-      // Forward live palette changes into active game iframe!
+      s.setProperty("--bright_foreground", validHex(activePalette.bright_foreground) || validHex(activePalette.color15) || mixHex(fg, isLight ? "#000000" : "#ffffff", 0.25));
+      s.setProperty("--accent", validHex(activePalette.accent) || validHex(activePalette.blue) || validHex(activePalette.color4) || "#7aa2f7");
+      s.setProperty("--muted", validHex(activePalette.muted) || validHex(activePalette.color8) || mixHex(bg, fg, 0.35));
+      s.setProperty("--green", validHex(activePalette.green) || validHex(activePalette.color2) || "#9ece6a");
+      s.setProperty("--red", validHex(activePalette.red) || validHex(activePalette.color1) || "#f7768e");
+      s.setProperty("--yellow", validHex(activePalette.yellow) || validHex(activePalette.color3) || "#e0af68");
+      s.setProperty("--cyan", validHex(activePalette.cyan) || validHex(activePalette.color6) || "#0db9d7");
       if (gameFrame.contentWindow) {
-        try { gameFrame.contentWindow.postMessage({ type: "vibes:palette", palette: rawPalette }, "*"); } catch {}
+        try { gameFrame.contentWindow.postMessage({ type: "vibes:palette", palette: activePalette }, "*"); } catch {}
       }
     }
 
     function readHashPalette() {
       let parsed = {};
       try { parsed = JSON.parse(launchParam("palette") || "{}"); } catch { parsed = {}; }
-      initialPalette = parsed && typeof parsed === "object" ? Object.assign({}, parsed) : {};
-      if (themeSelectEl) themeSelectEl.value = "";
-      applyPalette(initialPalette);
+      livePalette = parsed;
+      if (!themeSelect.value) applyPalette(livePalette);
     }
-
-    const hubEl = document.getElementById("hub");
-    const gridEl = document.getElementById("grid");
-    const stageEl = document.getElementById("stage");
-    const gameFrame = document.getElementById("gameFrame");
-    const themeSelectEl = document.getElementById("themeSelect");
-    let selected = -1;
-    let lastTopCol = 0;
-    let activeSlug = "";
 
     readHashPalette();
     window.addEventListener("hashchange", readHashPalette);
     window.addEventListener("vibes:palette", (e) => {
-      if (e && e.detail && typeof e.detail === "object") {
-        initialPalette = Object.assign({}, e.detail);
-        themeSelectEl.value = "";
-        applyPalette(initialPalette);
+      if (e && e.detail) {
+        livePalette = e.detail;
+        if (!themeSelect.value) applyPalette(livePalette);
       }
     });
-
-    themeSelectEl.addEventListener("change", () => {
-      const val = themeSelectEl.value;
-      if (!val) {
-        applyPalette(initialPalette);
-      } else if (THEME_PRESETS[val]) {
-        applyPalette(THEME_PRESETS[val]);
-      }
-      themeSelectEl.blur();
-    });
-
-    function readBestScoreLabel(vibesSlug) {
-      if (!vibesSlug) return "";
-      try {
-        const raw = localStorage.getItem(`omarchy-game:${vibesSlug}:scores`);
-        if (!raw) return "";
-        const obj = JSON.parse(raw);
-        if (!obj || typeof obj !== "object") return "";
-        const best = Number(obj.bestScore);
-        if (Number.isFinite(best) && best > 0) {
-          return `BEST ${Math.floor(best)}`;
-        }
-        let minTime = Infinity;
-        for (const [k, v] of Object.entries(obj)) {
-          if (k === "bestScore" || k === "bestDrift" || k === "maxSpeed") continue;
-          const t = Number(v);
-          if (Number.isFinite(t) && t > 0 && t < minTime) minTime = t;
-        }
-        if (Number.isFinite(minTime) && minTime < Infinity) {
-          return `BEST ${minTime.toFixed(1)}s`;
-        }
-      } catch {}
-      return "";
-    }
-
-    function createCardElement(g, idx, keyLabel, isFeatured) {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.dataset.idx = String(idx);
-      card.dataset.vibesSlug = g.vibesSlug;
-      card.className = "card" + (isFeatured ? " featured" : "") + (idx === selected ? " selected" : "");
-      const scoreText = readBestScoreLabel(g.vibesSlug);
-      card.innerHTML = `
-        <img src="./games/${g.slug}/icon.svg" alt="${g.title}">
-        <div class="card-meta">
-          <div class="card-top">
-            <span class="tag">${g.tag}</span>
-            <div class="card-badges">
-              <span class="score-pill${scoreText ? "" : " empty"}">${scoreText}</span>
-              <span class="num">${keyLabel}</span>
-            </div>
-          </div>
-          <h2>${g.title}</h2>
-          <p>${g.desc}</p>
-        </div>
-      `;
-      card.onmouseenter = () => {
-        selected = idx;
-        if (idx >= 0) lastTopCol = idx % 3;
-        updateSelection();
-      };
-      card.onclick = () => launchGame(idx);
-      return card;
-    }
+    themeSelect.onchange = () => {
+      const k = themeSelect.value;
+      applyPalette(k && PRESET_THEMES[k] ? PRESET_THEMES[k] : livePalette);
+      themeSelect.blur();
+      hubEl.focus();
+    };
 
     function renderGrid() {
       gridEl.innerHTML = "";
-      gridEl.appendChild(createCardElement(FEATURED_GAME, -1, "0", true));
-      GAMES.forEach((g, i) => {
-        gridEl.appendChild(createCardElement(g, i, String(i + 1), false));
-      });
-    }
-
-    function refreshScoreBadges() {
-      const cards = gridEl.querySelectorAll(".card");
-      cards.forEach((card) => {
-        const pill = card.querySelector(".score-pill");
-        if (!pill) return;
-        const label = readBestScoreLabel(card.dataset.vibesSlug);
-        pill.textContent = label;
-        pill.classList.toggle("empty", !label);
+      ALL_GAMES.forEach((g, i) => {
+        const best = formatBestBadge(g);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "card" + (g.is3d ? " featured-3d" : "") + (i === selected ? " selected" : "");
+        card.innerHTML = `
+          <img src="./games/${g.slug}/icon.svg" alt="${g.title}">
+          <div class="card-meta">
+            <div class="card-top">
+              <span class="tag">${g.tag}</span>
+              <span class="badges">
+                ${best ? `<span class="best-badge">${best}</span>` : ""}
+                <span class="num">${g.is3d ? "3D" : (i - 3)}</span>
+              </span>
+            </div>
+            <h2>${g.title}</h2>
+            <p>${g.desc}</p>
+          </div>
+        `;
+        card.onmouseenter = () => { selected = i; updateSelection(); };
+        card.onclick = () => launchGame(i);
+        gridEl.appendChild(card);
       });
     }
 
     function updateSelection() {
       const cards = gridEl.querySelectorAll(".card");
-      cards.forEach((el) => el.classList.toggle("selected", Number(el.dataset.idx) === selected));
+      cards.forEach((el, idx) => el.classList.toggle("selected", idx === selected));
     }
 
-    function getGameByIdx(idx) {
-      return idx === -1 ? FEATURED_GAME : GAMES[idx];
-    }
-
-    function launchGame(idx) {
-      const g = getGameByIdx(idx);
+    function launchGame(idx, extraQuery) {
+      const g = ALL_GAMES[idx];
       if (!g) return;
       selected = idx;
-      if (idx >= 0) lastTopCol = idx % 3;
       activeSlug = g.slug;
-      const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
-      hashParams.set("cabinet", "1");
-      if (Object.keys(rawPalette).length) {
-        hashParams.set("palette", JSON.stringify(rawPalette));
+      if (!meta.played.includes(g.slug)) {
+        meta.played.push(g.slug);
+        saveMeta();
       }
+      const hashParts = ["cabinet=1"];
+      if (Object.keys(activePalette).length) {
+        hashParts.push("palette=" + encodeURIComponent(JSON.stringify(activePalette)));
+      }
+      const q = extraQuery ? ("?cabinet=1&" + extraQuery) : "?cabinet=1";
       hubEl.classList.add("hidden");
       stageEl.classList.add("active");
-      gameFrame.src = `./games/${g.slug}/index.html?cabinet=1#${hashParams.toString()}`;
+      gameFrame.src = `./games/${g.slug}/index.html${q}#${hashParts.join("&")}`;
       gameFrame.onload = () => {
         try {
           gameFrame.contentWindow.focus();
-          if (Object.keys(rawPalette).length) {
-            gameFrame.contentWindow.postMessage({ type: "vibes:palette", palette: rawPalette }, "*");
+          if (Object.keys(activePalette).length) {
+            gameFrame.contentWindow.postMessage({ type: "vibes:palette", palette: activePalette }, "*");
           }
         } catch {}
       };
     }
 
+    function launchDailyChallenge() {
+      const seed = dailySeedNumber();
+      const dailyEligible = [0, 4, 5, 1, 13, 14, 15]; // Tokyo3D, Platformer, HyprBlocks, Flight3D, Lander, Cmd, Racer
+      const pick = dailyEligible[seed % dailyEligible.length];
+      meta.dailyCount = (meta.dailyCount || 0) + 1;
+      saveMeta();
+      launchGame(pick, "seed=" + seed);
+    }
+
     function backToHub() {
       activeSlug = "";
-      gameFrame.onload = null;
-      if (typeof gameFrame.blur === "function") gameFrame.blur();
-      if (document.activeElement && typeof document.activeElement.blur === "function") {
-        document.activeElement.blur();
-      }
       gameFrame.src = "about:blank";
       stageEl.classList.remove("active");
       hubEl.classList.remove("hidden");
-      refreshScoreBadges();
-      updateSelection();
-      hubEl.setAttribute("tabindex", "-1");
-      hubEl.focus({ preventScroll: true });
+      evaluateTrophies(true);
+      renderGrid();
+      hubEl.focus();
       window.focus();
     }
 
-    function randomIdx() {
-      const total = GAMES.length + 1;
-      return Math.floor(Math.random() * total) - 1;
+    function renderModal() {
+      const unlockedCount = Object.keys(meta.trophies).length;
+      document.getElementById("modalTitle").textContent = `★ CABINET TROPHY SHELF (${unlockedCount}/${ACHIEVEMENTS.length}) & HIGH SCORES`;
+      document.getElementById("tabTrophies").className = modalTab === "trophies" ? "btn primary" : "btn";
+      document.getElementById("tabBoards").className = modalTab === "boards" ? "btn primary" : "btn";
+
+      if (modalTab === "trophies") {
+        modalBody.innerHTML = `<div class="trophy-grid">${ACHIEVEMENTS.map((a) => {
+          const dt = meta.trophies[a.id];
+          return `<div class="trophy ${dt ? "unlocked" : ""}">
+            <div class="trophy-icon">${a.icon}</div>
+            <div>
+              <h3>${a.title}${dt ? ` <span style="color:var(--green);font-size:10px;">✓ ${dt}</span>` : ""}</h3>
+              <p>${a.desc}</p>
+            </div>
+          </div>`;
+        }).join("")}</div>`;
+      } else {
+        modalBody.innerHTML = `<div class="lb-grid">${ALL_GAMES.map((g) => {
+          const rows = Array.isArray(meta.boards[g.slug]) ? meta.boards[g.slug] : [];
+          const body = rows.length
+            ? rows.map((r, i) => `<div class="lb-row"><span class="lb-rank">#${i + 1}</span><span class="lb-init">${r.initials}</span><span class="lb-score">${r.score}</span><span class="lb-date">${r.date || ""}</span></div>`).join("")
+            : `<div class="lb-row"><span class="lb-date">No scores recorded yet — play to claim #1!</span></div>`;
+          return `<div class="lb-card"><h3>${g.title}</h3>${body}</div>`;
+        }).join("")}</div>`;
+      }
     }
+
+    function openModal() {
+      evaluateTrophies(false);
+      trophyModal.classList.add("open");
+      renderModal();
+    }
+    function closeModal() {
+      trophyModal.classList.remove("open");
+      hubEl.focus();
+    }
+
+    initialsInput.oninput = () => {
+      const clean = initialsInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3);
+      initialsInput.value = clean;
+      meta.initials = clean || "OMR";
+      saveMeta();
+      evaluateTrophies(false);
+    };
 
     document.getElementById("backBtn").onclick = backToHub;
     document.getElementById("playSelectedBtn").onclick = () => launchGame(selected);
-    document.getElementById("randomBtn").onclick = () => launchGame(randomIdx());
+    document.getElementById("randomBtn").onclick = () => launchGame(Math.floor(Math.random() * ALL_GAMES.length));
+    document.getElementById("dailyBtn").onclick = launchDailyChallenge;
+    document.getElementById("trophyBtn").onclick = openModal;
+    document.getElementById("closeModalBtn").onclick = closeModal;
+    document.getElementById("tabTrophies").onclick = () => { modalTab = "trophies"; renderModal(); };
+    document.getElementById("tabBoards").onclick = () => { modalTab = "boards"; renderModal(); };
+    trophyModal.onclick = (e) => { if (e.target === trophyModal) closeModal(); };
 
     window.addEventListener("message", (e) => {
-      if (!e || !e.data) return;
-      if (e.data.type === "arcade:back") {
-        backToHub();
-      } else if (e.data.type === "vibes:palette" && e.data.palette && typeof e.data.palette === "object") {
-        initialPalette = Object.assign({}, e.data.palette);
-        themeSelectEl.value = "";
-        applyPalette(initialPalette);
-      }
+      if (e && e.data && e.data.type === "arcade:back") backToHub();
     });
-
-    window.addEventListener("storage", refreshScoreBadges);
 
     window.addEventListener("keydown", (e) => {
       if (activeSlug) return;
-      if (document.activeElement === themeSelectEl) {
-        if (e.code === "Escape") {
-          e.preventDefault();
-          themeSelectEl.blur();
-        }
+      if (document.activeElement === initialsInput) {
+        if (e.code === "Escape" || e.code === "Enter") { initialsInput.blur(); }
+        return;
+      }
+      if (trophyModal.classList.contains("open")) {
+        if (e.code === "Escape" || e.code === "KeyT") { e.preventDefault(); closeModal(); }
         return;
       }
       const code = e.code;
       if (code === "ArrowRight" || code === "KeyD") {
-        e.preventDefault();
-        if (selected >= 0) {
-          selected = (selected + 1) % GAMES.length;
-          lastTopCol = selected % 3;
-        }
-        updateSelection();
-      } else if (code === "ArrowLeft" || code === "KeyA") {
-        e.preventDefault();
-        if (selected >= 0) {
-          selected = (selected - 1 + GAMES.length) % GAMES.length;
-          lastTopCol = selected % 3;
-        }
-        updateSelection();
-      } else if (code === "ArrowDown" || code === "KeyS") {
-        e.preventDefault();
-        if (selected === -1) {
-          selected = lastTopCol;
-        } else if (selected >= 6) {
-          lastTopCol = selected % 3;
-          selected = -1;
-        } else {
-          selected += 3;
-          lastTopCol = selected % 3;
-        }
-        updateSelection();
-      } else if (code === "ArrowUp" || code === "KeyW") {
-        e.preventDefault();
-        if (selected === -1) {
-          selected = 6 + lastTopCol;
-        } else if (selected <= 2) {
-          lastTopCol = selected % 3;
-          selected = -1;
-        } else {
-          selected -= 3;
-          lastTopCol = selected % 3;
-        }
-        updateSelection();
-      } else if (code === "Enter" || code === "Space") {
-        e.preventDefault();
-        launchGame(selected);
-      } else if (code === "KeyR") {
-        e.preventDefault();
-        launchGame(randomIdx());
-      } else if (code === "Digit0") {
-        e.preventDefault();
-        launchGame(-1);
-      } else if (code >= "Digit1" && code <= "Digit9") {
-        e.preventDefault();
-        launchGame(Number(code.slice(5)) - 1);
-      } else if (code === "Escape" || code === "KeyQ") {
+        e.preventDefault(); selected = (selected + 1) % ALL_GAMES.length; updateSelection();
+      } else if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); selected = (selected - 1 + ALL_GAMES.length) % ALL_GAMES.length; updateSelection(); }
+      else if (code === "ArrowDown" || code === "KeyS") { e.preventDefault(); selected = (selected + 4) % ALL_GAMES.length; updateSelection(); }
+      else if (code === "ArrowUp" || code === "KeyW") { e.preventDefault(); selected = (selected - 4 + ALL_GAMES.length) % ALL_GAMES.length; updateSelection(); }
+      else if (code === "Enter" || code === "Space") { e.preventDefault(); launchGame(selected); }
+      else if (code === "KeyR") { e.preventDefault(); launchGame(Math.floor(Math.random() * ALL_GAMES.length)); }
+      else if (code === "KeyY") { e.preventDefault(); launchDailyChallenge(); }
+      else if (code === "KeyT") { e.preventDefault(); openModal(); }
+      else if (code === "Escape" || code === "KeyQ") {
         e.preventDefault();
         if (history.length > 1) history.back();
         else window.close();
       }
     });
 
+    evaluateTrophies(false);
     renderGrid();
   })();
   </script>

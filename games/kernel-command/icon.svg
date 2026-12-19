@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0e0e14"/>
+      <stop offset="68%" stop-color="#1a1b26"/>
+      <stop offset="100%" stop-color="#13141c"/>
+    </linearGradient>
+    <radialGradient id="domeCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff9e64" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#0db9d7" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#0db9d7" stop-opacity="0.08"/>
+    </radialGradient>
+    <radialGradient id="domeAccent" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e0af68" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#7aa2f7" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#7aa2f7" stop-opacity="0.06"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#sky)"/>
+  <!-- Stars -->
+  <circle cx="42" cy="44" r="1.8" fill="#a9b1d6" opacity="0.7"/>
+  <circle cx="96" cy="34" r="1.5" fill="#7aa2f7" opacity="0.8"/>
+  <circle cx="212" cy="48" r="2" fill="#a9b1d6" opacity="0.7"/>
+  <circle cx="170" cy="30" r="1.5" fill="#0db9d7" opacity="0.75"/>
+  <circle cx="56" cy="96" r="1.5" fill="#a9b1d6" opacity="0.55"/>
+  <!-- Red Bug Meteor Trails -->
+  <line x1="48" y1="22" x2="96" y2="104" stroke="#f7768e" stroke-width="3.2" stroke-linecap="round" opacity="0.88"/>
+  <circle cx="96" cy="104" r="4.5" fill="#ff7a93"/>
+  <line x1="158" y1="20" x2="112" y2="96" stroke="#bb9af7" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+  <line x1="206" y1="26" x2="174" y2="118" stroke="#f7768e" stroke-width="3" stroke-linecap="round" opacity="0.88"/>
+  <circle cx="174" cy="118" r="4.5" fill="#ff7a93"/>
+  <!-- Interceptor Streaks -->
+  <line x1="128" y1="190" x2="100" y2="98" stroke="#0db9d7" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/>
+  <line x1="214" y1="194" x2="172" y2="116" stroke="#7aa2f7" stroke-width="2.4" stroke-linecap="round" opacity="0.8"/>
+  <!-- Glowing Interceptor Blast Domes -->
+  <circle cx="100" cy="98" r="38" fill="url(#domeCyan)" stroke="#0db9d7" stroke-width="3.2"/>
+  <circle cx="100" cy="98" r="18" fill="#ff9e64" opacity="0.65"/>
+  <circle cx="172" cy="116" r="28" fill="url(#domeAccent)" stroke="#7aa2f7" stroke-width="2.8"/>
+  <circle cx="172" cy="116" r="12" fill="#e0af68" opacity="0.65"/>
+  <!-- Crosshair Reticle -->
+  <circle cx="144" cy="76" r="11" fill="none" stroke="#b9f27c" stroke-width="2.2"/>
+  <line x1="127" y1="76" x2="137" y2="76" stroke="#b9f27c" stroke-width="2.2"/>
+  <line x1="151" y1="76" x2="161" y2="76" stroke="#b9f27c" stroke-width="2.2"/>
+  <line x1="144" y1="59" x2="144" y2="69" stroke="#b9f27c" stroke-width="2.2"/>
+  <line x1="144" y1="83" x2="144" y2="93" stroke="#b9f27c" stroke-width="2.2"/>
+  <!-- Skyline Ridge -->
+  <path d="M 16 206 L 240 206 L 240 218 Q 240 240 212 240 L 44 240 Q 16 240 16 218 Z" fill="#0e0e14"/>
+  <line x1="18" y1="206" x2="238" y2="206" stroke="#7aa2f7" stroke-width="2.5"/>
+  <!-- Neon Omarchy Desktop Nodes -->
+  <!-- HYPR -->
+  <rect x="48" y="182" width="22" height="24" rx="2" fill="#13141c" stroke="#0db9d7" stroke-width="2"/>
+  <rect x="53" y="188" width="4" height="4" fill="#0db9d7"/>
+  <rect x="61" y="188" width="4" height="4" fill="#0db9d7"/>
+  <rect x="53" y="196" width="4" height="4" fill="#0db9d7"/>
+  <!-- NVIM -->
+  <rect x="78" y="176" width="24" height="30" rx="2" fill="#13141c" stroke="#9ece6a" stroke-width="2"/>
+  <rect x="84" y="182" width="5" height="4" fill="#b9f27c"/>
+  <rect x="92" y="182" width="4" height="4" fill="#b9f27c"/>
+  <rect x="84" y="190" width="5" height="4" fill="#b9f27c"/>
+  <!-- Center Turret -->
+  <polygon points="112,206 120,192 136,192 144,206" fill="#24283b" stroke="#0db9d7" stroke-width="2.2"/>
+  <line x1="128" y1="192" x2="122" y2="181" stroke="#c0caf5" stroke-width="3" stroke-linecap="round"/>
+  <!-- ARCH -->
+  <rect x="154" y="176" width="24" height="30" rx="2" fill="#13141c" stroke="#bb9af7" stroke-width="2"/>
+  <rect x="160" y="182" width="4" height="4" fill="#bb9af7"/>
+  <rect x="168" y="182" width="4" height="4" fill="#bb9af7"/>
+  <rect x="160" y="190" width="4" height="4" fill="#bb9af7"/>
+  <!-- WAYL -->
+  <rect x="186" y="183" width="22" height="23" rx="2" fill="#13141c" stroke="#ff9e64" stroke-width="2"/>
+  <rect x="191" y="189" width="4" height="4" fill="#ff9e64"/>
+  <rect x="199" y="189" width="4" height="4" fill="#ff9e64"/>
+  <!-- Ammo Pips -->
+  <rect x="117" y="213" width="4" height="4" fill="#0db9d7"/>
+  <rect x="124" y="213" width="4" height="4" fill="#0db9d7"/>
+  <rect x="131" y="213" width="4" height="4" fill="#0db9d7"/>
+  <rect x="138" y="213" width="4" height="4" fill="#0db9d7"/>
+</svg>

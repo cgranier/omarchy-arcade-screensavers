@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#111422"/>
+      <stop offset="100%" stop-color="#090b12"/>
+    </linearGradient>
+    <linearGradient id="deckGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a2138"/>
+      <stop offset="55%" stop-color="#121628"/>
+      <stop offset="100%" stop-color="#0d101d"/>
+    </linearGradient>
+    <radialGradient id="steelBall" cx="34%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="35%" stop-color="#dce6ff"/>
+      <stop offset="72%" stop-color="#7c8db5"/>
+      <stop offset="100%" stop-color="#2c354c"/>
+    </radialGradient>
+    <radialGradient id="bumperCyan" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#a8f5ff"/>
+      <stop offset="55%" stop-color="#0db9d7"/>
+      <stop offset="100%" stop-color="#0b5570"/>
+    </radialGradient>
+    <radialGradient id="bumperPink" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffc2d1"/>
+      <stop offset="55%" stop-color="#f7768e"/>
+      <stop offset="100%" stop-color="#7a253b"/>
+    </radialGradient>
+    <radialGradient id="bumperGold" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#fff0ba"/>
+      <stop offset="55%" stop-color="#e0af68"/>
+      <stop offset="100%" stop-color="#734f1e"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bgGrad)"/>
+  <!-- Angled 3D Pinball Cabinet Outer Frame -->
+  <polygon points="62,28 194,28 228,224 28,224" fill="#1e2438" stroke="#7aa2f7" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Inner Lacquered Playfield Deck -->
+  <polygon points="72,38 184,38 214,214 42,214" fill="url(#deckGrad)" stroke="#0db9d7" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Subtle Playfield O-Maze Emblem -->
+  <polygon points="104,116 152,116 160,154 96,154" fill="none" stroke="#7aa2f7" stroke-width="3" opacity="0.45"/>
+  <polygon points="114,124 142,124 147,146 109,146" fill="none" stroke="#0db9d7" stroke-width="2.5" opacity="0.65"/>
+  <!-- Plunger Lane Divider -->
+  <line x1="176" y1="62" x2="198" y2="210" stroke="#c0caf5" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+  <!-- Glowing Elevated Ramp Arc -->
+  <path d="M84,96 Q78,48 128,46 Q178,48 182,118" fill="none" stroke="#bb9af7" stroke-width="5" stroke-linecap="round" opacity="0.75"/>
+  <!-- 3 Glowing O-M-A Pop Bumpers -->
+  <ellipse cx="101" cy="78" rx="19" ry="15" fill="url(#bumperCyan)" stroke="#c0caf5" stroke-width="2.5"/>
+  <ellipse cx="151" cy="78" rx="19" ry="15" fill="url(#bumperPink)" stroke="#c0caf5" stroke-width="2.5"/>
+  <ellipse cx="126" cy="108" rx="19" ry="15" fill="url(#bumperGold)" stroke="#c0caf5" stroke-width="2.5"/>
+  <text x="101" y="83" text-anchor="middle" font-family="monospace" font-size="13" font-weight="900" fill="#0e1018">O</text>
+  <text x="151" y="83" text-anchor="middle" font-family="monospace" font-size="13" font-weight="900" fill="#0e1018">M</text>
+  <text x="126" y="113" text-anchor="middle" font-family="monospace" font-size="13" font-weight="900" fill="#0e1018">A</text>
+  <!-- Slingshot Triangles -->
+  <polygon points="68,144 64,174 88,180" fill="#f7768e" fill-opacity="0.32" stroke="#f7768e" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="178,144 182,174 158,180" fill="#0db9d7" fill-opacity="0.32" stroke="#0db9d7" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Gleaming Chrome Steel Pinball + Motion Streak -->
+  <path d="M128,118 L142,146" stroke="#c0caf5" stroke-width="6" stroke-linecap="round" opacity="0.32"/>
+  <circle cx="144" cy="150" r="14" fill="url(#steelBall)" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="139" cy="144" r="3.5" fill="#ffffff" opacity="0.9"/>
+  <!-- Bright Sculpted Flippers -->
+  <line x1="66" y1="190" x2="113" y2="203" stroke="#0db9d7" stroke-width="12" stroke-linecap="round"/>
+  <line x1="66" y1="190" x2="113" y2="203" stroke="#e6f7ff" stroke-width="4" stroke-linecap="round"/>
+  <line x1="180" y1="190" x2="133" y2="203" stroke="#f7768e" stroke-width="12" stroke-linecap="round"/>
+  <line x1="180" y1="190" x2="133" y2="203" stroke="#ffe6ec" stroke-width="4" stroke-linecap="round"/>
+  <!-- Glass Sheen Reflection -->
+  <polygon points="82,40 120,40 76,212 48,212" fill="#ffffff" opacity="0.06"/>
+</svg>

@@ -1,0 +1,20 @@
+{
+  "slug": "wayland-racer",
+  "vibesSlug": "omarchy-wayland-racer",
+  "title": "Wayland Racer",
+  "subtitle": "2.5D OUTRUN HIGHWAY RACER • HILLS, CURVES & TURBO OVERDRIVE",
+  "description": "Blast down four synthwave highways in a classic 2.5D OutRun pixel sports car with sweeping curves, rolling hills, near-miss boosts, and Turbo Overdrive",
+  "inputProfile": "arcade",
+  "modules": [
+    {
+      "name": "Game",
+      "file": "engine/game.js",
+      "exports": [
+        "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
+        "setInput", "clearInputs", "triggerDropIn", "toggleManualMode",
+        "restartGame", "nextStage", "generateRandom", "jumpToStage"
+      ]
+    }
+  ],
+  "controlsHtml": "<span class=\"key\">A/D</span> or <span class=\"key\">←/→</span> Steer &nbsp; <span class=\"key\">W/↑</span> Gas &nbsp; <span class=\"key\">S/↓</span> Brake &nbsp; <span class=\"key\">SPACE</span> / <span class=\"key\">SHIFT</span> Turbo Overdrive<br><span class=\"key\">1-4</span> Stage &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
+}

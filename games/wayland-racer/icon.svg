@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs><clipPath id="iconClip"><rect width="256" height="256" rx="56"/></clipPath></defs>
+  <g clip-path="url(#iconClip)">
+<defs>
+    <clipPath id="cardClip">
+      <rect width="256" height="256" rx="56"/>
+    </clipPath>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#131026"/>
+      <stop offset="60%" stop-color="#261942"/>
+      <stop offset="100%" stop-color="#4e235c"/>
+    </linearGradient>
+    <linearGradient id="sunGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffdc7a"/>
+      <stop offset="60%" stop-color="#ff9e64"/>
+      <stop offset="100%" stop-color="#f7768e"/>
+    </linearGradient>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Synthwave Sky -->
+    <rect width="256" height="142" fill="url(#skyGrad)"/>
+
+    <!-- OutRun Sunset Sun with Retro Slices -->
+    <circle cx="136" cy="96" r="46" fill="url(#sunGrad)"/>
+    <rect x="86" y="102" width="100" height="4" fill="#2e1b49"/>
+    <rect x="86" y="112" width="100" height="5" fill="#3a1e52"/>
+    <rect x="86" y="123" width="100" height="7" fill="#472159"/>
+    <!-- Subtle O-Maze Core in Sun -->
+    <rect x="122" y="72" width="28" height="28" fill="none" stroke="#261942" stroke-width="4"/>
+    <rect x="130" y="80" width="12" height="12" fill="none" stroke="#261942" stroke-width="3.5"/>
+
+    <!-- Distant Pixel Mountains -->
+    <polygon points="0,136 32,110 66,126 98,104 134,128 176,108 214,124 256,102 256,136" fill="#1d1838"/>
+
+    <!-- Off-road Synthwave Ground -->
+    <rect x="0" y="136" width="256" height="120" fill="#141526"/>
+    <rect x="0" y="152" width="256" height="18" fill="#1a1d34"/>
+    <rect x="0" y="190" width="256" height="24" fill="#1a1d34"/>
+    <rect x="0" y="236" width="256" height="20" fill="#1a1d34"/>
+    <!-- Horizon Glow Line -->
+    <rect x="0" y="134" width="256" height="3" fill="#bb9af7"/>
+
+    <!-- Curving Perspective Highway Asphalt -->
+    <path d="M 142 136 Q 134 176 26 256 L 230 256 Q 160 176 156 136 Z" fill="#282c42"/>
+
+    <!-- Alternating Striped Curbs (Left & Right) -->
+    <path d="M 142 136 Q 134 176 26 256 L 8 256 Q 128 176 139 136 Z" fill="#f7768e"/>
+    <path d="M 156 136 Q 160 176 230 256 L 248 256 Q 166 176 159 136 Z" fill="#f7768e"/>
+    <!-- White Curb Stripes -->
+    <polygon points="124,154 132,154 114,174 102,174" fill="#c0caf5"/>
+    <polygon points="82,192 97,192 60,224 41,224" fill="#c0caf5"/>
+    <polygon points="161,154 169,154 185,174 174,174" fill="#c0caf5"/>
+    <polygon points="186,192 200,192 228,224 210,224" fill="#c0caf5"/>
+
+    <!-- Neon Road Edge Lines -->
+    <path d="M 142 136 Q 134 176 26 256" fill="none" stroke="#0db9d7" stroke-width="3"/>
+    <path d="M 156 136 Q 160 176 230 256" fill="none" stroke="#0db9d7" stroke-width="3"/>
+
+    <!-- Dashed Center Lane Dividers -->
+    <polygon points="147,142 150,142 146,154 142,154" fill="#ffdc7a"/>
+    <polygon points="140,164 145,164 137,184 130,184" fill="#ffdc7a"/>
+    <polygon points="126,198 135,198 124,228 111,228" fill="#ffdc7a"/>
+
+    <!-- Pixel Sports Car (Rear View, Speeding Toward Horizon!) -->
+    <!-- Shadow -->
+    <rect x="70" y="220" width="116" height="12" rx="4" fill="#090a12" opacity="0.72"/>
+    <!-- Wide Rear Tires -->
+    <rect x="74" y="200" width="24" height="24" rx="3" fill="#0d0e16"/>
+    <rect x="158" y="200" width="24" height="24" rx="3" fill="#0d0e16"/>
+    <rect x="78" y="206" width="16" height="3" fill="#414868"/>
+    <rect x="78" y="214" width="16" height="3" fill="#414868"/>
+    <rect x="162" y="206" width="16" height="3" fill="#414868"/>
+    <rect x="162" y="214" width="16" height="3" fill="#414868"/>
+
+    <!-- Twin Cyan Turbo Exhaust Flames -->
+    <polygon points="104,218 116,218 110,246" fill="#0db9d7"/>
+    <polygon points="107,218 113,218 110,236" fill="#c0caf5"/>
+    <polygon points="140,218 152,218 146,246" fill="#0db9d7"/>
+    <polygon points="143,218 149,218 146,236" fill="#c0caf5"/>
+
+    <!-- Lower Rear Chassis -->
+    <polygon points="74,208 182,208 176,184 80,184" fill="#f7768e" stroke="#131026" stroke-width="4" stroke-linejoin="round"/>
+    <!-- Dark Rear Grille & Taillights -->
+    <rect x="84" y="191" width="88" height="11" fill="#181926"/>
+    <rect x="86" y="193" width="22" height="7" fill="#ff2a4b"/>
+    <rect x="148" y="193" width="22" height="7" fill="#ff2a4b"/>
+    <rect x="112" y="194" width="6" height="5" fill="#ff9e64"/>
+    <rect x="138" y="194" width="6" height="5" fill="#ff9e64"/>
+    <rect x="122" y="194" width="12" height="6" fill="#c0caf5"/>
+
+    <!-- Cabin & Rear Windshield -->
+    <polygon points="90,184 166,184 154,164 102,164" fill="#ff7a93" stroke="#131026" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="98,182 158,182 149,169 107,169" fill="#161828"/>
+    <polygon points="109,173 125,173 121,179 105,179" fill="#0db9d7" opacity="0.8"/>
+
+    <!-- Rear Wing Spoiler with Cyan Highlight -->
+    <rect x="78" y="177" width="100" height="6" rx="2" fill="#f7768e" stroke="#131026" stroke-width="2.5"/>
+    <rect x="80" y="177" width="96" height="2" fill="#0db9d7"/>
+  </g>
+
+  </g>
+</svg>

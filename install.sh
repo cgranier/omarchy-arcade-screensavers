@@ -69,6 +69,10 @@ mkdir -p "$INSTALL_DIR/shared/audio/sfx" "$INSTALL_DIR/games" "$BIN_DIR" "$APPS_
 
 if [[ -f "$SCRIPT_DIR/shared/three.min.js" ]]; then
   install -m 0644 "$SCRIPT_DIR/shared/three.min.js" "$VIBES_ROOT/three.min.js"
+  install -m 0644 "$SCRIPT_DIR/shared/three.min.js" "$INSTALL_DIR/shared/three.min.js"
+fi
+if [[ -f "$SCRIPT_DIR/shared/launch-webgl.py" ]]; then
+  install -m 0755 "$SCRIPT_DIR/shared/launch-webgl.py" "$INSTALL_DIR/shared/launch-webgl.py"
 fi
 
 install -m 0644 "$SCRIPT_DIR/shared/ArcadeCanvas.qml" "$INSTALL_DIR/shared/ArcadeCanvas.qml"
@@ -112,8 +116,15 @@ for gdir in "$SCRIPT_DIR"/games/*; do
       [[ -f "$js" ]] || continue
       install -m 0644 "$js" "$dest/engine/$(basename "$js")"
     done
+  else
+    dest="$INSTALL_DIR/games/$slug"
+    mkdir -p "$dest"
+    install -m 0644 "$gdir/game.json" "$dest/game.json"
+    [[ -f "$gdir/index.html" ]] && install -m 0644 "$gdir/index.html" "$dest/index.html"
+    [[ -f "$gdir/icon.svg" ]] && install -m 0644 "$gdir/icon.svg" "$dest/icon.svg"
+  fi
 
-    cat > "$APPS_DIR/${vibes_slug}.desktop" <<EOF
+  cat > "$APPS_DIR/${vibes_slug}.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$game_title
@@ -123,10 +134,7 @@ Icon=$vibes_dir/icon.svg
 Terminal=false
 Categories=Game;ArcadeGame;
 EOF
-    echo "Installed $slug -> $dest (Game Vibes -> $vibes_dir)"
-  else
-    echo "Installed $slug (Game Vibes -> $vibes_dir)"
-  fi
+  echo "Installed $slug -> $dest (Game Vibes -> $vibes_dir)"
 done
 
 echo "CLI ready: omarchy-arcade-screensaver [--game <slug|random>] [--list] [force|--play|--windowed|--demo-themes]"

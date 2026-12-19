@@ -497,7 +497,18 @@
       return new URLSearchParams(location.search).get(name);
     }
 
+    const isNativeScreensaver = launchParam("screensaver") === "1";
+
+    function exitNativeScreensaver() {
+      try { fetch("/__exit").catch(() => {}); } catch (_) {}
+      try { window.close(); } catch (_) {}
+    }
+
     function leaveToGameVibes() {
+      if (isNativeScreensaver) {
+        exitNativeScreensaver();
+        return;
+      }
       if (launchParam("cabinet") === "1" && window.parent && window.parent !== window) {
         try { window.parent.postMessage({ type: "arcade:back" }, "*"); return; } catch (_) {}
       }
@@ -650,7 +661,7 @@
       try {
         renderer = new THREE.WebGLRenderer({
           canvas,
-          antialias: true,
+          antialias: false,
           powerPreference: "high-performance",
         });
         if (!renderer.getContext()) throw new Error("No WebGL context");
@@ -659,7 +670,7 @@
         return;
       }
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
       renderer.setSize(window.innerWidth, window.innerHeight, false);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.05;
@@ -672,10 +683,10 @@
       const composer = new THREE.EffectComposer(renderer);
       const renderPass = new THREE.RenderPass(scene, camera);
       const bloomPass = new THREE.UnrealBloomPass(
-        new THREE.Vector2(window.innerWidth, window.innerHeight),
-        0.78,
-        0.52,
-        0.34
+        new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * 0.5)), Math.max(1, Math.floor(window.innerHeight * 0.5))),
+        0.74,
+        0.50,
+        0.36
       );
       const outputPass = new THREE.OutputPass();
       composer.addPass(renderPass);
@@ -1936,9 +1947,36 @@
       });
 
       // --- Game State & Controls ---
-      const bootAttract = launchParam("mode") === "attract" || launchParam("screensaver") === "1";
-      let uiMode = bootAttract ? "attract" : "title"; // title | attract | playing | paused | gameover
-      let manualMode = false;
+      const bootMode = launchParam("mode") || "";
+      const bootAttract = bootMode === "attract" || (isNativeScreensaver && bootMode !== "play");
+      let uiMode = bootMode === "play" ? "playing" : (bootAttract ? "attract" : "title"); // title | attract | playing | paused | gameover
+      let manualMode = bootMode === "play";
+      const screensaverBootTs = performance.now();
+      let ssMouseAnchor = null;
+      if (isNativeScreensaver) {
+        let lastThemeJson = "";
+        setInterval(() => {
+          fetch("/__theme").then((r) => r.ok ? r.text() : "").then((txt) => {
+            if (txt && txt !== lastThemeJson) {
+              lastThemeJson = txt;
+              try { applyTheme(buildPaletteFromRaw(JSON.parse(txt))); } catch (_) {}
+            }
+          }).catch(() => {});
+        }, 1600);
+        window.addEventListener("mousemove", (ev) => {
+          if (uiMode !== "attract" || performance.now() - screensaverBootTs < 450) return;
+          if (!ssMouseAnchor) { ssMouseAnchor = { x: ev.clientX, y: ev.clientY }; return; }
+          const dx = ev.clientX - ssMouseAnchor.x;
+          const dy = ev.clientY - ssMouseAnchor.y;
+          if (dx * dx + dy * dy > 144) exitNativeScreensaver();
+        });
+        window.addEventListener("mousedown", () => {
+          if (uiMode === "attract" && performance.now() - screensaverBootTs >= 450) exitNativeScreensaver();
+        });
+        window.addEventListener("wheel", () => {
+          if (uiMode === "attract" && performance.now() - screensaverBootTs >= 450) exitNativeScreensaver();
+        });
+      }
       let camMode = 0; // 0: CHASE, 1: LOW BUMPER, 2: CINEMATIC DRIFT
       const CAM_NAMES = ["CHASE", "BUMPER", "DRIFT CAM"];
 
@@ -2122,6 +2160,7 @@
         gameoverOverlay.classList.toggle("hidden", uiMode !== "gameover");
         hudEl.classList.toggle("hidden", uiMode !== "playing" && uiMode !== "paused");
         attractPill.classList.toggle("hidden", uiMode !== "attract");
+        document.body.style.cursor = (isNativeScreensaver && uiMode === "attract") ? "none" : "";
 
         if (uiMode === "playing") {
           modePill.classList.toggle("hidden", manualMode);
@@ -2253,9 +2292,9 @@
 
         if (uiMode === "attract") {
           if (code === "Space" || code === "Enter") { e.preventDefault(); enterPlaying(true); }
-          else if (code === "Escape" || code === "KeyQ") {
+          else if (code === "Escape" || code === "KeyQ" || (isNativeScreensaver && performance.now() - screensaverBootTs >= 450)) {
             e.preventDefault();
-            if (launchParam("cabinet") === "1" || bootAttract) leaveToGameVibes();
+            if (isNativeScreensaver || launchParam("cabinet") === "1" || bootAttract) leaveToGameVibes();
             else { uiMode = "title"; syncUiChrome(); }
           }
           return;
@@ -2851,7 +2890,7 @@
         camera.updateProjectionMatrix();
         renderer.setSize(w, h, false);
         composer.setSize(w, h);
-        bloomPass.setSize(w, h);
+        bloomPass.setSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
       });
 
       // --- Init & Main Loop ---

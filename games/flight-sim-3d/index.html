@@ -1,0 +1,3882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Omarchy Flight Sim 3D</title>
+  <link rel="icon" href="data:,">
+  <meta name="description" content="Pilot a 3D delta-wing fighter through glowing procedural canyons, thread O-Maze warp rings, blast recon drones &amp; cruisers, or watch Autopilot AI">
+  <style>
+    :root {
+      --background: #1a1b26;
+      --darker_background: #0e0e14;
+      --lighter_background: #24283b;
+      --foreground: #a9b1d6;
+      --bright_foreground: #c0caf5;
+      --accent: #7aa2f7;
+      --muted: #414868;
+      --green: #9ece6a;
+      --red: #f7768e;
+      --yellow: #e0af68;
+      --cyan: #449dab;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--darker_background);
+      color: var(--foreground);
+      font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace;
+    }
+    html.screensaver-hide-cursor,
+    html.screensaver-hide-cursor * {
+      cursor: none !important;
+    }
+    #glCanvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+    #cockpitCanvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 4;
+    }
+    #crtOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      transition: opacity 160ms ease;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0) 0px,
+          rgba(0, 0, 0, 0) 2px,
+          rgba(0, 0, 0, 0.25) 3px,
+          rgba(0, 0, 0, 0.25) 4px
+        ),
+        radial-gradient(
+          ellipse at center,
+          rgba(0, 0, 0, 0) 56%,
+          rgba(0, 0, 0, 0.44) 100%
+        );
+    }
+    #crtOverlay.crt-active { opacity: 1; }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    #hud.hidden { display: none; }
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .hud-panel {
+      background: color-mix(in srgb, var(--darker_background) 80%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--muted));
+      padding: 9px 13px;
+      min-width: 178px;
+    }
+    .hud-label {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--foreground);
+      opacity: 0.85;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .hud-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--bright_foreground);
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+    .hud-sub {
+      font-size: 11px;
+      color: var(--foreground);
+      margin-top: 4px;
+      display: flex;
+      gap: 11px;
+    }
+    .hud-sub span strong { color: var(--accent); }
+
+    .hud-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+      min-width: 240px;
+    }
+    #modePill {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 5px 12px;
+      background: color-mix(in srgb, var(--darker_background) 84%, transparent);
+      border: 1px solid var(--cyan);
+      color: var(--bright_foreground);
+      text-transform: uppercase;
+    }
+    #modePill.hidden { display: none; }
+    #bossBarWrap {
+      width: min(320px, 46vw);
+      background: color-mix(in srgb, var(--darker_background) 86%, transparent);
+      border: 1px solid var(--red);
+      padding: 6px 10px;
+    }
+    #bossBarWrap.hidden { display: none; }
+    #bossLabel {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--red);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+    .boss-track {
+      width: 100%;
+      height: 8px;
+      background: var(--lighter_background);
+      border: 1px solid color-mix(in srgb, var(--red) 45%, var(--muted));
+      overflow: hidden;
+    }
+    #bossFill {
+      height: 100%;
+      width: 100%;
+      background: var(--red);
+      transition: width 70ms linear;
+    }
+    #toastBanner {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      padding: 6px 16px;
+      background: color-mix(in srgb, var(--darker_background) 88%, transparent);
+      border: 1px solid var(--accent);
+      color: var(--yellow);
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 150ms ease, transform 150ms ease;
+      text-transform: uppercase;
+    }
+    #toastBanner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hud-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .bar-wrap {
+      width: 174px;
+      height: 8px;
+      background: var(--lighter_background);
+      border: 1px solid var(--muted);
+      margin-top: 5px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      transition: width 80ms linear;
+    }
+    #shieldFill { background: var(--green); }
+    #boostFill { background: var(--cyan); }
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .hud-chip {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      background: color-mix(in srgb, var(--darker_background) 80%, transparent);
+      border: 1px solid var(--muted);
+      color: var(--foreground);
+    }
+
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .speed-box {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .speed-num {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--bright_foreground);
+      line-height: 1;
+    }
+    .speed-unit {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+    }
+
+    #attractPill {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 7;
+      pointer-events: none;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 7px 14px;
+      background: color-mix(in srgb, var(--darker_background) 84%, transparent);
+      border: 1px solid var(--accent);
+      color: var(--bright_foreground);
+      text-transform: uppercase;
+    }
+    #attractPill.hidden { display: none; }
+
+    /* Overlays */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: color-mix(in srgb, var(--darker_background) 72%, transparent);
+      z-index: 10;
+    }
+    .overlay.hidden { display: none; }
+    .card {
+      width: min(630px, 92vw);
+      background: color-mix(in srgb, var(--darker_background) 94%, transparent);
+      border: 2px solid var(--accent);
+      padding: 24px 28px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--green);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-size: clamp(22px, 4vw, 30px);
+      letter-spacing: 0.08em;
+      color: var(--bright_foreground);
+      margin-bottom: 8px;
+    }
+    .tagline {
+      font-size: 13px;
+      color: var(--foreground);
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .primary-btn {
+      display: inline-block;
+      background: var(--accent);
+      color: var(--darker_background);
+      border: none;
+      padding: 10px 24px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+    .primary-btn:hover { filter: brightness(1.1); }
+    .sec-btn {
+      background: var(--lighter_background);
+      color: var(--bright_foreground);
+      border: 1px solid var(--muted);
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sec-btn:hover { border-color: var(--accent); }
+    .sec-btn.danger:hover { border-color: var(--red); color: var(--red); }
+    .controls {
+      font-size: 11px;
+      color: var(--foreground);
+      line-height: 1.85;
+      margin-top: 4px;
+    }
+    .key {
+      display: inline-block;
+      padding: 1px 6px;
+      border: 1px solid var(--muted);
+      background: var(--lighter_background);
+      color: var(--bright_foreground);
+      font-weight: 700;
+      font-size: 10px;
+      margin: 0 2px;
+    }
+    .leave {
+      margin-top: 12px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .pause-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 16px 0 10px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 18px;
+      text-align: left;
+    }
+    .stat-cell {
+      background: var(--lighter_background);
+      border: 1px solid var(--muted);
+      padding: 9px 12px;
+    }
+    .stat-k {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--foreground);
+      opacity: 0.8;
+      text-transform: uppercase;
+    }
+    .stat-v {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--bright_foreground);
+      margin-top: 2px;
+    }
+    .credits {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .credits strong { color: var(--accent); font-weight: 700; }
+    .credits span { color: var(--cyan); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <canvas id="glCanvas"></canvas>
+  <canvas id="cockpitCanvas"></canvas>
+  <div id="crtOverlay"></div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-panel">
+        <div class="hud-label">SCORE</div>
+        <div class="hud-value" id="hudScore">0</div>
+        <div class="hud-sub">
+          <span>BEST <strong id="hudBest">0</strong></span>
+          <span>RINGS <strong id="hudRings">0</strong></span>
+          <span>KILLS <strong id="hudKills">0</strong></span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="modePill" class="hidden">AUTOPILOT AI (TAB FOR MANUAL)</div>
+        <div id="bossBarWrap" class="hidden">
+          <div id="bossLabel">CANYON CRUISER BOSS</div>
+          <div class="boss-track"><div id="bossFill"></div></div>
+        </div>
+        <div id="toastBanner">PLAYER 1 JOINED!</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-panel">
+          <div class="hud-label" id="shieldLabel">SHIELD 100%</div>
+          <div class="bar-wrap"><div class="bar-fill" id="shieldFill"></div></div>
+        </div>
+        <div class="chip-row">
+          <span class="hud-chip" id="camChip">CAM: CHASE</span>
+          <span class="hud-chip" id="invChip">INV-Y: OFF</span>
+          <span class="hud-chip" id="crtChip">CRT: OFF</span>
+          <span class="hud-chip" id="sfxChip">SFX: ON</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-panel">
+        <div class="hud-label" id="boostLabel">AFTERBURNER 100%</div>
+        <div class="bar-wrap"><div class="bar-fill" id="boostFill"></div></div>
+      </div>
+      <div class="hud-panel">
+        <div class="hud-label">AIRSPEED / ALT</div>
+        <div class="speed-box">
+          <span class="speed-num" id="hudSpeed">520</span>
+          <span class="speed-unit">KTS</span>
+          <span class="speed-unit" style="margin-left:8px;color:var(--cyan);" id="hudAlt">420 FT</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="attractPill" class="hidden">AUTOPILOT CANYON SCREENSAVER • SPACE TO DROP IN</div>
+
+  <div id="titleOverlay" class="overlay">
+    <div class="card">
+      <div class="badge">3D WEBGL + GLSL CANYON RUN • DELTA JET SCREENSAVER</div>
+      <h1>OMARCHY FLIGHT SIM 3D</h1>
+      <p class="tagline">Carve glowing procedural mountain canyons in a sculpted delta-wing fighter, thread O-Maze warp rings, blast recon drones &amp; canyon cruisers, or watch Autopilot AI</p>
+      <div class="title-actions">
+        <button id="playBtn" class="primary-btn">PRESS SPACE TO LAUNCH</button>
+        <button id="attractBtn" class="sec-btn">WATCH SCREENSAVER (TAB)</button>
+      </div>
+      <div class="controls">
+        <span class="key">WASD</span> or <span class="key">Arrows</span> Bank &amp; Pitch &nbsp; <span class="key">SPACE</span> Vulcan Cannon &nbsp; <span class="key">SHIFT</span> Afterburner / Barrel Roll &nbsp; <span class="key">I</span> Invert-Y<br>
+        <span class="key">C</span> Chase/Cockpit &nbsp; <span class="key">V</span> CRT FX &nbsp; <span class="key">TAB</span> Autopilot AI &nbsp; <span class="key">M</span> Mute &nbsp; <span class="key">R</span> Reset &nbsp; <span class="key">ESC</span> Pause &nbsp; <span class="key">Q</span> Exit
+      </div>
+      <p class="leave">Press <span class="key">ESC</span> or <span class="key">Q</span> to return to Game Vibes</p>
+      <p class="credits">Built by <strong>@cgranier</strong> with <span>Neon</span></p>
+    </div>
+  </div>
+
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="card">
+      <div class="badge" id="pauseLabel">PAUSED</div>
+      <h1>FLIGHT PAUSED</h1>
+      <div class="pause-actions">
+        <button id="resumeBtn" class="primary-btn">RESUME (ESC)</button>
+        <button id="restartBtn" class="sec-btn">RESTART (R)</button>
+        <button id="camBtn" class="sec-btn">CAM: CHASE (C)</button>
+        <button id="invBtn" class="sec-btn">INVERT-Y: OFF (I)</button>
+        <button id="soundBtn" class="sec-btn">SOUND: ON (M)</button>
+        <button id="aiBtn" class="sec-btn">AUTOPILOT: OFF (TAB)</button>
+        <button id="crtBtn" class="sec-btn">CRT FX: OFF (V)</button>
+        <button id="leaveBtn" class="sec-btn danger">BACK TO GAME VIBES (Q)</button>
+      </div>
+      <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
+      <p class="credits">Built by <strong>@cgranier</strong> with <span>Neon</span></p>
+    </div>
+  </div>
+
+  <div id="gameoverOverlay" class="overlay hidden">
+    <div class="card">
+      <div class="badge" style="color: var(--red);">AIRFRAME SHIELD DEPLETED</div>
+      <h1>SORTIE COMPLETE</h1>
+      <div class="stats-grid">
+        <div class="stat-cell"><div class="stat-k">FINAL SCORE</div><div class="stat-v" id="goScore">0</div></div>
+        <div class="stat-cell"><div class="stat-k">BEST SCORE</div><div class="stat-v" id="goBest">0</div></div>
+        <div class="stat-cell"><div class="stat-k">RINGS CLEARED</div><div class="stat-v" id="goRings">0</div></div>
+        <div class="stat-cell"><div class="stat-k">TARGETS DOWN</div><div class="stat-v" id="goDrones">0</div></div>
+      </div>
+      <div class="title-actions">
+        <button id="goRestartBtn" class="primary-btn">LAUNCH AGAIN (SPACE / R)</button>
+        <button id="goLeaveBtn" class="sec-btn danger">BACK TO GAME VIBES (Q)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="webglFallback" class="overlay hidden">
+    <div class="card">
+      <div class="badge" style="color: var(--red);">WEBGL UNAVAILABLE</div>
+      <h1>3D RENDERER FALLBACK</h1>
+      <p class="tagline" id="fallbackMsg">WebGL rendering or Three.js could not be initialized in this environment.</p>
+      <div class="title-actions">
+        <button id="fbBackBtn" class="sec-btn danger">BACK TO GAME VIBES (ESC)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    "use strict";
+
+    const VIBES_SLUG = "omarchy-flight-sim-3d";
+    const STORAGE_KEY_SCORES = "omarchy-game:" + VIBES_SLUG + ":scores";
+    const STORAGE_KEY_SOUND = "omarchy-game:" + VIBES_SLUG + ":sound";
+    const STORAGE_KEY_CRT = "omarchy-game:" + VIBES_SLUG + ":crt";
+    const STORAGE_KEY_INVERT = "omarchy-game:" + VIBES_SLUG + ":inverty";
+
+    function launchParam(name) {
+      const h = new URLSearchParams(location.hash.slice(1)).get(name);
+      if (h !== null) return h;
+      return new URLSearchParams(location.search).get(name);
+    }
+
+    function leaveToGameVibes() {
+      if (launchParam("cabinet") === "1" && window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: "arcade:back" }, "*"); return; } catch (_) {}
+      }
+      if (history.length > 1) history.back();
+      else window.close();
+    }
+
+    function showFallback(msg) {
+      const el = document.getElementById("webglFallback");
+      const msgEl = document.getElementById("fallbackMsg");
+      if (msgEl && msg) msgEl.textContent = msg;
+      document.getElementById("titleOverlay").classList.add("hidden");
+      el.classList.remove("hidden");
+      document.getElementById("fbBackBtn").onclick = leaveToGameVibes;
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Escape" || e.code === "KeyQ") leaveToGameVibes();
+      });
+    }
+
+    // --- Palette Normalization (matches shared/build-vibes.py) ---
+    function hexLuminance(hex) {
+      const s = String(hex || "").replace("#", "");
+      if (s.length !== 6) return 0.1;
+      return 0.2126 * (parseInt(s.slice(0, 2), 16) / 255)
+           + 0.7152 * (parseInt(s.slice(2, 4), 16) / 255)
+           + 0.0722 * (parseInt(s.slice(4, 6), 16) / 255);
+    }
+
+    function mixHex(hexA, hexB, t) {
+      const a = String(hexA || "#000000").replace("#", "");
+      const b = String(hexB || "#ffffff").replace("#", "");
+      if (a.length !== 6 || b.length !== 6) return hexA;
+      const r = Math.round(parseInt(a.slice(0, 2), 16) * (1 - t) + parseInt(b.slice(0, 2), 16) * t);
+      const g = Math.round(parseInt(a.slice(2, 4), 16) * (1 - t) + parseInt(b.slice(2, 4), 16) * t);
+      const bl = Math.round(parseInt(a.slice(4, 6), 16) * (1 - t) + parseInt(b.slice(4, 6), 16) * t);
+      const p2 = (n) => (n < 16 ? "0" : "") + Math.max(0, Math.min(255, n)).toString(16);
+      return "#" + p2(r) + p2(g) + p2(bl);
+    }
+
+    function validHex(v) {
+      return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : "";
+    }
+
+    function buildPaletteFromRaw(raw) {
+      raw = raw || {};
+      const bg = validHex(raw.background) || validHex(raw.color0) || "#1a1b26";
+      const fg = validHex(raw.foreground) || validHex(raw.color7) || "#a9b1d6";
+      const modeVal = (raw.mode === "light" || raw.mode === "dark")
+        ? raw.mode
+        : ((raw.theme_type === "light" || raw.theme_type === "dark") ? raw.theme_type : (hexLuminance(bg) > 0.55 ? "light" : "dark"));
+      const isLight = modeVal === "light";
+
+      const red = validHex(raw.red) || validHex(raw.color1) || "#f7768e";
+      const yellow = validHex(raw.yellow) || validHex(raw.color3) || "#e0af68";
+      const green = validHex(raw.green) || validHex(raw.color2) || "#9ece6a";
+      const cyan = validHex(raw.cyan) || validHex(raw.color6) || "#449dab";
+      const accent = validHex(raw.accent) || validHex(raw.blue) || validHex(raw.color4) || "#7aa2f7";
+      const magenta = validHex(raw.magenta) || validHex(raw.purple) || validHex(raw.color5) || "#ad8ee6";
+
+      const pal = {
+        isLight, bg,
+        darkBg: validHex(raw.dark_background) || validHex(raw.dark_bg) || mixHex(bg, "#000000", isLight ? 0.04 : 0.22),
+        darkerBg: validHex(raw.darker_background) || validHex(raw.darker_bg) || mixHex(bg, "#000000", isLight ? 0.08 : 0.40),
+        lightBg: validHex(raw.lighter_background) || mixHex(bg, fg, isLight ? 0.08 : 0.12),
+        selection: validHex(raw.selection) || validHex(raw.selection_background) || mixHex(bg, fg, 0.14),
+        muted: validHex(raw.muted) || validHex(raw.color8) || mixHex(bg, fg, 0.35),
+        fg,
+        darkFg: validHex(raw.dark_foreground) || mixHex(fg, bg, 0.40),
+        brightFg: validHex(raw.bright_foreground) || validHex(raw.color15) || mixHex(fg, isLight ? "#000000" : "#ffffff", 0.25),
+        accent, red,
+        brightRed: validHex(raw.bright_red) || validHex(raw.color9) || red,
+        yellow,
+        brightYellow: validHex(raw.bright_yellow) || validHex(raw.color11) || yellow,
+        orange: validHex(raw.orange) || mixHex(red, yellow, 0.5),
+        green,
+        brightGreen: validHex(raw.bright_green) || validHex(raw.color10) || green,
+        cyan,
+        brightCyan: validHex(raw.bright_cyan) || validHex(raw.color14) || cyan,
+        blue: validHex(raw.blue) || validHex(raw.color4) || accent,
+        magenta,
+        brightMagenta: validHex(raw.bright_magenta) || validHex(raw.color13) || magenta,
+      };
+
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty("--background", pal.bg);
+      rootStyle.setProperty("--darker_background", pal.darkerBg);
+      rootStyle.setProperty("--lighter_background", pal.lightBg);
+      rootStyle.setProperty("--foreground", pal.fg);
+      rootStyle.setProperty("--bright_foreground", pal.brightFg);
+      rootStyle.setProperty("--accent", pal.accent);
+      rootStyle.setProperty("--muted", pal.muted);
+      rootStyle.setProperty("--green", pal.green);
+      rootStyle.setProperty("--red", pal.red);
+      rootStyle.setProperty("--yellow", pal.yellow);
+      rootStyle.setProperty("--cyan", pal.cyan);
+      return pal;
+    }
+
+    function parseInitialPalette() {
+      let raw = {};
+      try { raw = JSON.parse(launchParam("palette") || "{}"); } catch (_) { raw = {}; }
+      return buildPaletteFromRaw(raw);
+    }
+
+    let currentPal = parseInitialPalette();
+
+    // --- Path-Aware Zero-404 Sequential three.min.js Loader ---
+    function loadThreeSequential() {
+      const inRepoTree = location.pathname.indexOf("/games/flight-sim-3d/") !== -1;
+      const candidates = inRepoTree
+        ? ["../../shared/three.min.js", "../three.min.js"]
+        : ["../three.min.js", "../../shared/three.min.js"];
+      if (location.protocol === "file:") {
+        candidates.push("file:///usr/share/omarchy/default/games/vibes/three.min.js");
+      }
+
+      let idx = 0;
+      function tryNext() {
+        if (typeof window.THREE !== "undefined") {
+          initApp();
+          return;
+        }
+        if (idx >= candidates.length) {
+          showFallback("Could not load offline Three.js bundle (shared/three.min.js).");
+          return;
+        }
+        const url = candidates[idx++];
+        const s = document.createElement("script");
+        s.src = url;
+        s.async = false;
+        s.onload = function() {
+          if (typeof window.THREE !== "undefined") initApp();
+          else tryNext();
+        };
+        s.onerror = function() {
+          s.remove();
+          tryNext();
+        };
+        document.head.appendChild(s);
+      }
+      tryNext();
+    }
+
+    // --- Main 3D Canyon Flight Application ---
+    function initApp() {
+      const THREE = window.THREE;
+      const canvas = document.getElementById("glCanvas");
+      const cockpitCanvas = document.getElementById("cockpitCanvas");
+      const hudCtx = cockpitCanvas.getContext("2d");
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: false,
+          powerPreference: "high-performance",
+        });
+        if (!renderer.getContext()) throw new Error("No WebGL context");
+      } catch (err) {
+        showFallback("WebGL context initialization failed: " + (err && err.message ? err.message : "unknown error"));
+        return;
+      }
+
+      const glDpr = Math.min(window.devicePixelRatio || 1, 1.0);
+      const hudDpr = Math.min(window.devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(glDpr);
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+
+      function resizeCockpitCanvas() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        cockpitCanvas.width = Math.max(1, Math.floor(w * hudDpr));
+        cockpitCanvas.height = Math.max(1, Math.floor(h * hudDpr));
+        hudCtx.setTransform(hudDpr, 0, 0, hudDpr, 0, 0);
+      }
+      resizeCockpitCanvas();
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.25, 920);
+      const FOG_DENSITY = 0.0044;
+      scene.fog = new THREE.FogExp2(0x161b2e, FOG_DENSITY);
+
+      const composer = new THREE.EffectComposer(renderer);
+      const renderPass = new THREE.RenderPass(scene, camera);
+      const bloomPass = new THREE.UnrealBloomPass(
+        new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * 0.5)), Math.max(1, Math.floor(window.innerHeight * 0.5))),
+        0.54,
+        0.44,
+        0.44
+      );
+      const outputPass = new THREE.OutputPass();
+      composer.addPass(renderPass);
+      composer.addPass(bloomPass);
+      composer.addPass(outputPass);
+
+      // --- Deterministic Seeded PRNG (Mulberry32) ---
+      const rawSeed = launchParam("seed");
+      const hasExplicitSeed = rawSeed !== null && rawSeed !== "";
+      const baseSeed = hasExplicitSeed ? ((Number(rawSeed) | 0) || 1337) : ((Date.now() ^ 0x9e3779b9) >>> 0);
+      let rngState = baseSeed >>> 0;
+      function reseed(s) { rngState = (s >>> 0) || 1; }
+      function rand() {
+        rngState = (rngState + 0x6d2b79f5) | 0;
+        let t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+      function hashInt(n) {
+        let x = (n ^ baseSeed) | 0;
+        x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
+        x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
+        return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+      }
+
+      // --- Storage Helpers ---
+      function loadSaved(key, fallback) {
+        try {
+          const v = JSON.parse(localStorage.getItem(key));
+          return v === null || v === undefined ? fallback : v;
+        } catch (_) { return fallback; }
+      }
+      function saveValue(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+      }
+
+      let savedScores = loadSaved(STORAGE_KEY_SCORES, { bestScore: 0, ringsCleared: 0, dronesDown: 0 });
+      if (typeof savedScores !== "object" || savedScores === null) {
+        savedScores = { bestScore: 0, ringsCleared: 0, dronesDown: 0 };
+      }
+      let soundEnabled = !!loadSaved(STORAGE_KEY_SOUND, true);
+      let crtEnabled = !!loadSaved(STORAGE_KEY_CRT, false);
+      let invertY = !!loadSaved(STORAGE_KEY_INVERT, false);
+
+      // --- Procedural Web Audio Synthesizer (Jet Turbine + Afterburner + Aerial Synthwave) ---
+      let audioCtx = null;
+      let masterGain = null;
+      let jetOscA = null;
+      let jetOscB = null;
+      let jetFilter = null;
+      let jetGain = null;
+      let rushNoiseSrc = null;
+      let rushFilter = null;
+      let rushGain = null;
+      let bgmTimer = null;
+      let bgmStep = 0;
+
+      function midiFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+      const BGM_CHORDS = [
+        [45, [0, 7, 12]], [45, [0, 7, 12]], [41, [0, 7, 12]], [43, [0, 7, 12]],
+        [48, [0, 7, 12]], [43, [0, 7, 12]], [41, [0, 7, 12]], [40, [0, 7, 12]],
+      ];
+      const BGM_LEAD = [
+        [[0, 69, 3], [3, 72, 3], [6, 76, 4], [10, 79, 2], [12, 76, 4]],
+        [[0, 74, 4], [4, 72, 2], [6, 71, 2], [8, 69, 6], [14, 72, 2]],
+        [[0, 77, 3], [3, 76, 3], [6, 74, 2], [8, 72, 4], [12, 74, 4]],
+        [[0, 79, 4], [4, 76, 2], [6, 74, 2], [8, 71, 6], [14, 74, 2]],
+        [[0, 81, 3], [3, 79, 3], [6, 76, 2], [8, 84, 4], [12, 79, 4]],
+        [[0, 79, 4], [4, 77, 2], [6, 74, 2], [8, 71, 4], [12, 74, 4]],
+        [[0, 77, 3], [3, 79, 3], [6, 81, 2], [8, 76, 4], [12, 72, 4]],
+        [[0, 76, 2], [2, 74, 2], [4, 71, 2], [6, 74, 2], [8, 76, 6], [14, 79, 2]],
+      ];
+
+      function isAudioActive() {
+        return soundEnabled && uiMode === "playing" && manualMode;
+      }
+
+      function ensureAudio() {
+        if (!isAudioActive()) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audioCtx = new Ctx();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.82;
+          masterGain.connect(audioCtx.destination);
+
+          // Continuous Jet Turbine Hum
+          jetFilter = audioCtx.createBiquadFilter();
+          jetFilter.type = "lowpass";
+          jetFilter.frequency.value = 340;
+          jetFilter.Q.value = 2.4;
+
+          jetGain = audioCtx.createGain();
+          jetGain.gain.value = 0.0;
+
+          jetOscA = audioCtx.createOscillator();
+          jetOscA.type = "sawtooth";
+          jetOscA.frequency.value = 82;
+
+          jetOscB = audioCtx.createOscillator();
+          jetOscB.type = "triangle";
+          jetOscB.frequency.value = 164;
+
+          jetOscA.connect(jetFilter);
+          jetOscB.connect(jetFilter);
+          jetFilter.connect(jetGain);
+          jetGain.connect(masterGain);
+          jetOscA.start();
+          jetOscB.start();
+
+          // Continuous Jet Air / Afterburner Rush Noise
+          const bufLen = audioCtx.sampleRate * 2;
+          const noiseBuf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+          const ch = noiseBuf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) ch[i] = Math.random() * 2 - 1;
+
+          rushNoiseSrc = audioCtx.createBufferSource();
+          rushNoiseSrc.buffer = noiseBuf;
+          rushNoiseSrc.loop = true;
+
+          rushFilter = audioCtx.createBiquadFilter();
+          rushFilter.type = "bandpass";
+          rushFilter.frequency.value = 520;
+          rushFilter.Q.value = 1.1;
+
+          rushGain = audioCtx.createGain();
+          rushGain.gain.value = 0.0;
+
+          rushNoiseSrc.connect(rushFilter);
+          rushFilter.connect(rushGain);
+          rushGain.connect(masterGain);
+          rushNoiseSrc.start();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function suspendAudioCleanly() {
+        if (audioCtx) {
+          const now = audioCtx.currentTime;
+          if (jetGain) jetGain.gain.setTargetAtTime(0, now, 0.03);
+          if (rushGain) rushGain.gain.setTargetAtTime(0, now, 0.03);
+          if (audioCtx.state === "running") {
+            audioCtx.suspend().catch(() => {});
+          }
+        }
+      }
+
+      function beep(f0, f1, dur, type, vol, delay) {
+        const ctx = ensureAudio();
+        if (!ctx || !masterGain) return;
+        const t0 = ctx.currentTime + (delay || 0);
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type || "sawtooth";
+        osc.frequency.setValueAtTime(Math.max(30, f0), t0);
+        if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
+        g.gain.setValueAtTime(vol || 0.05, t0);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.018);
+      }
+
+      function stepBgm() {
+        if (!isAudioActive()) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const stepSec = 60 / 136 / 4;
+        const bar = Math.floor(bgmStep / 16) % 8;
+        const s = bgmStep % 16;
+        const [root, chord] = BGM_CHORDS[bar];
+
+        for (let i = 0; i < BGM_LEAD[bar].length; i++) {
+          const [off, midi, len] = BGM_LEAD[bar][i];
+          if (off === s) beep(midiFreq(midi), midiFreq(midi), len * stepSec * 0.88, "sawtooth", 0.019);
+        }
+        if (s % 2 === 0) {
+          const e = s >> 1;
+          const bassMidi = root - 12 + (e % 2 === 1 ? 12 : 0);
+          beep(midiFreq(bassMidi), midiFreq(bassMidi), stepSec * 1.55, "sawtooth", 0.030);
+          const arpMidi = root + chord[e % 3] + (e % 4 === 3 ? 7 : 0);
+          beep(midiFreq(arpMidi), midiFreq(arpMidi), stepSec * 0.95, "triangle", 0.014);
+        }
+        if (s === 0 || s === 8) beep(140, 42, 0.075, "triangle", 0.058);
+        if (s === 4 || s === 12) beep(260, 110, 0.05, "sawtooth", 0.022);
+        bgmStep = (bgmStep + 1) % 128;
+      }
+
+      function syncAudioState() {
+        const active = isAudioActive();
+        if (active) {
+          ensureAudio();
+          if (!bgmTimer) bgmTimer = setInterval(stepBgm, Math.round((60 / 136 / 4) * 1000));
+        } else {
+          if (bgmTimer) {
+            clearInterval(bgmTimer);
+            bgmTimer = null;
+          }
+          suspendAudioCleanly();
+        }
+      }
+
+      function playSfx(name) {
+        if (!soundEnabled) return;
+        if (name !== "gameover" && !isAudioActive()) return;
+        if (name === "gameover") {
+          if (!audioCtx || audioCtx.state !== "running") return;
+          beep(340, 140, 0.18, "sawtooth", 0.08, 0);
+          beep(140, 56, 0.34, "sawtooth", 0.085, 0.16);
+          return;
+        }
+        switch (name) {
+          case "dropin":
+            beep(523, 523, 0.07, "square", 0.06, 0.00);
+            beep(659, 659, 0.07, "square", 0.06, 0.07);
+            beep(784, 1046, 0.15, "square", 0.075, 0.14);
+            break;
+          case "laser":
+            beep(960, 290, 0.065, "sawtooth", 0.042, 0);
+            beep(1240, 420, 0.045, "square", 0.022, 0.01);
+            break;
+          case "ring":
+            beep(587, 784, 0.08, "triangle", 0.07, 0);
+            beep(784, 1175, 0.11, "triangle", 0.075, 0.06);
+            beep(1175, 1568, 0.14, "sine", 0.06, 0.12);
+            break;
+          case "barrelRoll":
+            beep(240, 620, 0.16, "triangle", 0.065, 0);
+            beep(620, 310, 0.18, "sine", 0.05, 0.14);
+            break;
+          case "hit":
+            beep(540, 220, 0.055, "square", 0.045, 0);
+            break;
+          case "explode":
+            beep(180, 46, 0.20, "sawtooth", 0.095, 0);
+            beep(110, 38, 0.24, "square", 0.07, 0.03);
+            break;
+          case "bossAlert":
+            beep(440, 660, 0.14, "sawtooth", 0.07, 0);
+            beep(440, 660, 0.14, "sawtooth", 0.07, 0.18);
+            break;
+          case "bossKill":
+            beep(220, 48, 0.32, "sawtooth", 0.11, 0);
+            beep(523, 659, 0.10, "square", 0.06, 0.18);
+            beep(659, 784, 0.10, "square", 0.06, 0.28);
+            beep(784, 1046, 0.22, "triangle", 0.08, 0.38);
+            break;
+          case "damage":
+            beep(165, 55, 0.20, "sawtooth", 0.10, 0);
+            beep(95, 42, 0.22, "square", 0.075, 0.03);
+            break;
+        }
+      }
+
+      // --- Deterministic Continuous Canyon Math ---
+      function canyonCenterX(s) {
+        return 42.0 * Math.sin(s * 0.0038) + 19.0 * Math.sin(s * 0.0086 + 1.25);
+      }
+      function canyonSlopeX(s) {
+        return 42.0 * 0.0038 * Math.cos(s * 0.0038) + 19.0 * 0.0086 * Math.cos(s * 0.0086 + 1.25);
+      }
+      function riverHalfWidth(s) {
+        return 16.5 + 2.4 * Math.sin(s * 0.011 + 0.5);
+      }
+      function canyonNoise(wx, s) {
+        const n1 = Math.sin(wx * 0.048 + s * 0.021) * Math.cos(wx * 0.029 - s * 0.034);
+        const n2 = Math.sin(wx * 0.105 - s * 0.062 + 1.7) * 0.52;
+        const n3 = Math.cos(wx * 0.19 + s * 0.11 - 0.8) * 0.24;
+        return n1 + n2 + n3;
+      }
+      function terrainHeight(worldX, s) {
+        const cx = canyonCenterX(s);
+        const dx = worldX - cx;
+        const adx = Math.abs(dx);
+        const rw = riverHalfWidth(s);
+        if (adx <= rw - 1.4) return -2.2;
+
+        const wallDist = Math.max(0, adx - (rw - 1.4));
+        const bankT = Math.min(1, wallDist / 26.0);
+        const smoothBank = bankT * bankT * (3.0 - 2.0 * bankT);
+        const outerT = Math.min(1, Math.max(0, (wallDist - 18.0) / 52.0));
+
+        const ridge = Math.abs(canyonNoise(worldX, s));
+        const crag = 0.5 + 0.5 * Math.sin(worldX * 0.072 + Math.cos(s * 0.028) * 2.4);
+
+        let h = -2.2 + smoothBank * (27.0 + ridge * 19.0);
+        h += outerT * (24.0 + ridge * 26.0 + crag * 14.0);
+        // Subtle geological stepped terraces on canyon cliff faces
+        if (h > 4.0 && h < 42.0) {
+          h += Math.sin(h * 0.48) * 0.85;
+        }
+        return h;
+      }
+
+      // --- 1. Custom GLSL Atmospheric Sky Dome + Omarchy O-Maze Sun/Moon ---
+      const skyUniforms = {
+        uTime: { value: 0 },
+        uSkyTop: { value: new THREE.Color("#090d1b") },
+        uSkyMid: { value: new THREE.Color("#18203c") },
+        uSkyHorizon: { value: new THREE.Color("#263052") },
+        uSunColor: { value: new THREE.Color("#f7768e") },
+        uAccent: { value: new THREE.Color("#7aa2f7") },
+        uCyan: { value: new THREE.Color("#0db9d7") },
+        uMagenta: { value: new THREE.Color("#bb9af7") },
+        uMountainCol: { value: new THREE.Color("#0f1426") },
+        uIsLight: { value: 0.0 },
+      };
+
+      const skyMat = new THREE.ShaderMaterial({
+        uniforms: skyUniforms,
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+        vertexShader: `
+          varying vec3 vDir;
+          void main() {
+            vDir = normalize(position);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uSkyTop;
+          uniform vec3 uSkyMid;
+          uniform vec3 uSkyHorizon;
+          uniform vec3 uSunColor;
+          uniform vec3 uAccent;
+          uniform vec3 uCyan;
+          uniform vec3 uMagenta;
+          uniform vec3 uMountainCol;
+          uniform float uIsLight;
+          varying vec3 vDir;
+
+          float hash12(vec2 p) {
+            p = fract(p * vec2(123.34, 456.21));
+            p += dot(p, p + 45.32);
+            return fract(p.x * p.y);
+          }
+
+          float sdSquare(vec2 p, float r) {
+            vec2 d = abs(p) - vec2(r);
+            return max(d.x, d.y);
+          }
+
+          void main() {
+            vec3 dir = normalize(vDir);
+            float h = clamp(dir.y, 0.0, 1.0);
+            vec3 col = mix(uSkyHorizon, uSkyMid, smoothstep(0.0, 0.24, h));
+            col = mix(col, uSkyTop, smoothstep(0.18, 0.78, h));
+
+            // Atmospheric horizon scattering band
+            float horizonBand = exp(-abs(dir.y - 0.02) * 14.0);
+            col += mix(uCyan, uSunColor, 0.45) * horizonBand * (uIsLight > 0.5 ? 0.18 : 0.28);
+
+            // Stars in dark themes / subtle high-altitude cirrus wisps in light themes
+            if (uIsLight < 0.5 && dir.y > 0.09) {
+              vec2 starUv = vec2(atan(dir.x, -dir.z) * 32.0, dir.y * 62.0);
+              vec2 sc = floor(starUv);
+              vec2 sf = fract(starUv) - 0.5;
+              float sh = hash12(sc);
+              if (sh > 0.942) {
+                float d = length(sf);
+                float tw = 0.55 + 0.45 * sin(uTime * (1.8 + sh * 4.5) + sh * 37.0);
+                col += mix(uAccent, vec3(1.0), 0.6) * smoothstep(0.18, 0.02, d) * tw * smoothstep(0.09, 0.28, dir.y);
+              }
+            } else if (uIsLight > 0.5 && dir.y > 0.06) {
+              float wisp = sin(dir.x * 9.0 + uTime * 0.06) * cos(dir.z * 7.0 + dir.y * 18.0);
+              col = mix(col, vec3(1.0), smoothstep(0.35, 0.92, wisp) * 0.16 * smoothstep(0.06, 0.26, dir.y));
+            }
+
+            // Glowing Omarchy O-Maze Sun / Moon Disc
+            vec3 sunDir = normalize(vec3(0.06, 0.17, -1.0));
+            vec3 sunRight = normalize(cross(vec3(0.0, 1.0, 0.0), sunDir));
+            vec3 sunUp = cross(sunDir, sunRight);
+            float sunDot = dot(dir, sunDir);
+            if (sunDot > 0.0) {
+              vec2 sunUv = vec2(dot(dir, sunRight), dot(dir, sunUp)) / 0.135;
+              float sunR = length(sunUv);
+
+              float halo = exp(-sunR * 2.1) * (uIsLight > 0.5 ? 0.30 : 0.48);
+              col += mix(uSunColor, uCyan, 0.2) * halo;
+
+              if (sunR < 1.05) {
+                float discMask = smoothstep(1.02, 0.97, sunR);
+                float grad = clamp(sunUv.y * 0.5 + 0.5, 0.0, 1.0);
+                vec3 discCol = mix(uMagenta, uSunColor, grad);
+                if (uIsLight > 0.5) discCol = mix(uSunColor, vec3(1.0, 0.96, 0.88), grad * 0.55);
+
+                // Retro cyber horizon scan bands on lower disc
+                float bandMask = 1.0;
+                if (sunUv.y < 0.18) {
+                  float cut = fract(sunUv.y * 8.5 - uTime * 0.14);
+                  float gap = mix(0.42, 0.05, clamp((sunUv.y + 0.9) / 1.08, 0.0, 1.0));
+                  bandMask = smoothstep(gap, gap + 0.12, cut);
+                }
+
+                // Concentric O-Maze Square SDF Emblem
+                float outerBox = abs(sdSquare(sunUv, 0.45)) - 0.048;
+                float innerBox = abs(sdSquare(sunUv, 0.23)) - 0.040;
+                float coreSq = sdSquare(sunUv, 0.075);
+                float outerGate = step(0.0, sunUv.x) * (1.0 - smoothstep(0.08, 0.13, abs(sunUv.y)));
+                float innerGate = step(sunUv.x, 0.0) * (1.0 - smoothstep(0.06, 0.10, abs(sunUv.y)));
+
+                float mO = smoothstep(0.025, -0.015, outerBox) * (1.0 - outerGate);
+                float mI = smoothstep(0.025, -0.015, innerBox) * (1.0 - innerGate);
+                float mC = smoothstep(0.02, -0.015, coreSq);
+                float mazeEtch = clamp(max(mO, max(mI, mC)), 0.0, 1.0);
+
+                vec3 etchedCol = mix(discCol, mix(uSkyTop, uCyan, 0.35), mazeEtch * 0.82);
+                col = mix(col, etchedCol, discMask * bandMask);
+              }
+            }
+
+            // Distant Layered Alpine Mountain Ridge Silhouettes
+            float az = atan(dir.x, -dir.z);
+            float farRidge = 0.045 + 0.038 * abs(sin(az * 5.0 + 0.6)) + 0.022 * abs(sin(az * 13.0 - 1.2)) + 0.01 * sin(az * 27.0);
+            float nearRidge = 0.022 + 0.026 * abs(sin(az * 7.5 - 0.9)) + 0.014 * abs(cos(az * 17.0 + 0.4));
+            if (dir.y < farRidge && dir.y >= -0.06) {
+              vec3 mCol = mix(uMountainCol, uSkyHorizon, 0.48);
+              float rim = smoothstep(0.005, 0.0, farRidge - dir.y);
+              mCol += mix(uAccent, uSunColor, 0.4) * rim * (uIsLight > 0.5 ? 0.25 : 0.45);
+              col = mix(col, mCol, smoothstep(-0.04, 0.015, dir.y));
+            }
+            if (dir.y < nearRidge && dir.y >= -0.06) {
+              vec3 mCol = mix(uMountainCol, uSkyHorizon, 0.24);
+              float rim = smoothstep(0.004, 0.0, nearRidge - dir.y);
+              mCol += uCyan * rim * (uIsLight > 0.5 ? 0.20 : 0.42);
+              col = mix(col, mCol, smoothstep(-0.04, 0.01, dir.y));
+            }
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      });
+      const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(760, 28, 18), skyMat);
+      skyMesh.frustumCulled = false;
+      scene.add(skyMesh);
+
+      // --- 2. Ring-Buffered Procedural 3D Canyon Terrain (Zero-Pop worldChunk % N!) ---
+      const CHUNK_COUNT = 15;
+      const CHUNK_LEN = 34.0;
+      const TERRAIN_SEG_Z = 6;
+      const TERRAIN_X_OFFSETS = [];
+      // Non-uniform X sampling: dense near canyon walls & riverbanks, wide across outer alpine peaks
+      (function buildXOffsets() {
+        const half = [0, 9.5, 15.5, 19.5, 24.5, 31, 39, 50, 64, 84, 110];
+        for (let i = half.length - 1; i >= 1; i--) TERRAIN_X_OFFSETS.push(-half[i]);
+        for (let i = 0; i < half.length; i++) TERRAIN_X_OFFSETS.push(half[i]);
+      })();
+      const TERRAIN_COLS = TERRAIN_X_OFFSETS.length;
+      const TERRAIN_VERTS_PER_CHUNK = (TERRAIN_SEG_Z + 1) * TERRAIN_COLS;
+
+      const sharedTerrainIndices = [];
+      for (let iz = 0; iz < TERRAIN_SEG_Z; iz++) {
+        for (let ix = 0; ix < TERRAIN_COLS - 1; ix++) {
+          const a = iz * TERRAIN_COLS + ix;
+          const b = a + 1;
+          const c = a + TERRAIN_COLS;
+          const d = c + 1;
+          sharedTerrainIndices.push(a, b, c, b, d, c);
+        }
+      }
+
+      const terrainUniforms = {
+        uTime: { value: 0 },
+        uRockDark: { value: new THREE.Color("#14192b") },
+        uRockMid: { value: new THREE.Color("#252d4a") },
+        uRidgeSnow: { value: new THREE.Color("#c0caf5") },
+        uNeonRidge: { value: new THREE.Color("#0db9d7") },
+        uAccent: { value: new THREE.Color("#7aa2f7") },
+        uMagenta: { value: new THREE.Color("#bb9af7") },
+        uSunColor: { value: new THREE.Color("#f7768e") },
+        uSkyHorizon: { value: new THREE.Color("#263052") },
+        uFogDensity: { value: FOG_DENSITY },
+        uIsLight: { value: 0.0 },
+      };
+
+      const terrainMat = new THREE.ShaderMaterial({
+        uniforms: terrainUniforms,
+        fog: false,
+        vertexShader: `
+          attribute vec3 aWorldCoord;
+          varying vec3 vNormal;
+          varying vec3 vWorldCoord;
+          varying vec3 vViewPos;
+          void main() {
+            vNormal = normalize(normal);
+            vWorldCoord = aWorldCoord;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vec4 vp = viewMatrix * wp;
+            vViewPos = vp.xyz;
+            gl_Position = projectionMatrix * vp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uRockDark;
+          uniform vec3 uRockMid;
+          uniform vec3 uRidgeSnow;
+          uniform vec3 uNeonRidge;
+          uniform vec3 uAccent;
+          uniform vec3 uMagenta;
+          uniform vec3 uSunColor;
+          uniform vec3 uSkyHorizon;
+          uniform float uFogDensity;
+          uniform float uIsLight;
+
+          varying vec3 vNormal;
+          varying vec3 vWorldCoord;
+          varying vec3 vViewPos;
+
+          void main() {
+            vec3 N = normalize(vNormal);
+            float h = vWorldCoord.y;
+            float wx = vWorldCoord.x;
+            float ws = vWorldCoord.z;
+
+            // Geological strata bands + subtle rock variation
+            float strata = 0.5 + 0.5 * sin(h * 0.72 + sin(ws * 0.04 + wx * 0.05) * 1.4);
+            float slope = clamp(1.0 - N.y, 0.0, 1.0);
+            vec3 baseCol = mix(uRockDark, uRockMid, smoothstep(0.0, 32.0, h) * 0.72 + strata * 0.28);
+
+            // Sunlit / Moonlit snow caps on upper slopes & flat ledges
+            float snowMask = smoothstep(28.0, 50.0, h) * smoothstep(0.74, 0.28, slope);
+            baseCol = mix(baseCol, uRidgeSnow, snowMask * (uIsLight > 0.5 ? 0.88 : 0.62));
+
+            // Directional Sun/Moon lighting + hemisphere ambient + canyon river bounce
+            vec3 sunDir = normalize(vec3(0.28, 0.56, -0.78));
+            float ndl = max(dot(N, sunDir), 0.0);
+            float hemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
+            vec3 lit = baseCol * (0.42 + hemi * 0.42) + baseCol * mix(uSunColor, vec3(1.0), 0.62) * ndl * (uIsLight > 0.5 ? 0.72 : 0.58);
+
+            // Glowing river bounce light along lower canyon walls
+            float riverBounce = exp(-max(0.0, h) * 0.14) * smoothstep(0.15, 0.85, slope);
+            lit += uNeonRidge * riverBounce * (uIsLight > 0.5 ? 0.18 : 0.36);
+
+            // Sunlit/Moonlit + Neon Ridge Crest Highlights!
+            float ridgeCrest = smoothstep(20.0, 56.0, h) * pow(clamp(1.0 - abs(N.y - 0.52) * 1.7, 0.0, 1.0), 2.0);
+            vec3 ridgeGlowCol = mix(uAccent, uNeonRidge, 0.5 + 0.5 * sin(ws * 0.025));
+            lit += mix(uSunColor, ridgeGlowCol, 0.62) * ridgeCrest * (uIsLight > 0.5 ? 0.32 : 0.64);
+
+            // Subtle world-space topographic neon contour lines along canyon walls
+            float contourY = abs(fract(h * 0.14) - 0.5);
+            float contourLine = smoothstep(0.048, 0.012, contourY) * smoothstep(2.0, 12.0, h) * smoothstep(54.0, 26.0, h);
+            float gridS = smoothstep(0.036, 0.01, abs(fract(ws * 0.045) - 0.5)) * smoothstep(2.0, 16.0, h) * smoothstep(38.0, 18.0, h);
+            vec3 veinCol = mix(uNeonRidge, uMagenta, 0.35 + 0.35 * sin(ws * 0.018));
+            lit += veinCol * (contourLine * 0.42 + gridS * 0.18) * (uIsLight > 0.5 ? 0.24 : 0.65);
+
+            // Smooth exponential + far-horizon fog (hides chunk recycling completely)
+            float dist = length(vViewPos);
+            float fogAmt = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+            fogAmt = clamp(max(fogAmt, smoothstep(325.0, 445.0, dist)), 0.0, 1.0);
+            vec3 col = mix(lit, uSkyHorizon, fogAmt);
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      });
+
+      const terrainChunks = [];
+      for (let i = 0; i < CHUNK_COUNT; i++) {
+        const geo = new THREE.BufferGeometry();
+        const pos = new Float32Array(TERRAIN_VERTS_PER_CHUNK * 3);
+        const norm = new Float32Array(TERRAIN_VERTS_PER_CHUNK * 3);
+        const wcoord = new Float32Array(TERRAIN_VERTS_PER_CHUNK * 3);
+        geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute("normal", new THREE.BufferAttribute(norm, 3));
+        geo.setAttribute("aWorldCoord", new THREE.BufferAttribute(wcoord, 3));
+        geo.setIndex(sharedTerrainIndices);
+        const mesh = new THREE.Mesh(geo, terrainMat);
+        mesh.frustumCulled = false;
+        scene.add(mesh);
+        terrainChunks.push({ mesh, geo, worldChunk: -999999 });
+      }
+
+      function populateTerrainChunk(chunk, worldChunk) {
+        chunk.worldChunk = worldChunk;
+        const posArr = chunk.geo.attributes.position.array;
+        const normArr = chunk.geo.attributes.normal.array;
+        const wcArr = chunk.geo.attributes.aWorldCoord.array;
+        const sStart = worldChunk * CHUNK_LEN;
+        const eps = 1.35;
+
+        let ptr = 0;
+        for (let iz = 0; iz <= TERRAIN_SEG_Z; iz++) {
+          const localS = (iz / TERRAIN_SEG_Z) * CHUNK_LEN;
+          const s = sStart + localS;
+          const cx = canyonCenterX(s);
+          const localZ = -localS;
+
+          for (let ix = 0; ix < TERRAIN_COLS; ix++) {
+            const wx = cx + TERRAIN_X_OFFSETS[ix];
+            const y = terrainHeight(wx, s);
+
+            // Analytical finite-difference normal so adjacent chunks share bit-identical normals!
+            const hxL = terrainHeight(wx - eps, s);
+            const hxR = terrainHeight(wx + eps, s);
+            const hsB = terrainHeight(wx, s - eps);
+            const hsF = terrainHeight(wx, s + eps);
+            const dHdx = (hxR - hxL) / (2.0 * eps);
+            const dHds = (hsF - hsB) / (2.0 * eps);
+            // Since z = -s, dH/dz = -dH/ds -> normal is (-dH/dx, 1, -dH/dz) = (-dHdx, 1, dHds)
+            let nx = -dHdx;
+            let ny = 1.0;
+            let nz = dHds;
+            const invLen = 1.0 / Math.hypot(nx, ny, nz);
+            nx *= invLen; ny *= invLen; nz *= invLen;
+
+            posArr[ptr] = wx;
+            posArr[ptr + 1] = y;
+            posArr[ptr + 2] = localZ;
+
+            normArr[ptr] = nx;
+            normArr[ptr + 1] = ny;
+            normArr[ptr + 2] = nz;
+
+            wcArr[ptr] = wx;
+            wcArr[ptr + 1] = y;
+            wcArr[ptr + 2] = s;
+            ptr += 3;
+          }
+        }
+        chunk.geo.attributes.position.needsUpdate = true;
+        chunk.geo.attributes.normal.needsUpdate = true;
+        chunk.geo.attributes.aWorldCoord.needsUpdate = true;
+      }
+
+      // --- 3. Deep Canyon River with Custom GLSL Animated Water Reflection Shader ---
+      const RIVER_SEG_Z = 36;
+      const RIVER_SEG_X = 3;
+      const RIVER_DS_START = -32.0;
+      const RIVER_LEN = 475.0;
+      const riverGeo = new THREE.BufferGeometry();
+      const riverVertCount = (RIVER_SEG_Z + 1) * (RIVER_SEG_X + 1);
+      const riverPos = new Float32Array(riverVertCount * 3);
+      const riverUvs = new Float32Array(riverVertCount * 2);
+      const riverWorldS = new Float32Array(riverVertCount);
+      const riverIndices = [];
+
+      for (let iz = 0; iz <= RIVER_SEG_Z; iz++) {
+        const v = iz / RIVER_SEG_Z;
+        for (let ix = 0; ix <= RIVER_SEG_X; ix++) {
+          const u = ix / RIVER_SEG_X;
+          const idx = iz * (RIVER_SEG_X + 1) + ix;
+          riverUvs[idx * 2] = u;
+          riverUvs[idx * 2 + 1] = v;
+        }
+      }
+      for (let iz = 0; iz < RIVER_SEG_Z; iz++) {
+        for (let ix = 0; ix < RIVER_SEG_X; ix++) {
+          const a = iz * (RIVER_SEG_X + 1) + ix;
+          const b = a + 1;
+          const c = a + (RIVER_SEG_X + 1);
+          const d = c + 1;
+          riverIndices.push(a, b, c, b, d, c);
+        }
+      }
+      riverGeo.setAttribute("position", new THREE.BufferAttribute(riverPos, 3));
+      riverGeo.setAttribute("uv", new THREE.BufferAttribute(riverUvs, 2));
+      riverGeo.setAttribute("aWorldS", new THREE.BufferAttribute(riverWorldS, 1));
+      riverGeo.setIndex(riverIndices);
+
+      const riverUniforms = {
+        uTime: { value: 0 },
+        uWaterDeep: { value: new THREE.Color("#07152e") },
+        uWaterShallow: { value: new THREE.Color("#0e325c") },
+        uSkyHorizon: { value: new THREE.Color("#263052") },
+        uSunColor: { value: new THREE.Color("#f7768e") },
+        uCyan: { value: new THREE.Color("#0db9d7") },
+        uAccent: { value: new THREE.Color("#7aa2f7") },
+        uJetX: { value: 0.0 },
+        uJetAlt: { value: 10.0 },
+        uBoostGlow: { value: 0.0 },
+        uFogDensity: { value: FOG_DENSITY },
+        uIsLight: { value: 0.0 },
+      };
+
+      const riverMat = new THREE.ShaderMaterial({
+        uniforms: riverUniforms,
+        fog: false,
+        vertexShader: `
+          attribute float aWorldS;
+          varying vec2 vUv;
+          varying float vWorldS;
+          varying vec3 vWorldPos;
+          varying vec3 vViewPos;
+          void main() {
+            vUv = uv;
+            vWorldS = aWorldS;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            vec4 vp = viewMatrix * wp;
+            vViewPos = vp.xyz;
+            gl_Position = projectionMatrix * vp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uWaterDeep;
+          uniform vec3 uWaterShallow;
+          uniform vec3 uSkyHorizon;
+          uniform vec3 uSunColor;
+          uniform vec3 uCyan;
+          uniform vec3 uAccent;
+          uniform float uJetX;
+          uniform float uJetAlt;
+          uniform float uBoostGlow;
+          uniform float uFogDensity;
+          uniform float uIsLight;
+
+          varying vec2 vUv;
+          varying float vWorldS;
+          varying vec3 vWorldPos;
+          varying vec3 vViewPos;
+
+          void main() {
+            float bankU = (vUv.x - 0.5) * 2.0; // -1..+1 across river
+            float s = vWorldS;
+            float rx = bankU * 18.0;
+
+            // Multi-octave animated flowing river wave normals
+            float w1 = sin(rx * 0.58 + s * 0.24 - uTime * 3.1) * cos(rx * 0.34 - s * 0.16 + uTime * 1.9);
+            float w2 = sin(rx * 1.25 - s * 0.52 - uTime * 4.4) * 0.48;
+            float w3 = cos(rx * 2.1 + s * 0.85 + uTime * 3.6) * 0.24;
+            float dx = cos(rx * 0.58 + s * 0.24 - uTime * 3.1) * 0.24 + cos(rx * 1.25 - s * 0.52 - uTime * 4.4) * 0.16;
+            float dz = sin(rx * 0.34 - s * 0.16 + uTime * 1.9) * 0.22 + sin(rx * 2.1 + s * 0.85 + uTime * 3.6) * 0.14;
+            vec3 N = normalize(vec3(dx, 1.0, dz));
+
+            vec3 V = normalize(cameraPosition - vWorldPos);
+            float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+
+            // Base water depth gradient
+            float edge = abs(bankU);
+            vec3 col = mix(uWaterDeep, uWaterShallow, smoothstep(0.15, 0.95, edge) * 0.72 + (w1 + w2) * 0.08);
+
+            // Sky & canyon neon wall reflection
+            vec3 skyRef = mix(uSkyHorizon, mix(uAccent, uCyan, 0.55), 0.42 + 0.3 * w1);
+            col = mix(col, skyRef, fresnel * (uIsLight > 0.5 ? 0.62 : 0.78));
+
+            // Shimmering sun / moon specular reflection path down the canyon river
+            vec3 sunDir = normalize(vec3(0.06, 0.26, -1.0));
+            vec3 H = normalize(sunDir + V);
+            float spec = pow(max(dot(N, H), 0.0), 42.0);
+            float wideGlint = pow(max(dot(N, H), 0.0), 9.0) * (0.65 + 0.35 * sin(s * 0.45 + w3 * 4.0));
+            col += mix(uSunColor, vec3(1.0), 0.45) * (spec * 1.35 + wideGlint * 0.32);
+
+            // Real-time player jet afterburner reflection shimmering on the river below!
+            float jetDistZ = vWorldPos.z;
+            if (jetDistZ > -18.0 && jetDistZ < 24.0) {
+              float altFade = exp(-max(0.0, uJetAlt - 2.0) * 0.065);
+              float jetGlow = exp(-pow((vWorldPos.x - uJetX) * 0.24, 2.0)) * exp(-pow((jetDistZ - 3.0) * 0.11, 2.0));
+              col += uCyan * jetGlow * altFade * (0.48 + uBoostGlow * 0.75) * (0.8 + 0.35 * abs(w2));
+            }
+
+            // Glowing shoreline foam & current streaks
+            float foam = smoothstep(0.76, 0.96, edge + w2 * 0.06);
+            col = mix(col, mix(uCyan, vec3(0.92, 0.98, 1.0), 0.55), foam * (uIsLight > 0.5 ? 0.45 : 0.58));
+
+            // Exponential fog to horizon
+            float dist = length(vViewPos);
+            float fogAmt = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+            fogAmt = clamp(max(fogAmt, smoothstep(325.0, 445.0, dist)), 0.0, 1.0);
+            col = mix(col, uSkyHorizon, fogAmt);
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      });
+      const riverMesh = new THREE.Mesh(riverGeo, riverMat);
+      riverMesh.frustumCulled = false;
+      scene.add(riverMesh);
+
+      // --- 4. Ring-Buffered Layered Volumetric-Style 3D Cloud Decks (worldCloudChunk % N!) ---
+      const CLOUD_CHUNKS = 10;
+      const CLOUD_CHUNK_LEN = 48.0;
+      const cloudUniforms = {
+        uCloudTop: { value: new THREE.Color("#dbe6ff") },
+        uCloudBottom: { value: new THREE.Color("#2a355c") },
+        uSunColor: { value: new THREE.Color("#f7768e") },
+        uSkyHorizon: { value: new THREE.Color("#263052") },
+        uFogDensity: { value: FOG_DENSITY },
+        uOpacity: { value: 0.46 },
+      };
+
+      const cloudMat = new THREE.ShaderMaterial({
+        uniforms: cloudUniforms,
+        transparent: true,
+        depthWrite: false,
+        fog: false,
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          varying vec3 vViewPos;
+          void main() {
+            vNormal = normalize(normalMatrix * normal);
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vec4 vp = viewMatrix * wp;
+            vViewPos = vp.xyz;
+            vViewDir = normalize(-vp.xyz);
+            gl_Position = projectionMatrix * vp;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uCloudTop;
+          uniform vec3 uCloudBottom;
+          uniform vec3 uSunColor;
+          uniform vec3 uSkyHorizon;
+          uniform float uFogDensity;
+          uniform float uOpacity;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          varying vec3 vViewPos;
+
+          void main() {
+            vec3 N = normalize(vNormal);
+            vec3 V = normalize(vViewDir);
+            float topMix = clamp(N.y * 0.55 + 0.5, 0.0, 1.0);
+            vec3 col = mix(uCloudBottom, uCloudTop, topMix);
+            // Rim sunlight scatter
+            float rim = pow(1.0 - abs(dot(N, V)), 1.8);
+            col += uSunColor * rim * 0.28;
+
+            // Soft volumetric edge falloff + smooth horizon fade
+            float softEdge = pow(clamp(abs(dot(N, V)), 0.0, 1.0), 0.72);
+            float dist = length(vViewPos);
+            float fogAmt = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+            fogAmt = clamp(max(fogAmt, smoothstep(320.0, 460.0, dist)), 0.0, 1.0);
+            col = mix(col, uSkyHorizon, fogAmt);
+            float alpha = uOpacity * softEdge * (1.0 - fogAmt * 0.92);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+      });
+
+      const puffGeo = new THREE.IcosahedronGeometry(1.0, 1);
+      function createCloudCluster(seedVal) {
+        const g = new THREE.Group();
+        const puffs = 3;
+        for (let p = 0; p < puffs; p++) {
+          const m = new THREE.Mesh(puffGeo, cloudMat);
+          const ox = (p - 1.0) * 7.2 + (hashInt(seedVal * 17 + p * 3) - 0.5) * 4.5;
+          const oy = (hashInt(seedVal * 23 + p * 7) - 0.45) * 3.0;
+          const oz = (hashInt(seedVal * 31 + p * 11) - 0.5) * 5.0;
+          const sx = 10.5 + hashInt(seedVal * 13 + p * 5) * 9.5;
+          const sy = 3.0 + hashInt(seedVal * 19 + p * 9) * 2.8;
+          const sz = 7.5 + hashInt(seedVal * 29 + p * 13) * 6.5;
+          m.position.set(ox, oy, oz);
+          m.scale.set(sx, sy, sz);
+          g.add(m);
+        }
+        return g;
+      }
+
+      const cloudChunks = [];
+      for (let i = 0; i < CLOUD_CHUNKS; i++) {
+        const grp = new THREE.Group();
+        const items = [];
+        for (let c = 0; c < 3; c++) {
+          const cluster = createCloudCluster(i * 11 + c + 1);
+          grp.add(cluster);
+          items.push({ mesh: cluster, baseX: 0, baseY: 54, localZ: 0, driftSpd: 1.5 });
+        }
+        scene.add(grp);
+        cloudChunks.push({ group: grp, items, worldChunk: -999999 });
+      }
+
+      function populateCloudChunk(cc, worldChunk) {
+        cc.worldChunk = worldChunk;
+        const sBase = worldChunk * CLOUD_CHUNK_LEN;
+        for (let c = 0; c < cc.items.length; c++) {
+          const item = cc.items[c];
+          const h1 = hashInt(worldChunk * 37 + c * 13);
+          const h2 = hashInt(worldChunk * 53 + c * 29);
+          const h3 = hashInt(worldChunk * 71 + c * 41);
+          const isHighDeck = c >= 2;
+          const localS = h3 * CLOUD_CHUNK_LEN;
+          const cx = canyonCenterX(sBase + localS);
+          const spread = isHighDeck ? 150.0 : 120.0;
+          item.baseX = cx + (h1 - 0.5) * spread;
+          item.baseY = isHighDeck ? (72.0 + h2 * 24.0) : (46.0 + h2 * 16.0);
+          item.localZ = -localS;
+          item.driftSpd = (isHighDeck ? 2.8 : 1.7) * (h2 > 0.5 ? 1 : -1);
+          const sc = isHighDeck ? (1.15 + h1 * 0.55) : (0.85 + h2 * 0.45);
+          item.mesh.scale.set(sc, sc * 0.85, sc);
+        }
+      }
+
+      // --- 5. Sculpted 3D Delta-Wing Fighter Jet + Twin Afterburners + Wingtip Contrails ---
+      const jetGroup = new THREE.Group();
+      const jetBodyGroup = new THREE.Group();
+      jetGroup.add(jetBodyGroup);
+
+      const jetBodyMat = new THREE.MeshStandardMaterial({
+        color: 0x222a44,
+        metalness: 0.78,
+        roughness: 0.24,
+      });
+      const jetWingMat = new THREE.MeshStandardMaterial({
+        color: 0x192036,
+        metalness: 0.74,
+        roughness: 0.28,
+      });
+      const jetCanopyMat = new THREE.MeshStandardMaterial({
+        color: 0x5be4ff,
+        emissive: new THREE.Color(0x0db9d7),
+        emissiveIntensity: 0.55,
+        metalness: 0.92,
+        roughness: 0.08,
+        transparent: true,
+        opacity: 0.86,
+      });
+      const jetAccentMat = new THREE.MeshBasicMaterial({ color: 0x7aa2f7 });
+      const jetCyanMat = new THREE.MeshBasicMaterial({ color: 0x0db9d7 });
+      const jetRedMat = new THREE.MeshBasicMaterial({ color: 0xf7768e });
+      const jetNozzleMat = new THREE.MeshStandardMaterial({ color: 0x111522, metalness: 0.9, roughness: 0.3 });
+      const abOuterMat = new THREE.MeshBasicMaterial({
+        color: 0x0db9d7,
+        transparent: true,
+        opacity: 0.84,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const abInnerMat = new THREE.MeshBasicMaterial({
+        color: 0xeaf8ff,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+
+      // Aerodynamic Fuselage (ExtrudeGeometry side silhouette)
+      const fuseShape = new THREE.Shape();
+      fuseShape.moveTo(-3.45, 0.02);
+      fuseShape.lineTo(-1.85, 0.30);
+      fuseShape.lineTo(-0.55, 0.44);
+      fuseShape.lineTo(1.55, 0.36);
+      fuseShape.lineTo(2.45, 0.24);
+      fuseShape.lineTo(2.45, -0.22);
+      fuseShape.lineTo(1.20, -0.28);
+      fuseShape.lineTo(-1.45, -0.18);
+      fuseShape.closePath();
+      const fuseGeo = new THREE.ExtrudeGeometry(fuseShape, {
+        depth: 0.96,
+        bevelEnabled: true,
+        bevelThickness: 0.14,
+        bevelSize: 0.10,
+        bevelSegments: 2,
+      });
+      fuseGeo.center();
+      fuseGeo.rotateY(-Math.PI / 2);
+      const fuseMesh = new THREE.Mesh(fuseGeo, jetBodyMat);
+      fuseMesh.position.set(0, 0.05, -0.25);
+      jetBodyGroup.add(fuseMesh);
+
+      // Swept Delta Main Wings (ExtrudeGeometry top-down planform)
+      const deltaShape = new THREE.Shape();
+      deltaShape.moveTo(0, 1.85);
+      deltaShape.lineTo(3.55, -1.45);
+      deltaShape.lineTo(3.40, -1.92);
+      deltaShape.lineTo(0.85, -1.55);
+      deltaShape.lineTo(0, -1.85);
+      deltaShape.lineTo(-0.85, -1.55);
+      deltaShape.lineTo(-3.40, -1.92);
+      deltaShape.lineTo(-3.55, -1.45);
+      deltaShape.closePath();
+      const deltaGeo = new THREE.ExtrudeGeometry(deltaShape, {
+        depth: 0.09,
+        bevelEnabled: true,
+        bevelThickness: 0.035,
+        bevelSize: 0.04,
+        bevelSegments: 1,
+      });
+      deltaGeo.rotateX(-Math.PI / 2);
+      const deltaMesh = new THREE.Mesh(deltaGeo, jetWingMat);
+      deltaMesh.position.set(0, -0.02, 0.22);
+      jetBodyGroup.add(deltaMesh);
+
+      // Forward Stealth Canards
+      const canardShape = new THREE.Shape();
+      canardShape.moveTo(0, 0.42);
+      canardShape.lineTo(1.38, -0.28);
+      canardShape.lineTo(1.25, -0.45);
+      canardShape.lineTo(0, -0.15);
+      canardShape.lineTo(-1.25, -0.45);
+      canardShape.lineTo(-1.38, -0.28);
+      canardShape.closePath();
+      const canardGeo = new THREE.ExtrudeGeometry(canardShape, { depth: 0.05, bevelEnabled: false });
+      canardGeo.rotateX(-Math.PI / 2);
+      const canardMesh = new THREE.Mesh(canardGeo, jetBodyMat);
+      canardMesh.position.set(0, 0.04, -1.42);
+      jetBodyGroup.add(canardMesh);
+
+      // Neon Wing Leading-Edge Accent Strips & Wingtip Nav Strobes
+      const stripGeo = new THREE.BoxGeometry(0.08, 0.05, 3.85);
+      const stripL = new THREE.Mesh(stripGeo, jetCyanMat);
+      stripL.position.set(-1.95, 0.06, 0.12);
+      stripL.rotation.y = -0.76;
+      const stripR = new THREE.Mesh(stripGeo, jetCyanMat);
+      stripR.position.set(1.95, 0.06, 0.12);
+      stripR.rotation.y = 0.76;
+      jetBodyGroup.add(stripL, stripR);
+
+      const navGeo = new THREE.BoxGeometry(0.14, 0.10, 0.45);
+      const navL = new THREE.Mesh(navGeo, jetRedMat); navL.position.set(-3.48, 0.02, 1.88);
+      const navR = new THREE.Mesh(navGeo, jetCyanMat); navR.position.set(3.48, 0.02, 1.88);
+      jetBodyGroup.add(navL, navR);
+
+      // Twin Canted Stealth Tail Fins (ExtrudeGeometry)
+      const finShape = new THREE.Shape();
+      finShape.moveTo(0, 0);
+      finShape.lineTo(1.45, 0);
+      finShape.lineTo(1.75, 1.12);
+      finShape.lineTo(1.12, 1.12);
+      finShape.closePath();
+      const finGeo = new THREE.ExtrudeGeometry(finShape, {
+        depth: 0.06,
+        bevelEnabled: true,
+        bevelThickness: 0.015,
+        bevelSize: 0.015,
+        bevelSegments: 1,
+      });
+      finGeo.rotateY(-Math.PI / 2);
+      const finL = new THREE.Mesh(finGeo, jetBodyMat);
+      finL.position.set(-0.78, 0.14, 0.65);
+      finL.rotation.z = 0.42;
+      const finR = new THREE.Mesh(finGeo, jetBodyMat);
+      finR.position.set(0.78, 0.14, 0.65);
+      finR.rotation.z = -0.42;
+      jetBodyGroup.add(finL, finR);
+
+      // Tail Fin Glowing Trim Edges
+      const finTrimGeo = new THREE.BoxGeometry(0.06, 1.05, 0.08);
+      const finTrimL = new THREE.Mesh(finTrimGeo, jetRedMat);
+      finTrimL.position.set(-1.12, 0.65, 2.24);
+      finTrimL.rotation.z = 0.42;
+      finTrimL.rotation.x = 0.25;
+      const finTrimR = new THREE.Mesh(finTrimGeo, jetRedMat);
+      finTrimR.position.set(1.12, 0.65, 2.24);
+      finTrimR.rotation.z = -0.42;
+      finTrimR.rotation.x = 0.25;
+      jetBodyGroup.add(finTrimL, finTrimR);
+
+      // Glowing Glass Canopy
+      const canopyGeo = new THREE.SphereGeometry(0.46, 14, 10);
+      canopyGeo.scale(0.84, 0.72, 2.65);
+      const canopyMesh = new THREE.Mesh(canopyGeo, jetCanopyMat);
+      canopyMesh.position.set(0, 0.36, -0.82);
+      jetBodyGroup.add(canopyMesh);
+
+      // Dorsal Neon Spine Stripe
+      const spineStripe = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.05, 1.85), jetAccentMat);
+      spineStripe.position.set(0, 0.44, 0.95);
+      jetBodyGroup.add(spineStripe);
+
+      // Twin Engine Nozzles + Dual-Layer Animated Afterburner Cones
+      const nozGeo = new THREE.CylinderGeometry(0.28, 0.34, 0.65, 12);
+      nozGeo.rotateX(Math.PI / 2);
+      const nozL = new THREE.Mesh(nozGeo, jetNozzleMat); nozL.position.set(-0.44, 0.02, 2.28);
+      const nozR = new THREE.Mesh(nozGeo, jetNozzleMat); nozR.position.set(0.44, 0.02, 2.28);
+      jetBodyGroup.add(nozL, nozR);
+
+      const abOuterGeo = new THREE.ConeGeometry(0.28, 2.6, 12);
+      abOuterGeo.rotateX(Math.PI / 2);
+      abOuterGeo.translate(0, 0, 1.3);
+      const abInnerGeo = new THREE.ConeGeometry(0.15, 1.75, 10);
+      abInnerGeo.rotateX(Math.PI / 2);
+      abInnerGeo.translate(0, 0, 0.88);
+
+      const abL = new THREE.Group(); abL.position.set(-0.44, 0.02, 2.52);
+      abL.add(new THREE.Mesh(abOuterGeo, abOuterMat), new THREE.Mesh(abInnerGeo, abInnerMat));
+      const abR = new THREE.Group(); abR.position.set(0.44, 0.02, 2.52);
+      abR.add(new THREE.Mesh(abOuterGeo, abOuterMat), new THREE.Mesh(abInnerGeo, abInnerMat));
+      jetBodyGroup.add(abL, abR);
+
+      // Underwing Vulcan Cannon Pods + Muzzle Flash Spheres
+      const podGeo = new THREE.CylinderGeometry(0.08, 0.09, 1.25, 8);
+      podGeo.rotateX(Math.PI / 2);
+      const podL = new THREE.Mesh(podGeo, jetNozzleMat); podL.position.set(-1.35, -0.14, 0.1);
+      const podR = new THREE.Mesh(podGeo, jetNozzleMat); podR.position.set(1.35, -0.14, 0.1);
+      const muzzleMat = new THREE.MeshBasicMaterial({
+        color: 0x9ece6a,
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const muzzleGeo = new THREE.SphereGeometry(0.26, 8, 8);
+      const muzzleL = new THREE.Mesh(muzzleGeo, muzzleMat); muzzleL.position.set(-1.35, -0.14, -0.62);
+      const muzzleR = new THREE.Mesh(muzzleGeo, muzzleMat); muzzleR.position.set(1.35, -0.14, -0.62);
+      jetBodyGroup.add(podL, podR, muzzleL, muzzleR);
+
+      // Translucent Energy Shield Halo (Barrel Roll / Invuln feedback)
+      const shieldHaloMat = new THREE.MeshBasicMaterial({
+        color: 0x0db9d7,
+        transparent: true,
+        opacity: 0.0,
+        wireframe: true,
+        depthWrite: false,
+      });
+      const shieldHalo = new THREE.Mesh(new THREE.IcosahedronGeometry(3.35, 1), shieldHaloMat);
+      shieldHalo.scale.set(1.12, 0.42, 0.96);
+      jetBodyGroup.add(shieldHalo);
+
+      scene.add(jetGroup);
+
+      // Wingtip Reference Anchors for Real World-Space Contrail Ribbons
+      const wingtipLocalL = new THREE.Vector3(-3.48, 0.02, 1.95);
+      const wingtipLocalR = new THREE.Vector3(3.48, 0.02, 1.95);
+      const tmpTipL = new THREE.Vector3();
+      const tmpTipR = new THREE.Vector3();
+
+      const CONTRAIL_PTS = 24;
+      const contrailHist = [];
+      for (let i = 0; i < CONTRAIL_PTS; i++) {
+        contrailHist.push({ lx: -3.48, ly: 10, lz: 2 + i * 0.9, rx: 3.48, ry: 10, rz: 2 + i * 0.9 });
+      }
+      function makeContrailRibbon() {
+        const geo = new THREE.BufferGeometry();
+        const pos = new Float32Array(CONTRAIL_PTS * 2 * 3);
+        const idx = [];
+        for (let i = 0; i < CONTRAIL_PTS - 1; i++) {
+          const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+          idx.push(a, b, c, b, d, c);
+        }
+        geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        geo.setIndex(idx);
+        const mat = new THREE.MeshBasicMaterial({
+          color: 0x7dcfff,
+          transparent: true,
+          opacity: 0.46,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.frustumCulled = false;
+        scene.add(mesh);
+        return { mesh, geo, mat };
+      }
+      const contrailL = makeContrailRibbon();
+      const contrailR = makeContrailRibbon();
+
+      // Scene Lights
+      const hemiLight = new THREE.HemisphereLight(0xa8beff, 0x161b2e, 1.65);
+      scene.add(hemiLight);
+      const dirLight = new THREE.DirectionalLight(0xe4eeff, 1.85);
+      dirLight.position.set(28, 52, -36);
+      scene.add(dirLight);
+      const jetRimLight = new THREE.PointLight(0x0db9d7, 3.0, 22);
+      scene.add(jetRimLight);
+
+      // --- 6. Glowing O-Maze 3D Warp Rings ---
+      const RING_COUNT = 6;
+      const rings = [];
+      const ringOuterMat = new THREE.MeshBasicMaterial({ color: 0x0db9d7 });
+      const ringAccentMat = new THREE.MeshBasicMaterial({ color: 0x7aa2f7 });
+      const ringNodeMat = new THREE.MeshBasicMaterial({ color: 0xf7768e });
+      const ringInnerMat = new THREE.MeshBasicMaterial({
+        color: 0x7dcfff,
+        transparent: true,
+        opacity: 0.14,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+
+      const ringTorusGeo = new THREE.TorusGeometry(6.2, 0.28, 10, 32);
+      const ringInnerGeo = new THREE.RingGeometry(4.8, 6.0, 24);
+      const ringBracketGeo = new THREE.BoxGeometry(1.15, 0.55, 0.65);
+
+      for (let i = 0; i < RING_COUNT; i++) {
+        const g = new THREE.Group();
+        const torus = new THREE.Mesh(ringTorusGeo, ringOuterMat);
+        const shimmer = new THREE.Mesh(ringInnerGeo, ringInnerMat);
+        g.add(torus, shimmer);
+
+        const spinGroup = new THREE.Group();
+        const holoRing = new THREE.Mesh(new THREE.TorusGeometry(5.15, 0.09, 6, 8), ringAccentMat);
+        spinGroup.add(holoRing);
+        for (let b = 0; b < 4; b++) {
+          const ang = (b * Math.PI) / 2;
+          const br = new THREE.Mesh(ringBracketGeo, b % 2 === 0 ? ringAccentMat : ringNodeMat);
+          br.position.set(Math.cos(ang) * 6.35, Math.sin(ang) * 6.35, 0);
+          br.rotation.z = ang + Math.PI / 2;
+          spinGroup.add(br);
+        }
+        g.add(spinGroup);
+        scene.add(g);
+        rings.push({
+          group: g,
+          spinGroup,
+          s: 0,
+          offsetX: 0,
+          altY: 11,
+          passed: false,
+          flash: 0,
+        });
+      }
+
+      // --- 7. Bug Recon Drones (Well-Spaced Aerial Targets) ---
+      const DRONE_COUNT = 6;
+      const drones = [];
+      const droneHullMat = new THREE.MeshStandardMaterial({ color: 0x282138, metalness: 0.72, roughness: 0.28 });
+      const droneWingMat = new THREE.MeshBasicMaterial({ color: 0xbb9af7 });
+      const droneEyeMat = new THREE.MeshBasicMaterial({ color: 0xf7768e });
+
+      const droneCoreGeo = new THREE.OctahedronGeometry(1.25, 0);
+      const droneWingGeo = new THREE.BoxGeometry(4.4, 0.14, 0.95);
+      const droneEyeGeo = new THREE.SphereGeometry(0.48, 8, 8);
+
+      for (let i = 0; i < DRONE_COUNT; i++) {
+        const g = new THREE.Group();
+        const core = new THREE.Mesh(droneCoreGeo, droneHullMat);
+        core.scale.set(1.0, 0.75, 1.35);
+        const wingA = new THREE.Mesh(droneWingGeo, droneWingMat);
+        wingA.rotation.z = 0.24;
+        const wingB = new THREE.Mesh(droneWingGeo, droneWingMat);
+        wingB.rotation.z = -0.24;
+        const eye = new THREE.Mesh(droneEyeGeo, droneEyeMat);
+        eye.position.set(0, 0, 1.18);
+        g.add(core, wingA, wingB, eye);
+        scene.add(g);
+        drones.push({
+          group: g,
+          s: 0,
+          baseOffsetX: 0,
+          offsetX: 0,
+          baseAltY: 11,
+          altY: 11,
+          phase: 0,
+          ampX: 5,
+          hp: 2,
+          alive: true,
+          fireCd: 1.5,
+          worldPos: new THREE.Vector3(),
+        });
+      }
+
+      // --- 8. Canyon Turret Beacons (Riverbank Spires with Holographic Beams) ---
+      const TURRET_COUNT = 4;
+      const turrets = [];
+      const turretBaseMat = new THREE.MeshStandardMaterial({ color: 0x1e2438, metalness: 0.75, roughness: 0.3 });
+      const turretCoreMat = new THREE.MeshBasicMaterial({ color: 0xe0af68 });
+      const turretBeamMat = new THREE.MeshBasicMaterial({
+        color: 0xf7768e,
+        transparent: true,
+        opacity: 0.24,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+
+      const turretTowerGeo = new THREE.CylinderGeometry(0.65, 1.45, 7.5, 6);
+      const turretOrbGeo = new THREE.OctahedronGeometry(1.15, 0);
+      const turretRingGeo = new THREE.TorusGeometry(1.7, 0.12, 6, 16);
+      const turretBeamGeo = new THREE.CylinderGeometry(0.18, 0.42, 42, 8);
+
+      for (let i = 0; i < TURRET_COUNT; i++) {
+        const g = new THREE.Group();
+        const tower = new THREE.Mesh(turretTowerGeo, turretBaseMat);
+        tower.position.y = 3.75;
+        const orb = new THREE.Mesh(turretOrbGeo, turretCoreMat);
+        orb.position.y = 8.4;
+        const ring = new THREE.Mesh(turretRingGeo, droneEyeMat);
+        ring.position.y = 8.4;
+        ring.rotation.x = Math.PI / 2;
+        const beam = new THREE.Mesh(turretBeamGeo, turretBeamMat);
+        beam.position.y = 29.0;
+        g.add(tower, orb, ring, beam);
+        scene.add(g);
+        turrets.push({
+          group: g,
+          orb,
+          ring,
+          s: 0,
+          side: i % 2 === 0 ? -1 : 1,
+          offsetX: 0,
+          baseY: 0,
+          hp: 3,
+          alive: true,
+          fireCd: 2.0,
+          worldPos: new THREE.Vector3(),
+        });
+      }
+
+      // --- 9. Periodic Canyon Cruiser Boss ---
+      const bossGroup = new THREE.Group();
+      const bossHullMat = new THREE.MeshStandardMaterial({ color: 0x1b2136, metalness: 0.82, roughness: 0.22 });
+      const bossTrimMat = new THREE.MeshBasicMaterial({ color: 0xf7768e });
+      const bossCoreMat = new THREE.MeshBasicMaterial({ color: 0xe0af68 });
+      const bossGlowMat = new THREE.MeshBasicMaterial({ color: 0x0db9d7 });
+
+      // Twin-Hull Armored Capital Cruiser
+      const bossMainHull = new THREE.Mesh(new THREE.BoxGeometry(10.5, 2.6, 16.0), bossHullMat);
+      const bossPodL = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 19.0), bossHullMat);
+      bossPodL.position.set(-7.4, -0.3, 0.5);
+      const bossPodR = bossPodL.clone();
+      bossPodR.position.x = 7.4;
+      const bossBridge = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.4, 6.2), bossHullMat);
+      bossBridge.position.set(0, 2.3, 2.2);
+      const bossBridgeVisor = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.65, 0.4), bossTrimMat);
+      bossBridgeVisor.position.set(0, 2.45, 5.35);
+      const bossCore = new THREE.Mesh(new THREE.OctahedronGeometry(2.05, 0), bossCoreMat);
+      bossCore.position.set(0, 0.2, 8.2);
+      const bossTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.35, 19.2), bossTrimMat);
+      bossTrimL.position.set(-9.05, 0.0, 0.5);
+      const bossTrimR = bossTrimL.clone(); bossTrimR.position.x = 9.05;
+      const bossEngGeo = new THREE.CylinderGeometry(1.15, 1.35, 0.8, 12);
+      bossEngGeo.rotateX(Math.PI / 2);
+      const bossEngL = new THREE.Mesh(bossEngGeo, bossGlowMat); bossEngL.position.set(-7.4, -0.2, 10.1);
+      const bossEngR = new THREE.Mesh(bossEngGeo, bossGlowMat); bossEngR.position.set(7.4, -0.2, 10.1);
+      const bossEngC = new THREE.Mesh(bossEngGeo, bossGlowMat); bossEngC.position.set(0, -0.4, 8.4);
+      bossGroup.add(bossMainHull, bossPodL, bossPodR, bossBridge, bossBridgeVisor, bossCore, bossTrimL, bossTrimR, bossEngL, bossEngR, bossEngC);
+      bossGroup.visible = false;
+      scene.add(bossGroup);
+
+      const boss = {
+        active: false,
+        wave: 0,
+        nextSpawnS: 2100,
+        hp: 28,
+        maxHp: 28,
+        relS: 86,
+        offsetX: 0,
+        altY: 14,
+        phase: 0,
+        fireCd: 1.8,
+        hitFlash: 0,
+        worldPos: new THREE.Vector3(),
+      };
+
+      // --- 10. Player Vulcan Plasma Bolts & Enemy Orbs (Pre-Allocated Pools) ---
+      const BOLT_COUNT = 28;
+      const bolts = [];
+      const boltMat = new THREE.MeshBasicMaterial({ color: 0x9ece6a });
+      const boltGeo = new THREE.CylinderGeometry(0.11, 0.11, 3.6, 6);
+      boltGeo.rotateX(Math.PI / 2);
+      for (let i = 0; i < BOLT_COUNT; i++) {
+        const m = new THREE.Mesh(boltGeo, boltMat);
+        m.visible = false;
+        scene.add(m);
+        bolts.push({ mesh: m, active: false, life: 0, pos: new THREE.Vector3(), vel: new THREE.Vector3() });
+      }
+      let boltCursor = 0;
+
+      const ESHOT_COUNT = 18;
+      const enemyShots = [];
+      const eShotMat = new THREE.MeshBasicMaterial({ color: 0xff4d6d });
+      const eShotGeo = new THREE.SphereGeometry(0.62, 8, 8);
+      for (let i = 0; i < ESHOT_COUNT; i++) {
+        const m = new THREE.Mesh(eShotGeo, eShotMat);
+        m.visible = false;
+        scene.add(m);
+        enemyShots.push({ mesh: m, active: false, life: 0, pos: new THREE.Vector3(), vel: new THREE.Vector3() });
+      }
+      let eShotCursor = 0;
+
+      // --- 11. 3D Afterburner Speed Lines + Zero-GC Explosion/Spray Particles ---
+      const SPEEDLINE_COUNT = 84;
+      const speedLinePos = new Float32Array(SPEEDLINE_COUNT * 6);
+      const speedLineLocal = new Float32Array(SPEEDLINE_COUNT * 3);
+      for (let i = 0; i < SPEEDLINE_COUNT; i++) {
+        const ang = (i / SPEEDLINE_COUNT) * Math.PI * 2 + Math.random() * 0.4;
+        const rad = 7.5 + Math.random() * 16.0;
+        speedLineLocal[i * 3] = Math.cos(ang) * rad;
+        speedLineLocal[i * 3 + 1] = Math.sin(ang) * rad * 0.65;
+        speedLineLocal[i * 3 + 2] = -Math.random() * 75.0 + 4.0;
+      }
+      const speedLineGeo = new THREE.BufferGeometry();
+      speedLineGeo.setAttribute("position", new THREE.BufferAttribute(speedLinePos, 3));
+      const speedLineMat = new THREE.LineBasicMaterial({
+        color: 0x7dcfff,
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const speedLines = new THREE.LineSegments(speedLineGeo, speedLineMat);
+      speedLines.frustumCulled = false;
+      scene.add(speedLines);
+
+      const PARTICLE_COUNT = 220;
+      const partPos = new Float32Array(PARTICLE_COUNT * 3);
+      const partVel = new Float32Array(PARTICLE_COUNT * 3);
+      const partLife = new Float32Array(PARTICLE_COUNT);
+      for (let i = 0; i < PARTICLE_COUNT; i++) partPos[i * 3 + 1] = -999;
+      const partGeo = new THREE.BufferGeometry();
+      partGeo.setAttribute("position", new THREE.BufferAttribute(partPos, 3));
+      const partMat = new THREE.PointsMaterial({
+        color: 0xe0af68,
+        size: 0.62,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const partPoints = new THREE.Points(partGeo, partMat);
+      partPoints.frustumCulled = false;
+      scene.add(partPoints);
+      let partCursor = 0;
+
+      function emitParticle(x, y, z, vx, vy, vz, life) {
+        const i = partCursor;
+        partCursor = (partCursor + 1) % PARTICLE_COUNT;
+        partPos[i * 3] = x;
+        partPos[i * 3 + 1] = y;
+        partPos[i * 3 + 2] = z;
+        partVel[i * 3] = vx;
+        partVel[i * 3 + 1] = vy;
+        partVel[i * 3 + 2] = vz;
+        partLife[i] = life;
+      }
+
+      function emitBurst(x, y, z, count, spreadSpd, life) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const b = (Math.random() - 0.5) * Math.PI;
+          const sp = spreadSpd * (0.35 + Math.random() * 0.75);
+          emitParticle(
+            x, y, z,
+            Math.cos(a) * Math.cos(b) * sp,
+            Math.sin(b) * sp,
+            Math.sin(a) * Math.cos(b) * sp,
+            life * (0.65 + Math.random() * 0.55)
+          );
+        }
+      }
+
+      // --- Theme Adaptation ---
+      function applyTheme(pal) {
+        currentPal = pal;
+        const skyHorizonHex = pal.isLight ? mixHex(pal.bg, pal.accent, 0.22) : mixHex(pal.darkBg, pal.accent, 0.22);
+        const skyMidHex = pal.isLight ? mixHex(pal.bg, pal.blue, 0.34) : mixHex(pal.darkerBg, pal.accent, 0.16);
+        const skyTopHex = pal.isLight ? mixHex(pal.blue, pal.bg, 0.42) : mixHex(pal.darkerBg, "#04060f", 0.62);
+        const sunHex = pal.isLight ? pal.orange : pal.brightRed;
+        const rockDarkHex = pal.isLight ? mixHex(pal.fg, pal.bg, 0.42) : mixHex(pal.darkerBg, pal.accent, 0.12);
+        const rockMidHex = pal.isLight ? mixHex(pal.muted, pal.bg, 0.34) : mixHex(pal.lightBg, pal.accent, 0.18);
+        const waterDeepHex = pal.isLight ? mixHex(pal.blue, pal.darkBg, 0.38) : mixHex(pal.darkerBg, pal.blue, 0.34);
+        const waterShallowHex = pal.isLight ? mixHex(pal.cyan, pal.bg, 0.25) : mixHex(pal.darkBg, pal.cyan, 0.42);
+        const mtnHex = pal.isLight ? mixHex(pal.muted, pal.bg, 0.45) : mixHex(pal.darkerBg, "#050712", 0.55);
+
+        scene.fog.color.set(skyHorizonHex);
+        scene.background = new THREE.Color(skyHorizonHex);
+
+        skyUniforms.uSkyTop.value.set(skyTopHex);
+        skyUniforms.uSkyMid.value.set(skyMidHex);
+        skyUniforms.uSkyHorizon.value.set(skyHorizonHex);
+        skyUniforms.uSunColor.value.set(sunHex);
+        skyUniforms.uAccent.value.set(pal.accent);
+        skyUniforms.uCyan.value.set(pal.brightCyan);
+        skyUniforms.uMagenta.value.set(pal.magenta);
+        skyUniforms.uMountainCol.value.set(mtnHex);
+        skyUniforms.uIsLight.value = pal.isLight ? 1.0 : 0.0;
+
+        terrainUniforms.uRockDark.value.set(rockDarkHex);
+        terrainUniforms.uRockMid.value.set(rockMidHex);
+        terrainUniforms.uRidgeSnow.value.set(pal.isLight ? "#ffffff" : pal.brightFg);
+        terrainUniforms.uNeonRidge.value.set(pal.brightCyan);
+        terrainUniforms.uAccent.value.set(pal.accent);
+        terrainUniforms.uMagenta.value.set(pal.magenta);
+        terrainUniforms.uSunColor.value.set(sunHex);
+        terrainUniforms.uSkyHorizon.value.set(skyHorizonHex);
+        terrainUniforms.uIsLight.value = pal.isLight ? 1.0 : 0.0;
+
+        riverUniforms.uWaterDeep.value.set(waterDeepHex);
+        riverUniforms.uWaterShallow.value.set(waterShallowHex);
+        riverUniforms.uSkyHorizon.value.set(skyHorizonHex);
+        riverUniforms.uSunColor.value.set(sunHex);
+        riverUniforms.uCyan.value.set(pal.brightCyan);
+        riverUniforms.uAccent.value.set(pal.accent);
+        riverUniforms.uIsLight.value = pal.isLight ? 1.0 : 0.0;
+
+        cloudUniforms.uCloudTop.value.set(pal.isLight ? "#ffffff" : mixHex(pal.brightFg, pal.accent, 0.25));
+        cloudUniforms.uCloudBottom.value.set(pal.isLight ? mixHex(pal.bg, pal.accent, 0.28) : mixHex(pal.lightBg, pal.accent, 0.24));
+        cloudUniforms.uSunColor.value.set(sunHex);
+        cloudUniforms.uSkyHorizon.value.set(skyHorizonHex);
+        cloudUniforms.uOpacity.value = pal.isLight ? 0.56 : 0.44;
+
+        jetBodyMat.color.set(pal.isLight ? mixHex(pal.fg, pal.bg, 0.45) : mixHex(pal.lightBg, pal.brightFg, 0.16));
+        jetWingMat.color.set(pal.isLight ? mixHex(pal.muted, pal.accent, 0.25) : mixHex(pal.bg, pal.accent, 0.18));
+        jetCanopyMat.color.set(pal.brightCyan);
+        jetCanopyMat.emissive.set(pal.cyan);
+        jetAccentMat.color.set(pal.accent);
+        jetCyanMat.color.set(pal.brightCyan);
+        jetRedMat.color.set(pal.brightRed);
+        abOuterMat.color.set(pal.brightCyan);
+        shieldHaloMat.color.set(pal.brightCyan);
+        contrailL.mat.color.set(pal.isLight ? pal.accent : pal.brightCyan);
+        contrailR.mat.color.set(pal.isLight ? pal.accent : pal.brightCyan);
+        jetRimLight.color.set(pal.brightCyan);
+
+        ringOuterMat.color.set(pal.brightCyan);
+        ringAccentMat.color.set(pal.accent);
+        ringNodeMat.color.set(pal.brightRed);
+        ringInnerMat.color.set(pal.brightCyan);
+
+        droneHullMat.color.set(pal.isLight ? mixHex(pal.fg, pal.magenta, 0.2) : mixHex(pal.lightBg, pal.magenta, 0.25));
+        droneWingMat.color.set(pal.brightMagenta);
+        droneEyeMat.color.set(pal.brightRed);
+
+        turretBaseMat.color.set(pal.isLight ? mixHex(pal.fg, pal.bg, 0.35) : mixHex(pal.lightBg, pal.bg, 0.2));
+        turretCoreMat.color.set(pal.brightYellow);
+        turretBeamMat.color.set(pal.brightRed);
+
+        bossHullMat.color.set(pal.isLight ? mixHex(pal.fg, pal.bg, 0.25) : mixHex(pal.lightBg, pal.darkerBg, 0.35));
+        bossTrimMat.color.set(pal.brightRed);
+        bossCoreMat.color.set(pal.brightYellow);
+        bossGlowMat.color.set(pal.brightCyan);
+
+        boltMat.color.set(pal.brightGreen);
+        muzzleMat.color.set(pal.brightGreen);
+        eShotMat.color.set(pal.brightRed);
+        speedLineMat.color.set(pal.isLight ? pal.accent : pal.brightCyan);
+        partMat.color.set(pal.brightYellow);
+
+        hemiLight.color.set(pal.isLight ? "#ffffff" : pal.brightFg);
+        hemiLight.groundColor.set(pal.darkBg);
+        hemiLight.intensity = pal.isLight ? 2.0 : 1.55;
+
+        if (pal.isLight) {
+          bloomPass.strength = 0.16;
+          bloomPass.threshold = 0.80;
+          bloomPass.radius = 0.24;
+        } else {
+          bloomPass.strength = 0.56;
+          bloomPass.threshold = 0.42;
+          bloomPass.radius = 0.45;
+        }
+      }
+
+      applyTheme(currentPal);
+      if (launchParam("screensaver") === "1") {
+        let lastSsTheme = "";
+        setInterval(() => {
+          fetch("/__theme").then((r) => r.ok ? r.text() : "").then((txt) => {
+            if (txt && txt !== lastSsTheme) {
+              lastSsTheme = txt;
+              try { applyTheme(buildPaletteFromRaw(JSON.parse(txt))); } catch (_) {}
+            }
+          }).catch(() => {});
+        }, 1600);
+      }
+
+      window.addEventListener("hashchange", () => applyTheme(parseInitialPalette()));
+      window.addEventListener("vibes:palette", (e) => {
+        if (e && e.detail) applyTheme(buildPaletteFromRaw(e.detail));
+      });
+      window.addEventListener("message", (e) => {
+        if (e && e.data && e.data.type === "vibes:palette" && e.data.palette) {
+          applyTheme(buildPaletteFromRaw(e.data.palette));
+        }
+      });
+
+      // --- Native Screensaver Mode (?screensaver=1) & Boot State ---
+      const isScreensaver = launchParam("screensaver") === "1";
+      const bootMode = launchParam("mode") || "";
+      const bootAttract = bootMode !== "play" && (launchParam("mode") === "attract" || isScreensaver);
+      const bootTimestamp = performance.now();
+      let ssExitTriggered = false;
+      let ssAnchorX = null;
+      let ssAnchorY = null;
+
+      function exitScreensaver() {
+        if (ssExitTriggered) return;
+        ssExitTriggered = true;
+        try { fetch("/__exit").catch(() => {}); } catch (_) {}
+        try { window.close(); } catch (_) {}
+      }
+      function pastGraceWindow() {
+        return (performance.now() - bootTimestamp) >= 450;
+      }
+
+      window.addEventListener("mousemove", (e) => {
+        if (!isScreensaver || uiMode !== "attract" || !pastGraceWindow()) return;
+        if (ssAnchorX === null) {
+          ssAnchorX = e.clientX;
+          ssAnchorY = e.clientY;
+          return;
+        }
+        if (Math.hypot(e.clientX - ssAnchorX, e.clientY - ssAnchorY) > 12) {
+          exitScreensaver();
+        }
+      });
+      window.addEventListener("mousedown", () => {
+        if (isScreensaver && uiMode === "attract" && pastGraceWindow()) exitScreensaver();
+      });
+      window.addEventListener("wheel", () => {
+        if (isScreensaver && uiMode === "attract" && pastGraceWindow()) exitScreensaver();
+      }, { passive: true });
+
+      // --- Game State ---
+      let uiMode = bootMode === "play" ? "playing" : (bootAttract ? "attract" : "title"); // title | attract | playing | paused | gameover
+      let manualMode = bootMode === "play";
+      let camMode = 0; // 0: CHASE, 1: COCKPIT
+      const CAM_NAMES = ["CHASE", "COCKPIT"];
+
+      const keys = {
+        left: false, right: false, up: false, down: false, fire: false, boost: false
+      };
+
+      let playerS = 0;
+      let offsetX = 0;
+      let altY = 11.5;
+      let velX = 0;
+      let velY = 0;
+      let bankRoll = 0;
+      let pitchAngle = 0;
+      let speed = 66;
+      let boostFuel = 100;
+      let boostActive = false;
+      let barrelRollTimer = 0;
+      let barrelRollDir = 1;
+      let barrelRollCd = 0;
+      let fireCd = 0;
+      let muzzleFlash = 0;
+      let gunSide = 0;
+
+      let score = 0;
+      let ringsClearedRun = 0;
+      let ringChain = 0;
+      let dronesDownRun = 0;
+      let shield = 100;
+      let invulnTimer = 0;
+      let shakeAmp = 0;
+      let hitstopTimer = 0;
+      let elapsed = 0;
+      let toastTimer = 0;
+      let lowAltWarnCd = 0;
+      let wallScrapeCd = 0;
+
+      // Current aim-assist locked target
+      let lockedTarget = null; // { type, ref, worldPos, dist }
+
+      // DOM References
+      const hudEl = document.getElementById("hud");
+      const attractPill = document.getElementById("attractPill");
+      const titleOverlay = document.getElementById("titleOverlay");
+      const pauseOverlay = document.getElementById("pauseOverlay");
+      const gameoverOverlay = document.getElementById("gameoverOverlay");
+      const crtOverlay = document.getElementById("crtOverlay");
+      const modePill = document.getElementById("modePill");
+      const toastBanner = document.getElementById("toastBanner");
+      const bossBarWrap = document.getElementById("bossBarWrap");
+      const bossLabel = document.getElementById("bossLabel");
+      const bossFill = document.getElementById("bossFill");
+
+      const hudScore = document.getElementById("hudScore");
+      const hudBest = document.getElementById("hudBest");
+      const hudRings = document.getElementById("hudRings");
+      const hudKills = document.getElementById("hudKills");
+      const hudSpeed = document.getElementById("hudSpeed");
+      const hudAlt = document.getElementById("hudAlt");
+      const shieldLabel = document.getElementById("shieldLabel");
+      const shieldFill = document.getElementById("shieldFill");
+      const boostLabel = document.getElementById("boostLabel");
+      const boostFill = document.getElementById("boostFill");
+      const camChip = document.getElementById("camChip");
+      const invChip = document.getElementById("invChip");
+      const crtChip = document.getElementById("crtChip");
+      const sfxChip = document.getElementById("sfxChip");
+
+      const camBtn = document.getElementById("camBtn");
+      const invBtn = document.getElementById("invBtn");
+      const soundBtn = document.getElementById("soundBtn");
+      const aiBtn = document.getElementById("aiBtn");
+      const crtBtn = document.getElementById("crtBtn");
+      const pauseLabel = document.getElementById("pauseLabel");
+
+      function showToast(text, duration) {
+        toastBanner.textContent = text;
+        toastBanner.classList.add("visible");
+        toastTimer = duration || 1.65;
+      }
+
+      // --- Spawning & Fair Spacing Helpers ---
+      function placeRing(r, minS) {
+        r.s = minS + rand() * 24;
+        const maxLat = Math.max(8, riverHalfWidth(r.s) - 5.5);
+        r.offsetX = (rand() - 0.5) * 2 * maxLat;
+        r.altY = 8.2 + rand() * 11.0;
+        r.passed = false;
+        r.flash = 0;
+      }
+
+      function placeDrone(d, minS) {
+        let candS = minS + rand() * 35;
+        // Keep well-spaced from rings and other drones
+        for (let tries = 0; tries < 8; tries++) {
+          let crowd = false;
+          for (let j = 0; j < RING_COUNT; j++) {
+            if (Math.abs(rings[j].s - candS) < 28) { crowd = true; break; }
+          }
+          for (let j = 0; j < DRONE_COUNT; j++) {
+            if (drones[j] !== d && Math.abs(drones[j].s - candS) < 52) { crowd = true; break; }
+          }
+          if (!crowd) break;
+          candS += 24;
+        }
+        d.s = candS;
+        d.baseOffsetX = (rand() - 0.5) * 20.0;
+        d.offsetX = d.baseOffsetX;
+        d.baseAltY = 8.5 + rand() * 11.5;
+        d.altY = d.baseAltY;
+        d.phase = rand() * Math.PI * 2;
+        d.ampX = 3.5 + rand() * 4.5;
+        d.hp = 2;
+        d.alive = true;
+        d.fireCd = 1.6 + rand() * 1.4;
+      }
+
+      function placeTurret(t, minS) {
+        t.s = minS + rand() * 45;
+        t.side = rand() > 0.5 ? 1 : -1;
+        const rw = riverHalfWidth(t.s);
+        t.offsetX = t.side * (rw + 2.4);
+        const wx = canyonCenterX(t.s) + t.offsetX;
+        t.baseY = Math.max(0.2, terrainHeight(wx, t.s) - 0.6);
+        t.hp = 3;
+        t.alive = true;
+        t.fireCd = 1.8 + rand() * 1.6;
+      }
+
+      function resetWorldEntities() {
+        reseed(baseSeed);
+        for (let i = 0; i < RING_COUNT; i++) placeRing(rings[i], playerS + 115 + i * 135);
+        for (let i = 0; i < DRONE_COUNT; i++) placeDrone(drones[i], playerS + 165 + i * 115);
+        for (let i = 0; i < TURRET_COUNT; i++) placeTurret(turrets[i], playerS + 230 + i * 175);
+
+        boss.active = false;
+        boss.wave = 0;
+        boss.nextSpawnS = playerS + 2000;
+        bossGroup.visible = false;
+
+        for (let i = 0; i < BOLT_COUNT; i++) { bolts[i].active = false; bolts[i].mesh.visible = false; }
+        for (let i = 0; i < ESHOT_COUNT; i++) { enemyShots[i].active = false; enemyShots[i].mesh.visible = false; }
+        for (let i = 0; i < CONTRAIL_PTS; i++) {
+          contrailHist[i] = { lx: -3.48, ly: altY, lz: 2 + i * 0.9, rx: 3.48, ry: altY, rz: 2 + i * 0.9 };
+        }
+        // Force ring-buffer terrain & cloud chunks to populate cleanly
+        for (let i = 0; i < CHUNK_COUNT; i++) terrainChunks[i].worldChunk = -999999;
+        for (let i = 0; i < CLOUD_CHUNKS; i++) cloudChunks[i].worldChunk = -999999;
+      }
+
+      let camPosX = 0;
+      let camPosY = 14.35;
+      let camLookX = 0;
+      let camLookY = 12.05;
+      let camRoll = 0;
+
+      function resetRunState() {
+        playerS = 0;
+        offsetX = 0;
+        altY = 11.5;
+        velX = 0;
+        velY = 0;
+        bankRoll = 0;
+        pitchAngle = 0;
+        camPosX = 0;
+        camPosY = 14.35;
+        camLookX = 0;
+        camLookY = 12.05;
+        camRoll = 0;
+        speed = 66;
+        boostFuel = 100;
+        boostActive = false;
+        barrelRollTimer = 0;
+        barrelRollCd = 0;
+        fireCd = 0;
+        muzzleFlash = 0;
+        score = 0;
+        ringsClearedRun = 0;
+        ringChain = 0;
+        dronesDownRun = 0;
+        shield = 100;
+        invulnTimer = 0;
+        shakeAmp = 0;
+        hitstopTimer = 0;
+        lockedTarget = null;
+        resetWorldEntities();
+      }
+
+      function clearKeys() {
+        keys.left = keys.right = keys.up = keys.down = keys.fire = keys.boost = false;
+      }
+
+      function syncUiChrome() {
+        document.documentElement.classList.toggle("screensaver-hide-cursor", isScreensaver && uiMode === "attract");
+
+        crtOverlay.classList.toggle("crt-active", crtEnabled);
+        crtChip.textContent = "CRT: " + (crtEnabled ? "ON" : "OFF");
+        crtBtn.textContent = "CRT FX: " + (crtEnabled ? "ON (V)" : "OFF (V)");
+        sfxChip.textContent = "SFX: " + (soundEnabled ? "ON" : "OFF");
+        soundBtn.textContent = "SOUND: " + (soundEnabled ? "ON (M)" : "OFF (M)");
+        camChip.textContent = "CAM: " + CAM_NAMES[camMode];
+        camBtn.textContent = "CAM: " + CAM_NAMES[camMode] + " (C)";
+        invChip.textContent = "INV-Y: " + (invertY ? "ON" : "OFF");
+        invBtn.textContent = "INVERT-Y: " + (invertY ? "ON (I)" : "OFF (I)");
+        aiBtn.textContent = "AUTOPILOT: " + (!manualMode ? "ON (TAB)" : "OFF (TAB)");
+
+        titleOverlay.classList.toggle("hidden", uiMode !== "title");
+        pauseOverlay.classList.toggle("hidden", uiMode !== "paused");
+        gameoverOverlay.classList.toggle("hidden", uiMode !== "gameover");
+        hudEl.classList.toggle("hidden", uiMode !== "playing" && uiMode !== "paused");
+        attractPill.classList.toggle("hidden", uiMode !== "attract");
+
+        if (uiMode === "playing") {
+          modePill.classList.toggle("hidden", manualMode);
+          modePill.textContent = "AUTOPILOT AI: ON (TAB FOR MANUAL)";
+        } else {
+          modePill.classList.add("hidden");
+        }
+        bossBarWrap.classList.toggle("hidden", !(boss.active && (uiMode === "playing" || uiMode === "paused")));
+        syncAudioState();
+      }
+
+      function enterPlaying(fromAttract) {
+        const wasTitleOrOver = uiMode === "title" || uiMode === "gameover";
+        uiMode = "playing";
+        manualMode = true;
+        clearKeys();
+        if (wasTitleOrOver && !fromAttract) resetRunState();
+        if (fromAttract) {
+          score = Math.floor(score);
+          shield = Math.max(shield, 100);
+          boostFuel = Math.max(boostFuel, 100);
+          invulnTimer = 1.2;
+        }
+        bgmStep = 0;
+        syncUiChrome();
+        playSfx("dropin");
+        showToast("PLAYER 1 JOINED!", 1.85);
+      }
+
+      function enterAttract() {
+        uiMode = "attract";
+        manualMode = false;
+        clearKeys();
+        syncUiChrome();
+      }
+
+      function setPaused(p) {
+        if (uiMode !== "playing" && uiMode !== "paused") return;
+        uiMode = p ? "paused" : "playing";
+        if (p) {
+          clearKeys();
+          pauseLabel.textContent = "SCORE " + Math.floor(score) + "  •  RINGS " + ringsClearedRun + "  •  KILLS " + dronesDownRun;
+        }
+        syncUiChrome();
+      }
+
+      function triggerGameOver() {
+        uiMode = "gameover";
+        manualMode = false;
+        clearKeys();
+        const finalScore = Math.floor(score);
+        if (finalScore > (savedScores.bestScore || 0)) savedScores.bestScore = finalScore;
+        if (ringsClearedRun > (savedScores.ringsCleared || 0)) savedScores.ringsCleared = ringsClearedRun;
+        if (dronesDownRun > (savedScores.dronesDown || 0)) savedScores.dronesDown = dronesDownRun;
+        saveValue(STORAGE_KEY_SCORES, savedScores);
+
+        document.getElementById("goScore").textContent = String(finalScore);
+        document.getElementById("goBest").textContent = String(Math.floor(savedScores.bestScore || 0));
+        document.getElementById("goRings").textContent = String(ringsClearedRun);
+        document.getElementById("goDrones").textContent = String(dronesDownRun);
+        playSfx("gameover");
+        syncUiChrome();
+      }
+
+      function triggerBarrelRoll(dirHint) {
+        if (barrelRollTimer > 0 || barrelRollCd > 0) return;
+        barrelRollTimer = 0.56;
+        barrelRollCd = 0.78;
+        barrelRollDir = dirHint !== 0 ? (dirHint > 0 ? 1 : -1) : (bankRoll >= 0 ? 1 : -1);
+        invulnTimer = Math.max(invulnTimer, 0.65);
+        playSfx("barrelRoll");
+      }
+
+      // Button Wiring
+      document.getElementById("playBtn").onclick = () => enterPlaying(false);
+      document.getElementById("attractBtn").onclick = enterAttract;
+      document.getElementById("resumeBtn").onclick = () => setPaused(false);
+      document.getElementById("restartBtn").onclick = () => {
+        resetRunState();
+        uiMode = "playing";
+        manualMode = true;
+        syncUiChrome();
+        showToast("SORTIE RESET", 1.2);
+      };
+      camBtn.onclick = () => {
+        camMode = (camMode + 1) % 2;
+        syncUiChrome();
+        showToast("CAMERA: " + CAM_NAMES[camMode], 1.15);
+      };
+      invBtn.onclick = () => {
+        invertY = !invertY;
+        saveValue(STORAGE_KEY_INVERT, invertY);
+        syncUiChrome();
+        showToast("INVERT-Y: " + (invertY ? "ON" : "OFF"), 1.25);
+      };
+      soundBtn.onclick = () => {
+        soundEnabled = !soundEnabled;
+        saveValue(STORAGE_KEY_SOUND, soundEnabled);
+        syncUiChrome();
+      };
+      aiBtn.onclick = () => {
+        manualMode = !manualMode;
+        setPaused(false);
+        showToast(manualMode ? "MANUAL CONTROL" : "AUTOPILOT AI: ON", 1.4);
+      };
+      crtBtn.onclick = () => {
+        crtEnabled = !crtEnabled;
+        saveValue(STORAGE_KEY_CRT, crtEnabled);
+        syncUiChrome();
+      };
+      document.getElementById("leaveBtn").onclick = leaveToGameVibes;
+      document.getElementById("goRestartBtn").onclick = () => {
+        resetRunState();
+        enterPlaying(false);
+      };
+      document.getElementById("goLeaveBtn").onclick = leaveToGameVibes;
+
+      // Keyboard Controls
+      window.addEventListener("keydown", (e) => {
+        const code = e.code;
+
+        // Native Screensaver Mode (?screensaver=1) attract handler:
+        // Space/Enter = seamless drop-in; ANY other key after 450ms grace exits immediately!
+        if (uiMode === "attract") {
+          if (code === "Space" || code === "Enter") {
+            e.preventDefault();
+            enterPlaying(true);
+            return;
+          }
+          if (isScreensaver) {
+            if (pastGraceWindow()) {
+              e.preventDefault();
+              exitScreensaver();
+            }
+            return;
+          }
+        }
+
+        if (code === "KeyV") {
+          e.preventDefault();
+          crtEnabled = !crtEnabled;
+          saveValue(STORAGE_KEY_CRT, crtEnabled);
+          syncUiChrome();
+          return;
+        }
+        if (code === "KeyC" && (uiMode === "playing" || uiMode === "attract" || uiMode === "paused")) {
+          e.preventDefault();
+          camMode = (camMode + 1) % 2;
+          syncUiChrome();
+          showToast("CAMERA: " + CAM_NAMES[camMode], 1.15);
+          return;
+        }
+        if (code === "KeyI" && (uiMode === "playing" || uiMode === "paused" || uiMode === "title")) {
+          e.preventDefault();
+          invertY = !invertY;
+          saveValue(STORAGE_KEY_INVERT, invertY);
+          syncUiChrome();
+          showToast("INVERT-Y: " + (invertY ? "ON" : "OFF"), 1.3);
+          return;
+        }
+        if (code === "KeyM") {
+          e.preventDefault();
+          soundEnabled = !soundEnabled;
+          saveValue(STORAGE_KEY_SOUND, soundEnabled);
+          syncUiChrome();
+          return;
+        }
+
+        if (uiMode === "title") {
+          if (code === "Escape" || code === "KeyQ") { e.preventDefault(); leaveToGameVibes(); }
+          else if (code === "Space" || code === "Enter") { e.preventDefault(); enterPlaying(false); }
+          else if (code === "Tab") { e.preventDefault(); enterAttract(); }
+          return;
+        }
+
+        if (uiMode === "attract") {
+          if (code === "Escape" || code === "KeyQ") {
+            e.preventDefault();
+            if (launchParam("cabinet") === "1" || bootAttract) leaveToGameVibes();
+            else { uiMode = "title"; syncUiChrome(); }
+          }
+          return;
+        }
+
+        if (uiMode === "paused") {
+          if (code === "Escape" || code === "KeyP" || code === "Space") { e.preventDefault(); setPaused(false); }
+          else if (code === "KeyQ") { e.preventDefault(); leaveToGameVibes(); }
+          else if (code === "KeyR") {
+            e.preventDefault();
+            resetRunState();
+            uiMode = "playing";
+            manualMode = true;
+            syncUiChrome();
+          } else if (code === "Tab") {
+            e.preventDefault();
+            manualMode = !manualMode;
+            setPaused(false);
+          }
+          return;
+        }
+
+        if (uiMode === "gameover") {
+          if (code === "Space" || code === "Enter" || code === "KeyR") {
+            e.preventDefault();
+            resetRunState();
+            enterPlaying(false);
+          } else if (code === "Escape" || code === "KeyQ") {
+            e.preventDefault();
+            leaveToGameVibes();
+          }
+          return;
+        }
+
+        // uiMode === "playing"
+        if (code === "Escape" || code === "KeyP") { e.preventDefault(); setPaused(true); return; }
+        if (code === "KeyQ") { e.preventDefault(); leaveToGameVibes(); return; }
+        if (code === "Tab") {
+          e.preventDefault();
+          manualMode = !manualMode;
+          clearKeys();
+          syncUiChrome();
+          showToast(manualMode ? "MANUAL CONTROL" : "AUTOPILOT AI: ON", 1.4);
+          return;
+        }
+        if (code === "KeyR") {
+          e.preventDefault();
+          resetRunState();
+          showToast("SORTIE RESET", 1.2);
+          return;
+        }
+
+        if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); keys.left = true; }
+        if (code === "ArrowRight" || code === "KeyD") { e.preventDefault(); keys.right = true; }
+        if (code === "ArrowUp" || code === "KeyW") { e.preventDefault(); keys.up = true; }
+        if (code === "ArrowDown" || code === "KeyS") { e.preventDefault(); keys.down = true; }
+        if (code === "Space") { e.preventDefault(); keys.fire = true; }
+        if (code === "ShiftLeft" || code === "ShiftRight") {
+          e.preventDefault();
+          if (!keys.boost && manualMode) {
+            const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+            triggerBarrelRoll(dir);
+          }
+          keys.boost = true;
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        const code = e.code;
+        if (code === "ArrowLeft" || code === "KeyA") keys.left = false;
+        if (code === "ArrowRight" || code === "KeyD") keys.right = false;
+        if (code === "ArrowUp" || code === "KeyW") keys.up = false;
+        if (code === "ArrowDown" || code === "KeyS") keys.down = false;
+        if (code === "Space") keys.fire = false;
+        if (code === "ShiftLeft" || code === "ShiftRight") keys.boost = false;
+      });
+
+      window.addEventListener("blur", clearKeys);
+
+      // --- Combat Helpers (Vulcan Cannon & Enemy Fire & Aim-Assist Lock) ---
+      function updateTargetLock() {
+        let best = null;
+        let bestScore = 999999;
+
+        const consider = (type, ref, wx, wy, wz) => {
+          const forwardDist = -wz;
+          if (forwardDist < 12 || forwardDist > 215) return;
+          const dx = wx - offsetX;
+          const dy = wy - altY;
+          const ang = Math.hypot(dx, dy) / forwardDist;
+          if (ang > 0.30) return; // generous ~17-degree lock-on cone
+          const metric = ang * 190 + forwardDist * 0.45;
+          if (metric < bestScore) {
+            bestScore = metric;
+            best = { type, ref, worldPos: new THREE.Vector3(wx, wy, wz), dist: forwardDist };
+          }
+        };
+
+        for (let i = 0; i < DRONE_COUNT; i++) {
+          const d = drones[i];
+          if (!d.alive) continue;
+          consider("DRONE", d, d.worldPos.x, d.worldPos.y, d.worldPos.z);
+        }
+        for (let i = 0; i < TURRET_COUNT; i++) {
+          const t = turrets[i];
+          if (!t.alive) continue;
+          consider("BEACON", t, t.worldPos.x, t.worldPos.y, t.worldPos.z);
+        }
+        if (boss.active) {
+          consider("CRUISER", boss, boss.worldPos.x, boss.worldPos.y, boss.worldPos.z);
+        }
+        lockedTarget = best;
+      }
+
+      function fireVulcanTwin() {
+        const sides = [-1.35, 1.35];
+        for (let k = 0; k < 2; k++) {
+          const b = bolts[boltCursor];
+          boltCursor = (boltCursor + 1) % BOLT_COUNT;
+          const sx = offsetX + sides[k] * Math.cos(bankRoll);
+          const sy = altY - 0.14 - sides[k] * Math.sin(bankRoll);
+          const sz = -1.6;
+          b.pos.set(sx, sy, sz);
+
+          // Generous aim-assist homing vector toward locked target
+          const boltSpeed = 270;
+          if (lockedTarget) {
+            const tx = lockedTarget.worldPos.x;
+            const ty = lockedTarget.worldPos.y;
+            const tz = lockedTarget.worldPos.z;
+            const dx = tx - sx;
+            const dy = ty - sy;
+            const dz = tz - sz;
+            const inv = 1.0 / Math.max(0.001, Math.hypot(dx, dy, dz));
+            b.vel.set(dx * inv * boltSpeed, dy * inv * boltSpeed, dz * inv * boltSpeed);
+          } else {
+            b.vel.set(
+              Math.sin(-bankRoll * 0.12) * 18,
+              Math.sin(pitchAngle) * boltSpeed * 0.85,
+              -boltSpeed
+            );
+          }
+          b.life = 1.15;
+          b.active = true;
+          b.mesh.position.copy(b.pos);
+          b.mesh.visible = true;
+        }
+        muzzleFlash = 0.065;
+        gunSide = 1 - gunSide;
+        playSfx("laser");
+      }
+
+      function spawnEnemyOrb(sx, sy, sz, speedMul) {
+        const e = enemyShots[eShotCursor];
+        eShotCursor = (eShotCursor + 1) % ESHOT_COUNT;
+        e.pos.set(sx, sy, sz);
+        const dx = offsetX - sx;
+        const dy = altY - sy;
+        const dz = 0 - sz;
+        const len = Math.max(0.001, Math.hypot(dx, dy, dz));
+        const orbSpd = (86 + speed * 0.32) * (speedMul || 1.0);
+        e.vel.set((dx / len) * orbSpd, (dy / len) * orbSpd, (dz / len) * orbSpd);
+        e.life = 2.6;
+        e.active = true;
+        e.mesh.position.copy(e.pos);
+        e.mesh.visible = true;
+      }
+
+      // --- Autopilot Auto-AI Pilot (Screensaver & Tab Autopilot) ---
+      function computeAutopilot(dt) {
+        // 1. Seek nearest upcoming warp ring first, else weave through canyon centerline
+        let goalX = Math.sin(elapsed * 0.52) * 7.5;
+        let goalY = 12.2 + Math.sin(elapsed * 0.7) * 2.5;
+        let nearestRing = null;
+        let minRingDs = 9999;
+
+        for (let i = 0; i < RING_COUNT; i++) {
+          const r = rings[i];
+          const ds = r.s - playerS;
+          if (!r.passed && ds > 4 && ds < 175 && ds < minRingDs) {
+            minRingDs = ds;
+            nearestRing = r;
+          }
+        }
+        if (nearestRing) {
+          goalX = nearestRing.offsetX;
+          goalY = nearestRing.altY;
+        } else if (boss.active) {
+          goalX = boss.offsetX * 0.85 + Math.sin(elapsed * 1.4) * 5.0;
+          goalY = boss.altY;
+        }
+
+        // 2. Dodge incoming enemy plasma orbs (and trigger stylish barrel roll!)
+        let wantRoll = false;
+        for (let i = 0; i < ESHOT_COUNT; i++) {
+          const es = enemyShots[i];
+          if (!es.active) continue;
+          if (es.pos.z < 2 && es.pos.z > -38) {
+            const dx = es.pos.x - offsetX;
+            const dy = es.pos.y - altY;
+            if (Math.hypot(dx, dy) < 6.0) {
+              goalX += dx >= 0 ? -9.0 : 9.0;
+              goalY += dy >= 0 ? -4.0 : 4.0;
+              if (es.pos.z > -18 && barrelRollCd <= 0) wantRoll = true;
+            }
+          }
+        }
+
+        // 3. Clamp goal safely inside canyon corridor
+        const rw = riverHalfWidth(playerS + 25);
+        goalX = Math.max(-(rw - 4.5), Math.min(rw - 4.5, goalX));
+        goalY = Math.max(6.2, Math.min(22.5, goalY));
+
+        const steerX = Math.max(-1, Math.min(1, (goalX - offsetX) * 0.14));
+        const pitchIn = Math.max(-1, Math.min(1, (goalY - altY) * 0.18));
+        const wantFire = lockedTarget !== null && lockedTarget.dist < 165;
+        const wantBoost = (boostFuel > 62 && nearestRing && minRingDs < 75 && Math.abs(goalX - offsetX) < 3.5);
+        return { steerX, pitchIn, fire: wantFire, boost: wantBoost, roll: wantRoll };
+      }
+
+      // --- Simulation Step ---
+      function stepSimulation(dt) {
+        if (hitstopTimer > 0) {
+          hitstopTimer = Math.max(0, hitstopTimer - dt);
+          shakeAmp = Math.max(0, shakeAmp - dt * 2.5);
+          return;
+        }
+
+        const isAuto = uiMode !== "playing" || !manualMode;
+        let steerIn = 0;
+        let pitchIn = 0;
+        let fireIn = false;
+        let boostIn = false;
+
+        if (isAuto) {
+          const ai = computeAutopilot(dt);
+          steerIn = ai.steerX;
+          pitchIn = ai.pitchIn;
+          fireIn = ai.fire;
+          boostIn = ai.boost;
+          if (ai.roll) triggerBarrelRoll(steerIn);
+        } else {
+          if (keys.left) steerIn -= 1;
+          if (keys.right) steerIn += 1;
+          const upDown = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
+          pitchIn = invertY ? -upDown : upDown;
+          fireIn = keys.fire;
+          boostIn = keys.boost;
+        }
+
+        // Barrel Roll & Afterburner
+        if (barrelRollTimer > 0) barrelRollTimer = Math.max(0, barrelRollTimer - dt);
+        if (barrelRollCd > 0) barrelRollCd = Math.max(0, barrelRollCd - dt);
+        if (muzzleFlash > 0) muzzleFlash = Math.max(0, muzzleFlash - dt);
+
+        boostActive = (boostIn || barrelRollTimer > 0.15) && boostFuel > 2;
+        if (boostActive) {
+          boostFuel = Math.max(0, boostFuel - 28.0 * dt);
+        } else {
+          boostFuel = Math.min(100, boostFuel + 9.5 * dt);
+        }
+
+        const targetSpd = boostActive ? 114.0 : 68.0;
+        const accel = targetSpd > speed ? 52.0 : 34.0;
+        if (speed < targetSpd) speed = Math.min(targetSpd, speed + accel * dt);
+        else speed = Math.max(targetSpd, speed - accel * dt);
+
+        // Crisp, Aerodynamically Smooth Arcade Flight Kinematics
+        const targetVelX = steerIn * (boostActive ? 32.0 : 26.5);
+        const targetVelY = pitchIn * 19.5;
+        const velEase = 1 - Math.exp(-8.5 * dt);
+        velX += (targetVelX - velX) * velEase;
+        velY += (targetVelY - velY) * velEase;
+
+        offsetX += velX * dt;
+        altY += velY * dt;
+
+        const targetBank = -steerIn * 0.64;
+        const targetPitch = pitchIn * 0.28;
+        const attEase = 1 - Math.exp(-6.8 * dt);
+        bankRoll += (targetBank - bankRoll) * attEase;
+        pitchAngle += (targetPitch - pitchAngle) * attEase;
+
+        // Advance forward along canyon
+        const ds = speed * dt;
+        playerS += ds;
+        if (uiMode === "playing") {
+          score += ds * (boostActive ? 1.8 : 1.0);
+        }
+
+        // Safe Canyon Corridor Bounds + Water Skim & Cliff Wall Deflection
+        const rw = riverHalfWidth(playerS);
+        const maxOffset = rw + Math.max(0, (altY - 5.0) * 0.55) - 2.2;
+        wallScrapeCd = Math.max(0, wallScrapeCd - dt);
+        if (Math.abs(offsetX) > maxOffset) {
+          const side = offsetX > 0 ? 1 : -1;
+          offsetX = side * maxOffset;
+          velX = -side * 7.5;
+          shakeAmp = Math.max(shakeAmp, 0.14);
+          if (wallScrapeCd <= 0) {
+            wallScrapeCd = 0.45;
+            emitBurst(offsetX + side * 1.5, altY, 0, 12, 14, 0.42);
+            if (uiMode === "playing" && invulnTimer <= 0) {
+              shield = Math.max(0, shield - 12);
+              invulnTimer = 0.65;
+              playSfx("damage");
+              showToast("CANYON WALL SCRAPE! -12%", 1.15);
+              if (shield <= 0) { triggerGameOver(); return; }
+            }
+          }
+        }
+
+        lowAltWarnCd = Math.max(0, lowAltWarnCd - dt);
+        if (altY < 2.8) {
+          altY = 2.8;
+          velY = Math.max(velY, 0.0);
+          // Cool river water spray particles when skimming low!
+          emitParticle(offsetX + (Math.random() - 0.5) * 3.0, 0.4, 2.2, (Math.random() - 0.5) * 8, 5 + Math.random() * 6, 14, 0.38);
+          if (lowAltWarnCd <= 0 && uiMode === "playing" && manualMode) {
+            lowAltWarnCd = 1.8;
+            showToast("LOW ALTITUDE — PULL UP!", 1.1);
+          }
+        } else if (altY < 5.0 && Math.random() < 0.45) {
+          emitParticle(offsetX + (Math.random() - 0.5) * 2.4, 0.35, 3.0, (Math.random() - 0.5) * 6, 3 + Math.random() * 4, 10, 0.32);
+        }
+        if (altY > 27.0) {
+          altY = 27.0;
+          velY = Math.min(velY, 0);
+        }
+
+        // Shield regen & invuln decay
+        if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+        else if (uiMode === "playing" && shield < 100) shield = Math.min(100, shield + 2.0 * dt);
+        shakeAmp = Math.max(0, shakeAmp - dt * 2.0);
+
+        const originX = canyonCenterX(playerS);
+
+        // Update Warp Rings
+        for (let i = 0; i < RING_COUNT; i++) {
+          const r = rings[i];
+          const rds = r.s - playerS;
+          if (!r.passed && Math.abs(rds) < 4.8) {
+            const dxy = Math.hypot(r.offsetX - offsetX, r.altY - altY);
+            if (dxy < 6.85) {
+              r.passed = true;
+              r.flash = 1.0;
+              boostFuel = Math.min(100, boostFuel + 38);
+              speed = Math.min(120, speed + 18);
+              shield = Math.min(100, shield + 15);
+              emitBurst(offsetX, altY, -1.5, 22, 18, 0.52);
+              if (uiMode === "playing") {
+                ringsClearedRun++;
+                ringChain++;
+                const pts = 300 + Math.min(5, ringChain - 1) * 50;
+                score += pts;
+                playSfx("ring");
+                showToast(ringChain > 1 ? ("WARP RING x" + ringChain + "! +" + pts) : ("WARP RING! +" + pts), 1.35);
+              }
+            }
+          }
+          if (r.flash > 0) r.flash = Math.max(0, r.flash - dt * 2.8);
+          if (rds < -22) {
+            if (!r.passed && uiMode === "playing") ringChain = 0;
+            let maxS = playerS + 420;
+            for (let j = 0; j < RING_COUNT; j++) if (rings[j].s > maxS) maxS = rings[j].s;
+            placeRing(r, maxS + 118);
+          }
+        }
+
+        // Update Recon Drones
+        for (let i = 0; i < DRONE_COUNT; i++) {
+          const d = drones[i];
+          d.phase += dt * 1.85;
+          d.offsetX = d.baseOffsetX + Math.sin(d.phase) * d.ampX;
+          d.altY = d.baseAltY + Math.cos(d.phase * 1.3) * 1.8;
+          const dds = d.s - playerS;
+          d.worldPos.set(canyonCenterX(d.s) - originX + d.offsetX, d.altY, -dds);
+
+          if (d.alive) {
+            d.fireCd -= dt;
+            if (d.fireCd <= 0 && dds > 42 && dds < 145) {
+              d.fireCd = 2.4 + rand() * 1.5;
+              spawnEnemyOrb(d.worldPos.x, d.worldPos.y, d.worldPos.z, 0.92);
+            }
+            // Player collision with drone
+            if (Math.abs(dds) < 3.6 && Math.hypot(d.worldPos.x - offsetX, d.worldPos.y - altY) < 3.4) {
+              d.alive = false;
+              emitBurst(d.worldPos.x, d.worldPos.y, d.worldPos.z, 26, 20, 0.55);
+              if (uiMode === "playing" && invulnTimer <= 0) {
+                shield = Math.max(0, shield - 26);
+                invulnTimer = 1.25;
+                hitstopTimer = 0.055;
+                shakeAmp = 0.52;
+                playSfx("damage");
+                showToast("DRONE IMPACT! SHIELD -26%", 1.3);
+                if (shield <= 0) { triggerGameOver(); return; }
+              }
+            }
+          }
+          if (dds < -25) {
+            let maxS = playerS + 380;
+            for (let j = 0; j < DRONE_COUNT; j++) if (drones[j].s > maxS) maxS = drones[j].s;
+            placeDrone(d, maxS + 90);
+          }
+        }
+
+        // Update Canyon Turret Beacons
+        for (let i = 0; i < TURRET_COUNT; i++) {
+          const t = turrets[i];
+          const tds = t.s - playerS;
+          t.worldPos.set(canyonCenterX(t.s) - originX + t.offsetX, t.baseY + 8.4, -tds);
+          if (t.alive) {
+            t.fireCd -= dt;
+            if (t.fireCd <= 0 && tds > 55 && tds < 165) {
+              t.fireCd = 2.6 + rand() * 1.4;
+              spawnEnemyOrb(t.worldPos.x, t.worldPos.y, t.worldPos.z, 0.88);
+            }
+          }
+          if (tds < -30) {
+            let maxS = playerS + 440;
+            for (let j = 0; j < TURRET_COUNT; j++) if (turrets[j].s > maxS) maxS = turrets[j].s;
+            placeTurret(t, maxS + 145);
+          }
+        }
+
+        // Periodic Canyon Cruiser Boss
+        if (!boss.active && playerS >= boss.nextSpawnS) {
+          boss.active = true;
+          boss.wave++;
+          boss.maxHp = 26 + (boss.wave - 1) * 8;
+          boss.hp = boss.maxHp;
+          boss.relS = 190; // flies in dramatically from horizon!
+          boss.offsetX = 0;
+          boss.altY = 14.0;
+          boss.phase = 0;
+          boss.fireCd = 2.0;
+          bossGroup.visible = true;
+          bossLabel.textContent = "CANYON CRUISER MK-" + boss.wave;
+          syncUiChrome();
+          playSfx("bossAlert");
+          if (uiMode === "playing") showToast("WARNING: CANYON CRUISER AHEAD!", 2.1);
+        }
+        if (boss.active) {
+          boss.phase += dt * 0.95;
+          boss.relS += (84.0 - boss.relS) * Math.min(1, 1.8 * dt);
+          boss.offsetX = Math.sin(boss.phase) * 9.5;
+          boss.altY = 13.5 + Math.sin(boss.phase * 1.4) * 3.8;
+          const bs = playerS + boss.relS;
+          boss.worldPos.set(canyonCenterX(bs) - originX + boss.offsetX, boss.altY, -boss.relS);
+          if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt * 6);
+
+          boss.fireCd -= dt;
+          if (boss.fireCd <= 0 && boss.relS < 110) {
+            boss.fireCd = 1.65;
+            spawnEnemyOrb(boss.worldPos.x - 6.8, boss.worldPos.y - 0.5, boss.worldPos.z + 6, 1.0);
+            spawnEnemyOrb(boss.worldPos.x + 6.8, boss.worldPos.y - 0.5, boss.worldPos.z + 6, 1.0);
+          }
+        }
+
+        // Update Target Lock & Player Vulcan Cannon Firing
+        updateTargetLock();
+        if (fireCd > 0) fireCd -= dt;
+        if (fireIn && fireCd <= 0) {
+          fireCd = 0.115;
+          fireVulcanTwin();
+        }
+
+        // Step Player Plasma Bolts & Hit Detection
+        for (let i = 0; i < BOLT_COUNT; i++) {
+          const b = bolts[i];
+          if (!b.active) continue;
+          b.life -= dt;
+          b.pos.addScaledVector(b.vel, dt);
+          b.mesh.position.copy(b.pos);
+
+          let hit = false;
+          // Check Drones
+          for (let j = 0; j < DRONE_COUNT; j++) {
+            const d = drones[j];
+            if (!d.alive) continue;
+            if (b.pos.distanceToSquared(d.worldPos) < 12.5) {
+              d.hp--;
+              hit = true;
+              emitBurst(b.pos.x, b.pos.y, b.pos.z, 8, 12, 0.30);
+              if (d.hp <= 0) {
+                d.alive = false;
+                emitBurst(d.worldPos.x, d.worldPos.y, d.worldPos.z, 26, 22, 0.58);
+                if (uiMode === "playing") {
+                  dronesDownRun++;
+                  score += 200;
+                  playSfx("explode");
+                  showToast("RECON DRONE DOWN! +200", 1.05);
+                }
+              } else {
+                playSfx("hit");
+              }
+              break;
+            }
+          }
+          // Check Turret Beacons
+          if (!hit) {
+            for (let j = 0; j < TURRET_COUNT; j++) {
+              const t = turrets[j];
+              if (!t.alive) continue;
+              if (b.pos.distanceToSquared(t.worldPos) < 16.0) {
+                t.hp--;
+                hit = true;
+                emitBurst(b.pos.x, b.pos.y, b.pos.z, 9, 13, 0.32);
+                if (t.hp <= 0) {
+                  t.alive = false;
+                  emitBurst(t.worldPos.x, t.worldPos.y, t.worldPos.z, 30, 24, 0.62);
+                  if (uiMode === "playing") {
+                    dronesDownRun++;
+                    score += 250;
+                    playSfx("explode");
+                    showToast("BEACON DESTROYED! +250", 1.1);
+                  }
+                } else {
+                  playSfx("hit");
+                }
+                break;
+              }
+            }
+          }
+          // Check Canyon Cruiser Boss
+          if (!hit && boss.active) {
+            const dx = b.pos.x - boss.worldPos.x;
+            const dy = b.pos.y - boss.worldPos.y;
+            const dz = b.pos.z - boss.worldPos.z;
+            if (Math.abs(dx) < 10.5 && Math.abs(dy) < 4.5 && Math.abs(dz) < 11.5) {
+              boss.hp--;
+              boss.hitFlash = 1.0;
+              hit = true;
+              emitBurst(b.pos.x, b.pos.y, b.pos.z, 10, 15, 0.35);
+              if (boss.hp <= 0) {
+                boss.active = false;
+                boss.nextSpawnS = playerS + 2900;
+                bossGroup.visible = false;
+                shakeAmp = 0.72;
+                emitBurst(boss.worldPos.x, boss.worldPos.y, boss.worldPos.z, 65, 38, 0.95);
+                emitBurst(boss.worldPos.x - 6, boss.worldPos.y + 1, boss.worldPos.z, 30, 28, 0.80);
+                emitBurst(boss.worldPos.x + 6, boss.worldPos.y - 1, boss.worldPos.z, 30, 28, 0.80);
+                shield = 100;
+                boostFuel = 100;
+                syncUiChrome();
+                if (uiMode === "playing") {
+                  dronesDownRun++;
+                  score += 2000;
+                  playSfx("bossKill");
+                  showToast("CRUISER DESTROYED! +2000", 2.1);
+                }
+              } else {
+                playSfx("hit");
+              }
+            }
+          }
+
+          if (hit || b.life <= 0) {
+            b.active = false;
+            b.mesh.visible = false;
+          }
+        }
+
+        // Step Enemy Plasma Orbs & Player Deflection / Hit
+        for (let i = 0; i < ESHOT_COUNT; i++) {
+          const es = enemyShots[i];
+          if (!es.active) continue;
+          es.life -= dt;
+          es.pos.addScaledVector(es.vel, dt);
+          es.mesh.position.copy(es.pos);
+
+          const distToJet = Math.hypot(es.pos.x - offsetX, es.pos.y - altY, es.pos.z);
+          if (distToJet < 2.8) {
+            if (barrelRollTimer > 0) {
+              // Barrel roll deflects enemy plasma!
+              es.vel.set((Math.random() - 0.5) * 90, 40, -140);
+              emitBurst(es.pos.x, es.pos.y, es.pos.z, 10, 14, 0.32);
+              if (uiMode === "playing") {
+                score += 100;
+                showToast("BARREL ROLL DEFLECT! +100", 1.1);
+              }
+            } else {
+              es.active = false;
+              es.mesh.visible = false;
+              if (uiMode === "playing" && invulnTimer <= 0) {
+                shield = Math.max(0, shield - 22);
+                invulnTimer = 1.15;
+                hitstopTimer = 0.05;
+                shakeAmp = 0.48;
+                playSfx("damage");
+                emitBurst(offsetX, altY, 0, 20, 18, 0.45);
+                showToast("PLASMA HIT! SHIELD -22%", 1.25);
+                if (shield <= 0) { triggerGameOver(); return; }
+              }
+            }
+          }
+          if (es.life <= 0 || es.pos.z > 20) {
+            es.active = false;
+            es.mesh.visible = false;
+          }
+        }
+
+        // Update Jet Engine & Air Rush Audio
+        if (audioCtx && isAudioActive()) {
+          const now = audioCtx.currentTime;
+          const spdNorm = Math.max(0, Math.min(1, (speed - 62) / 56));
+          const baseF = 76 + spdNorm * 68 + (boostActive ? 34 : 0);
+          jetOscA.frequency.setTargetAtTime(baseF, now, 0.05);
+          jetOscB.frequency.setTargetAtTime(baseF * 2.01, now, 0.05);
+          jetFilter.frequency.setTargetAtTime(280 + spdNorm * 620 + (boostActive ? 450 : 0), now, 0.06);
+          jetGain.gain.setTargetAtTime(0.042 + spdNorm * 0.032, now, 0.05);
+
+          rushFilter.frequency.setTargetAtTime(boostActive ? 1150 : 480, now, 0.06);
+          rushGain.gain.setTargetAtTime(boostActive ? 0.085 : 0.022, now, 0.05);
+        }
+
+        if (toastTimer > 0) {
+          toastTimer -= dt;
+          if (toastTimer <= 0) toastBanner.classList.remove("visible");
+        }
+      }
+
+      // --- 3D Scene Sync & Glass Cockpit HUD Renderer ---
+      const projVec = new THREE.Vector3();
+      function projectToScreen(wx, wy, wz) {
+        projVec.set(wx, wy, wz).project(camera);
+        if (projVec.z > 1.0 || projVec.z < -1.0) return null;
+        return {
+          x: (projVec.x * 0.5 + 0.5) * window.innerWidth,
+          y: (-projVec.y * 0.5 + 0.5) * window.innerHeight,
+        };
+      }
+
+      function drawCockpitAndReticle() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        hudCtx.clearRect(0, 0, w, h);
+
+        if (uiMode === "title" || uiMode === "gameover") return;
+
+        const hudGreen = currentPal.isLight ? currentPal.accent : currentPal.brightGreen;
+        const hudCyan = currentPal.brightCyan;
+        const hudRed = currentPal.brightRed;
+        const hudYellow = currentPal.brightYellow;
+
+        // 1. Glass Cockpit HUD Overlay (when Camera === COCKPIT)
+        if (camMode === 1) {
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          const scale = Math.min(w, h) / 720;
+
+          hudCtx.save();
+          // Subtle glass canopy frame corners
+          hudCtx.strokeStyle = hudCyan;
+          hudCtx.globalAlpha = 0.22;
+          hudCtx.lineWidth = 2;
+          hudCtx.beginPath();
+          hudCtx.moveTo(0, h * 0.14); hudCtx.lineTo(w * 0.09, 0);
+          hudCtx.moveTo(w, h * 0.14); hudCtx.lineTo(w * 0.91, 0);
+          hudCtx.moveTo(0, h * 0.86); hudCtx.lineTo(w * 0.12, h);
+          hudCtx.moveTo(w, h * 0.86); hudCtx.lineTo(w * 0.88, h);
+          hudCtx.stroke();
+
+          // Pitch Ladder & Artificial Horizon (clipped to central HUD glass region)
+          hudCtx.save();
+          hudCtx.beginPath();
+          hudCtx.rect(cx - 210 * scale, cy - 165 * scale, 420 * scale, 330 * scale);
+          hudCtx.clip();
+
+          hudCtx.translate(cx, cy);
+          hudCtx.rotate(bankRoll * 0.45);
+          const pitchPxPerRad = 360 * scale;
+          const pitchOffset = pitchAngle * pitchPxPerRad;
+
+          hudCtx.strokeStyle = hudGreen;
+          hudCtx.fillStyle = hudGreen;
+          hudCtx.font = "bold " + Math.round(11 * scale) + "px monospace";
+          hudCtx.globalAlpha = 0.72;
+          hudCtx.lineWidth = 1.6;
+
+          for (let deg = -30; deg <= 30; deg += 10) {
+            const rad = (deg * Math.PI) / 180;
+            const y = pitchOffset - rad * pitchPxPerRad;
+            if (Math.abs(y) > 210 * scale) continue;
+
+            if (deg === 0) {
+              // Full artificial horizon line with center gap
+              hudCtx.beginPath();
+              hudCtx.moveTo(-175 * scale, y); hudCtx.lineTo(-34 * scale, y);
+              hudCtx.moveTo(34 * scale, y); hudCtx.lineTo(175 * scale, y);
+              hudCtx.stroke();
+            } else {
+              const halfW = 76 * scale;
+              const gap = 30 * scale;
+              const tick = deg > 0 ? 7 * scale : -7 * scale;
+              if (deg < 0) hudCtx.setLineDash([7 * scale, 5 * scale]);
+              else hudCtx.setLineDash([]);
+              hudCtx.beginPath();
+              hudCtx.moveTo(-halfW, y + tick); hudCtx.lineTo(-halfW, y); hudCtx.lineTo(-gap, y);
+              hudCtx.moveTo(gap, y); hudCtx.lineTo(halfW, y); hudCtx.lineTo(halfW, y + tick);
+              hudCtx.stroke();
+              hudCtx.setLineDash([]);
+              hudCtx.textAlign = "right";
+              hudCtx.fillText((deg > 0 ? "+" : "") + deg, -halfW - 6 * scale, y + 4 * scale);
+              hudCtx.textAlign = "left";
+              hudCtx.fillText((deg > 0 ? "+" : "") + deg, halfW + 6 * scale, y + 4 * scale);
+            }
+          }
+          hudCtx.restore();
+
+          // Center Boresight Waterline (-v-) & Flight Path Vector
+          hudCtx.strokeStyle = hudCyan;
+          hudCtx.globalAlpha = 0.88;
+          hudCtx.lineWidth = 2;
+          hudCtx.beginPath();
+          hudCtx.moveTo(cx - 22 * scale, cy); hudCtx.lineTo(cx - 9 * scale, cy);
+          hudCtx.lineTo(cx, cy + 7 * scale); hudCtx.lineTo(cx + 9 * scale, cy);
+          hudCtx.lineTo(cx + 22 * scale, cy);
+          hudCtx.stroke();
+
+          const fpvX = cx + velX * 1.45 * scale;
+          const fpvY = cy - velY * 1.65 * scale;
+          hudCtx.strokeStyle = hudGreen;
+          hudCtx.beginPath();
+          hudCtx.arc(fpvX, fpvY, 7 * scale, 0, Math.PI * 2);
+          hudCtx.moveTo(fpvX - 18 * scale, fpvY); hudCtx.lineTo(fpvX - 7 * scale, fpvY);
+          hudCtx.moveTo(fpvX + 7 * scale, fpvY); hudCtx.lineTo(fpvX + 18 * scale, fpvY);
+          hudCtx.moveTo(fpvX, fpvY - 7 * scale); hudCtx.lineTo(fpvX, fpvY - 14 * scale);
+          hudCtx.stroke();
+
+          // Top Heading Tape
+          const headingDeg = ((Math.atan(canyonSlopeX(playerS)) * 180 / Math.PI + velX * 0.45) % 360 + 360) % 360;
+          const tapeW = 280 * scale;
+          const tapeY = Math.max(78, h * 0.11);
+          hudCtx.save();
+          hudCtx.beginPath();
+          hudCtx.rect(cx - tapeW * 0.5, tapeY - 22 * scale, tapeW, 38 * scale);
+          hudCtx.clip();
+
+          hudCtx.strokeStyle = hudGreen;
+          hudCtx.fillStyle = hudGreen;
+          hudCtx.globalAlpha = 0.78;
+          hudCtx.lineWidth = 1.4;
+          hudCtx.beginPath();
+          hudCtx.moveTo(cx - tapeW * 0.5, tapeY + 10 * scale);
+          hudCtx.lineTo(cx + tapeW * 0.5, tapeY + 10 * scale);
+          hudCtx.stroke();
+
+          const pxPerDeg = 3.8 * scale;
+          const startDeg = Math.floor((headingDeg - 42) / 5) * 5;
+          hudCtx.font = "bold " + Math.round(10 * scale) + "px monospace";
+          hudCtx.textAlign = "center";
+          const cardinals = { 0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW" };
+          for (let d = startDeg; d <= headingDeg + 42; d += 5) {
+            const x = cx + (d - headingDeg) * pxPerDeg;
+            const normD = ((d % 360) + 360) % 360;
+            const major = normD % 15 === 0;
+            hudCtx.beginPath();
+            hudCtx.moveTo(x, tapeY + 10 * scale);
+            hudCtx.lineTo(x, tapeY + (major ? 1 * scale : 5 * scale));
+            hudCtx.stroke();
+            if (major) {
+              const lbl = cardinals[normD] || String(normD).padStart(3, "0");
+              hudCtx.fillText(lbl, x, tapeY - 4 * scale);
+            }
+          }
+          hudCtx.restore();
+
+          // Heading Center Caret
+          hudCtx.strokeStyle = hudCyan;
+          hudCtx.fillStyle = hudCyan;
+          hudCtx.globalAlpha = 0.92;
+          hudCtx.beginPath();
+          hudCtx.moveTo(cx, tapeY + 12 * scale);
+          hudCtx.lineTo(cx - 6 * scale, tapeY + 20 * scale);
+          hudCtx.lineTo(cx + 6 * scale, tapeY + 20 * scale);
+          hudCtx.closePath();
+          hudCtx.fill();
+
+          // Left Airspeed Bracket & Right Altitude Bracket
+          const kts = Math.round(speed * 7.8);
+          const altFt = Math.round(altY * 36);
+          const sideOff = 235 * scale;
+          hudCtx.strokeStyle = hudGreen;
+          hudCtx.fillStyle = hudGreen;
+          hudCtx.globalAlpha = 0.78;
+          hudCtx.lineWidth = 1.5;
+          hudCtx.font = "bold " + Math.round(12 * scale) + "px monospace";
+
+          // Airspeed Box (Left)
+          hudCtx.strokeRect(cx - sideOff - 68 * scale, cy - 14 * scale, 64 * scale, 28 * scale);
+          hudCtx.textAlign = "right";
+          hudCtx.fillText(String(kts), cx - sideOff - 10 * scale, cy + 4 * scale);
+          hudCtx.font = "bold " + Math.round(9 * scale) + "px monospace";
+          hudCtx.fillText(boostActive ? "AFTERBURN" : "MACH " + (kts / 660).toFixed(2), cx - sideOff - 6 * scale, cy + 28 * scale);
+
+          // Altitude Box (Right)
+          hudCtx.font = "bold " + Math.round(12 * scale) + "px monospace";
+          hudCtx.strokeRect(cx + sideOff + 4 * scale, cy - 14 * scale, 64 * scale, 28 * scale);
+          hudCtx.textAlign = "left";
+          hudCtx.fillText(String(altFt), cx + sideOff + 10 * scale, cy + 4 * scale);
+          hudCtx.font = "bold " + Math.round(9 * scale) + "px monospace";
+          hudCtx.fillStyle = altY < 4.5 ? hudRed : hudGreen;
+          hudCtx.fillText(altY < 4.5 ? "PULL UP!" : "RAD ALT", cx + sideOff + 6 * scale, cy + 28 * scale);
+
+          // Subtle Next Warp Ring Diamond Chevron
+          let nextRing = null;
+          let bestRds = 9999;
+          for (let i = 0; i < RING_COUNT; i++) {
+            const r = rings[i];
+            const rds = r.s - playerS;
+            if (!r.passed && rds > 6 && rds < bestRds) { bestRds = rds; nextRing = r; }
+          }
+          if (nextRing) {
+            const rp = projectToScreen(canyonCenterX(nextRing.s) - canyonCenterX(playerS) + nextRing.offsetX, nextRing.altY, -bestRds);
+            if (rp) {
+              hudCtx.strokeStyle = hudCyan;
+              hudCtx.globalAlpha = 0.65;
+              hudCtx.lineWidth = 1.5;
+              hudCtx.beginPath();
+              hudCtx.arc(rp.x, rp.y, 11 * scale, 0, Math.PI * 2);
+              hudCtx.stroke();
+            }
+          }
+
+          hudCtx.restore();
+        }
+
+        // 2. Target Lock Diamond Overlay (Crisp in BOTH Cockpit & Chase Modes!)
+        if (lockedTarget) {
+          const sp = projectToScreen(lockedTarget.worldPos.x, lockedTarget.worldPos.y, lockedTarget.worldPos.z);
+          if (sp && sp.x > -40 && sp.x < w + 40 && sp.y > -40 && sp.y < h + 40) {
+            const pulse = 1.0 + 0.12 * Math.sin(elapsed * 18);
+            const sz = (lockedTarget.type === "CRUISER" ? 24 : 16) * pulse;
+            hudCtx.save();
+            hudCtx.translate(sp.x, sp.y);
+            hudCtx.strokeStyle = lockedTarget.type === "CRUISER" ? hudYellow : hudRed;
+            hudCtx.fillStyle = lockedTarget.type === "CRUISER" ? hudYellow : hudRed;
+            hudCtx.lineWidth = 2;
+            hudCtx.globalAlpha = 0.92;
+
+            // Rotating Diamond Lock Bracket
+            hudCtx.beginPath();
+            hudCtx.moveTo(0, -sz);
+            hudCtx.lineTo(sz, 0);
+            hudCtx.lineTo(0, sz);
+            hudCtx.lineTo(-sz, 0);
+            hudCtx.closePath();
+            hudCtx.stroke();
+
+            // Center dot
+            hudCtx.beginPath();
+            hudCtx.arc(0, 0, 2.2, 0, Math.PI * 2);
+            hudCtx.fill();
+
+            // Telemetry Tag
+            hudCtx.font = "bold 10px monospace";
+            hudCtx.textAlign = "left";
+            hudCtx.fillText(lockedTarget.type + " " + Math.round(lockedTarget.dist) + "M", sz + 6, -4);
+            hudCtx.fillStyle = hudCyan;
+            hudCtx.fillText("LOCK", sz + 6, 8);
+            hudCtx.restore();
+          }
+        }
+      }
+
+      function updateSceneVisuals(dt) {
+        const originX = canyonCenterX(playerS);
+        const playerSMod = playerS % 6000.0;
+
+        // 1. Ring-Buffer Canyon Terrain Chunks (worldChunk % CHUNK_COUNT — ZERO popping/morphing!)
+        const baseChunk = Math.floor((playerS - CHUNK_LEN) / CHUNK_LEN);
+        for (let i = 0; i < CHUNK_COUNT; i++) {
+          const wc = baseChunk + i;
+          const slot = ((wc % CHUNK_COUNT) + CHUNK_COUNT) % CHUNK_COUNT;
+          const chunk = terrainChunks[slot];
+          if (chunk.worldChunk !== wc) {
+            populateTerrainChunk(chunk, wc);
+          }
+          chunk.mesh.position.set(-originX, 0, -(wc * CHUNK_LEN - playerS));
+        }
+
+        // 2. Curved Canyon River Ribbon
+        const rPosArr = riverGeo.attributes.position.array;
+        const rWsArr = riverGeo.attributes.aWorldS.array;
+        for (let iz = 0; iz <= RIVER_SEG_Z; iz++) {
+          const ds = RIVER_DS_START + (iz / RIVER_SEG_Z) * RIVER_LEN;
+          const s = playerS + ds;
+          const cx = canyonCenterX(s) - originX;
+          const rw = riverHalfWidth(s) + 2.4;
+          const z = -ds;
+          const ws = playerSMod + ds;
+          for (let ix = 0; ix <= RIVER_SEG_X; ix++) {
+            const u = (ix / RIVER_SEG_X - 0.5) * 2.0;
+            const idx = iz * (RIVER_SEG_X + 1) + ix;
+            rPosArr[idx * 3] = cx + u * rw;
+            rPosArr[idx * 3 + 1] = 0.0;
+            rPosArr[idx * 3 + 2] = z;
+            rWsArr[idx] = ws;
+          }
+        }
+        riverGeo.attributes.position.needsUpdate = true;
+        riverGeo.attributes.aWorldS.needsUpdate = true;
+
+        riverUniforms.uTime.value = elapsed;
+        riverUniforms.uJetX.value = offsetX;
+        riverUniforms.uJetAlt.value = altY;
+        riverUniforms.uBoostGlow.value += ((boostActive ? 1.0 : 0.0) - riverUniforms.uBoostGlow.value) * Math.min(1, 8 * dt);
+        terrainUniforms.uTime.value = elapsed;
+        skyUniforms.uTime.value = elapsed;
+
+        // 3. Ring-Buffer Layered Volumetric-Style Cloud Decks (worldCloudChunk % CLOUD_CHUNKS!)
+        const baseCloudChunk = Math.floor((playerS - CLOUD_CHUNK_LEN) / CLOUD_CHUNK_LEN);
+        for (let i = 0; i < CLOUD_CHUNKS; i++) {
+          const wc = baseCloudChunk + i;
+          const slot = ((wc % CLOUD_CHUNKS) + CLOUD_CHUNKS) % CLOUD_CHUNKS;
+          const cc = cloudChunks[slot];
+          if (cc.worldChunk !== wc) {
+            populateCloudChunk(cc, wc);
+          }
+          cc.group.position.set(-originX, 0, -(wc * CLOUD_CHUNK_LEN - playerS));
+          for (let c = 0; c < cc.items.length; c++) {
+            const it = cc.items[c];
+            // Continuous gentle lateral cloud drift
+            const drift = Math.sin(elapsed * 0.08 * it.driftSpd + wc * 1.7 + c) * 16.0;
+            it.mesh.position.set(it.baseX + drift, it.baseY, it.localZ);
+          }
+        }
+
+        // 4. Sync O-Maze Warp Rings, Drones, Turret Beacons & Cruiser Boss
+        for (let i = 0; i < RING_COUNT; i++) {
+          const r = rings[i];
+          const rds = r.s - playerS;
+          r.group.visible = rds > -18 && rds < 440;
+          r.group.position.set(canyonCenterX(r.s) - originX + r.offsetX, r.altY, -rds);
+          r.group.rotation.y = -Math.atan(canyonSlopeX(r.s));
+          r.spinGroup.rotation.z = elapsed * (r.passed ? 4.2 : 0.95) + i;
+          const sc = 1.0 + r.flash * 0.45;
+          r.group.scale.set(sc, sc, sc);
+        }
+
+        for (let i = 0; i < DRONE_COUNT; i++) {
+          const d = drones[i];
+          d.group.visible = d.alive && (d.s - playerS) > -15 && (d.s - playerS) < 420;
+          d.group.position.copy(d.worldPos);
+          d.group.rotation.z = Math.cos(d.phase) * 0.42;
+          d.group.rotation.y = Math.sin(d.phase * 0.7) * 0.25;
+        }
+
+        for (let i = 0; i < TURRET_COUNT; i++) {
+          const t = turrets[i];
+          const tds = t.s - playerS;
+          t.group.visible = t.alive && tds > -22 && tds < 430;
+          t.group.position.set(canyonCenterX(t.s) - originX + t.offsetX, t.baseY, -tds);
+          t.orb.rotation.y = elapsed * 2.4 + i;
+          t.orb.rotation.x = elapsed * 1.6;
+          t.ring.rotation.z = -elapsed * 1.8;
+        }
+
+        if (boss.active) {
+          bossGroup.position.copy(boss.worldPos);
+          bossGroup.rotation.z = -Math.cos(boss.phase) * 0.16;
+          bossGroup.rotation.y = -Math.atan(canyonSlopeX(playerS + boss.relS));
+          bossCore.rotation.y = elapsed * 2.5;
+          bossCoreMat.color.set(boss.hitFlash > 0.25 ? "#ffffff" : currentPal.brightYellow);
+          bossFill.style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + "%";
+        }
+
+        // 5. Player Delta Fighter Jet Transform, Afterburner, Muzzle Flash & Wingtip Contrails
+        const rollSpin = barrelRollTimer > 0
+          ? barrelRollDir * (1.0 - barrelRollTimer / 0.56) * Math.PI * 2.0
+          : 0;
+        const slopeYaw = -Math.atan(canyonSlopeX(playerS)) * 0.32;
+        jetGroup.position.set(offsetX, altY, 0);
+        jetGroup.rotation.set(pitchAngle, slopeYaw, bankRoll + rollSpin);
+        jetRimLight.position.set(offsetX, altY + 2.2, 3.2);
+
+        const hideJet = camMode === 1;
+        jetBodyGroup.visible = !hideJet;
+        contrailL.mesh.visible = !hideJet;
+        contrailR.mesh.visible = !hideJet;
+
+        shieldHaloMat.opacity = (invulnTimer > 0 || barrelRollTimer > 0)
+          ? (0.24 + 0.18 * Math.sin(elapsed * 28))
+          : 0.0;
+        muzzleMat.opacity = muzzleFlash > 0 ? 0.92 : 0.0;
+
+        // Animated twin afterburner cones
+        const abPulse = boostActive ? (1.85 + Math.sin(elapsed * 52) * 0.35) : (0.72 + Math.sin(elapsed * 28) * 0.12);
+        const abRad = boostActive ? 1.35 : 0.88;
+        abL.scale.set(abRad, abRad, abPulse);
+        abR.scale.set(abRad, abRad, abPulse);
+
+        // Wingtip Contrail Ribbons in Real World Coordinates!
+        jetGroup.updateMatrixWorld(true);
+        tmpTipL.copy(wingtipLocalL).applyMatrix4(jetGroup.matrixWorld);
+        tmpTipR.copy(wingtipLocalR).applyMatrix4(jetGroup.matrixWorld);
+
+        const trailStepZ = speed * dt * 0.58;
+        for (let i = CONTRAIL_PTS - 1; i > 0; i--) {
+          contrailHist[i].lx = contrailHist[i - 1].lx;
+          contrailHist[i].ly = contrailHist[i - 1].ly;
+          contrailHist[i].lz = contrailHist[i - 1].lz + trailStepZ;
+          contrailHist[i].rx = contrailHist[i - 1].rx;
+          contrailHist[i].ry = contrailHist[i - 1].ry;
+          contrailHist[i].rz = contrailHist[i - 1].rz + trailStepZ;
+        }
+        contrailHist[0] = {
+          lx: tmpTipL.x, ly: tmpTipL.y, lz: tmpTipL.z,
+          rx: tmpTipR.x, ry: tmpTipR.y, rz: tmpTipR.z,
+        };
+        const lArr = contrailL.geo.attributes.position.array;
+        const rArr = contrailR.geo.attributes.position.array;
+        const ribW = boostActive ? 0.20 : 0.11;
+        for (let i = 0; i < CONTRAIL_PTS; i++) {
+          const p = contrailHist[i];
+          const taper = (1.0 - i / CONTRAIL_PTS) * ribW;
+          const b = i * 6;
+          lArr[b] = p.lx; lArr[b + 1] = p.ly + taper; lArr[b + 2] = p.lz;
+          lArr[b + 3] = p.lx; lArr[b + 4] = p.ly - taper; lArr[b + 5] = p.lz;
+          rArr[b] = p.rx; rArr[b + 1] = p.ry + taper; rArr[b + 2] = p.rz;
+          rArr[b + 3] = p.rx; rArr[b + 4] = p.ry - taper; rArr[b + 5] = p.rz;
+        }
+        contrailL.geo.attributes.position.needsUpdate = true;
+        contrailR.geo.attributes.position.needsUpdate = true;
+        const cOp = (boostActive ? 0.68 : 0.36) * (currentPal.isLight ? 0.62 : 1.0);
+        contrailL.mat.opacity = cOp;
+        contrailR.mat.opacity = cOp;
+
+        // 6. Silky Damped Camera Modes (0: HERO CHASE, 1: GLASS COCKPIT HUD)
+        const aheadX = canyonCenterX(playerS + 55.0) - originX;
+        const shakeX = Math.sin(elapsed * 47.0) * shakeAmp * 0.55;
+        const shakeY = Math.cos(elapsed * 59.0) * shakeAmp * 0.38;
+
+        const targetFov = boostActive ? 76 : (camMode === 1 ? 66 : 62);
+        camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-6.5 * dt));
+        camera.updateProjectionMatrix();
+
+        const camEase = 1 - Math.exp(-(camMode === 1 ? 14.0 : 7.2) * dt);
+        const lookEase = 1 - Math.exp(-6.0 * dt);
+        if (camMode === 0) {
+          const tPosX = offsetX * 0.80;
+          const tPosY = altY + 2.85;
+          const tLookX = offsetX * 0.64 + aheadX * 0.22;
+          const tLookY = altY + 0.55 + pitchAngle * 6.5;
+          const tRoll = bankRoll * 0.12;
+          camPosX += (tPosX - camPosX) * camEase;
+          camPosY += (tPosY - camPosY) * camEase;
+          camLookX += (tLookX - camLookX) * lookEase;
+          camLookY += (tLookY - camLookY) * lookEase;
+          camRoll += (tRoll - camRoll) * lookEase;
+          camera.position.set(camPosX + shakeX, camPosY + shakeY, 10.6);
+          camera.lookAt(camLookX, camLookY, -46.0);
+          camera.rotateZ(camRoll);
+        } else {
+          const tPosX = offsetX;
+          const tPosY = altY + 0.45;
+          const tLookX = offsetX + aheadX * 0.18 - bankRoll * 3.0;
+          const tLookY = altY + 0.45 + pitchAngle * 24.0;
+          const tRoll = bankRoll * 0.34;
+          camPosX += (tPosX - camPosX) * camEase;
+          camPosY += (tPosY - camPosY) * camEase;
+          camLookX += (tLookX - camLookX) * lookEase;
+          camLookY += (tLookY - camLookY) * lookEase;
+          camRoll += (tRoll - camRoll) * lookEase;
+          camera.position.set(camPosX + shakeX * 0.4, camPosY + shakeY * 0.4, -1.35);
+          camera.lookAt(camLookX, camLookY, -56.0);
+          camera.rotateZ(camRoll);
+        }
+        skyMesh.position.copy(camera.position);
+
+        // 7. Afterburner Speed Lines
+        const targetLineOp = boostActive ? (currentPal.isLight ? 0.35 : 0.58) : 0.0;
+        speedLineMat.opacity += (targetLineOp - speedLineMat.opacity) * Math.min(1, 9 * dt);
+        if (speedLineMat.opacity > 0.01) {
+          const slPos = speedLineGeo.attributes.position.array;
+          const slSpd = speed * 2.2;
+          for (let i = 0; i < SPEEDLINE_COUNT; i++) {
+            let lz = speedLineLocal[i * 3 + 2] + slSpd * dt;
+            if (lz > 6.0) lz -= 78.0;
+            speedLineLocal[i * 3 + 2] = lz;
+            const wx = camera.position.x + speedLineLocal[i * 3];
+            const wy = camera.position.y + speedLineLocal[i * 3 + 1];
+            const wz = camera.position.z + lz;
+            slPos[i * 6] = wx; slPos[i * 6 + 1] = wy; slPos[i * 6 + 2] = wz;
+            slPos[i * 6 + 3] = wx; slPos[i * 6 + 4] = wy; slPos[i * 6 + 5] = wz - 7.5;
+          }
+          speedLineGeo.attributes.position.needsUpdate = true;
+        }
+
+        // 8. Particles
+        const pArr = partGeo.attributes.position.array;
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          if (partLife[i] > 0) {
+            partLife[i] -= dt;
+            pArr[i * 3] += partVel[i * 3] * dt;
+            pArr[i * 3 + 1] += partVel[i * 3 + 1] * dt;
+            pArr[i * 3 + 2] += partVel[i * 3 + 2] * dt;
+            partVel[i * 3 + 1] -= 9.5 * dt;
+            if (partLife[i] <= 0) pArr[i * 3 + 1] = -999;
+          }
+        }
+        partGeo.attributes.position.needsUpdate = true;
+
+        // 9. Update HUD DOM Telemetry
+        if (uiMode === "playing" || uiMode === "paused") {
+          hudScore.textContent = String(Math.floor(score));
+          hudBest.textContent = String(Math.max(Math.floor(score), Math.floor(savedScores.bestScore || 0)));
+          hudRings.textContent = String(ringsClearedRun);
+          hudKills.textContent = String(dronesDownRun);
+          hudSpeed.textContent = String(Math.round(speed * 7.8));
+          hudAlt.textContent = Math.round(altY * 36) + " FT";
+
+          const sh = Math.max(0, Math.round(shield));
+          shieldLabel.textContent = "SHIELD " + sh + "%";
+          shieldFill.style.width = sh + "%";
+          shieldFill.style.background = sh <= 34 ? "var(--red)" : (sh <= 67 ? "var(--yellow)" : "var(--green)");
+
+          const bf = Math.max(0, Math.round(boostFuel));
+          boostLabel.textContent = "AFTERBURNER " + bf + "%";
+          boostFill.style.width = bf + "%";
+        }
+      }
+
+      // --- Resize Handling ---
+      window.addEventListener("resize", () => {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+        composer.setSize(w, h);
+        bloomPass.setSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
+        resizeCockpitCanvas();
+      });
+
+      // --- Init & Main Loop ---
+      resetRunState();
+      syncUiChrome();
+
+      let lastTime = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001));
+        lastTime = now;
+
+        if (uiMode !== "paused" && uiMode !== "gameover") {
+          elapsed += dt;
+          stepSimulation(dt);
+        }
+        updateSceneVisuals(dt);
+        composer.render();
+        drawCockpitAndReticle();
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    loadThreeSequential();
+  })();
+  </script>
+</body>
+</html>

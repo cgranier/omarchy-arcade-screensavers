@@ -1,0 +1,9 @@
+{
+  "slug": "orbital-station-3d",
+  "vibesSlug": "omarchy-orbital-station-3d",
+  "title": "3D Orbital Station",
+  "subtitle": "3D WEBGL + GLSL LOW-ORBIT STATION • SPACE FLIGHT SCREENSAVER",
+  "description": "Orbit a procedural GLSL planet and rotating O-Maze ring station, thread telemetry gates, blast rogue satellites, and dock to repair",
+  "customHtml": true,
+  "controlsHtml": "<span class=\"key\">WASD</span> or <span class=\"key\">Arrows</span> Steer &nbsp; <span class=\"key\">SPACE</span> Plasma Cannons &nbsp; <span class=\"key\">SHIFT</span> Boost &nbsp; <span class=\"key\">I</span> Invert-Y<br><span class=\"key\">C</span> Camera &nbsp; <span class=\"key\">V</span> CRT FX &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">M</span> Mute &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">ESC</span> Pause &nbsp; <span class=\"key\">Q</span> Exit"
+}

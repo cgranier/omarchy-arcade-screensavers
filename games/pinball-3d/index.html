@@ -1,0 +1,3662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D Mechanical Pinball</title>
+  <link rel="icon" href="data:,">
+  <meta name="description" content="Launch chrome steel balls through a lit 3D arcade pinball cabinet, clear all 7 OMARCHY drop targets for 3-Ball Overclock Multiball, and chain elevated glass ramp combos">
+  <style>
+    :root {
+      --background: #1a1b26;
+      --darker_background: #0e0e14;
+      --lighter_background: #24283b;
+      --foreground: #a9b1d6;
+      --bright_foreground: #c0caf5;
+      --accent: #7aa2f7;
+      --muted: #414868;
+      --green: #9ece6a;
+      --red: #f7768e;
+      --yellow: #e0af68;
+      --cyan: #449dab;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--darker_background);
+      color: var(--foreground);
+      font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace;
+    }
+    body.screensaver-hide-cursor,
+    body.screensaver-hide-cursor * {
+      cursor: none !important;
+    }
+    #glCanvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    #crtOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      transition: opacity 160ms ease;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0) 0px,
+          rgba(0, 0, 0, 0) 2px,
+          rgba(0, 0, 0, 0.26) 3px,
+          rgba(0, 0, 0, 0.26) 4px
+        ),
+        radial-gradient(
+          ellipse at center,
+          rgba(0, 0, 0, 0) 56%,
+          rgba(0, 0, 0, 0.44) 100%
+        );
+    }
+    #crtOverlay.crt-active { opacity: 1; }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    #hud.hidden { display: none; }
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .hud-panel {
+      background: color-mix(in srgb, var(--darker_background) 84%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--muted));
+      padding: 9px 13px;
+      min-width: 184px;
+    }
+    .hud-label {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--foreground);
+      opacity: 0.85;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .hud-value {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--bright_foreground);
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+    .hud-sub {
+      font-size: 11px;
+      color: var(--foreground);
+      margin-top: 5px;
+      display: flex;
+      gap: 12px;
+    }
+    .hud-sub span strong { color: var(--accent); }
+
+    .hud-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      text-align: center;
+    }
+    #omarchyRack {
+      display: flex;
+      gap: 5px;
+      padding: 6px 10px;
+      background: color-mix(in srgb, var(--darker_background) 84%, transparent);
+      border: 1px solid color-mix(in srgb, var(--cyan) 50%, var(--muted));
+    }
+    .rack-led {
+      width: 22px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      border: 1px solid var(--muted);
+      background: var(--lighter_background);
+      color: var(--muted);
+      transition: all 140ms ease;
+    }
+    .rack-led.lit {
+      border-color: var(--cyan);
+      background: color-mix(in srgb, var(--cyan) 28%, var(--darker_background));
+      color: var(--bright_foreground);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--cyan) 65%, transparent);
+    }
+    #modePill {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 4px 12px;
+      background: color-mix(in srgb, var(--darker_background) 82%, transparent);
+      border: 1px solid var(--cyan);
+      color: var(--bright_foreground);
+      text-transform: uppercase;
+    }
+    #modePill.hidden { display: none; }
+    #toastBanner {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      padding: 6px 16px;
+      background: color-mix(in srgb, var(--darker_background) 90%, transparent);
+      border: 1px solid var(--accent);
+      color: var(--yellow);
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 150ms ease, transform 150ms ease;
+      text-transform: uppercase;
+    }
+    #toastBanner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hud-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .bar-wrap {
+      width: 170px;
+      height: 8px;
+      background: var(--lighter_background);
+      border: 1px solid var(--muted);
+      margin-top: 5px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--cyan);
+      transition: width 40ms linear;
+    }
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .hud-chip {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      background: color-mix(in srgb, var(--darker_background) 80%, transparent);
+      border: 1px solid var(--muted);
+      color: var(--foreground);
+    }
+
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .ball-dots {
+      display: flex;
+      gap: 7px;
+      margin-top: 5px;
+      align-items: center;
+    }
+    .ball-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid var(--muted);
+      background: var(--lighter_background);
+    }
+    .ball-dot.active {
+      background: radial-gradient(circle at 35% 30%, #ffffff, var(--bright_foreground) 50%, var(--accent) 100%);
+      border-color: var(--bright_foreground);
+      box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+    .tilt-pips {
+      display: flex;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    .tilt-pip {
+      flex: 1;
+      height: 7px;
+      border: 1px solid var(--muted);
+      background: var(--lighter_background);
+    }
+    .tilt-pip.warn {
+      background: var(--yellow);
+      border-color: var(--yellow);
+    }
+    .tilt-pip.danger {
+      background: var(--red);
+      border-color: var(--red);
+      box-shadow: 0 0 8px var(--red);
+    }
+
+    #attractPill {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 7;
+      pointer-events: none;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 7px 14px;
+      background: color-mix(in srgb, var(--darker_background) 84%, transparent);
+      border: 1px solid var(--accent);
+      color: var(--bright_foreground);
+      text-transform: uppercase;
+    }
+    #attractPill.hidden { display: none; }
+
+    /* Overlays */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: color-mix(in srgb, var(--darker_background) 72%, transparent);
+      z-index: 10;
+    }
+    .overlay.hidden { display: none; }
+    .card {
+      width: min(630px, 92vw);
+      background: color-mix(in srgb, var(--darker_background) 94%, transparent);
+      border: 2px solid var(--accent);
+      padding: 24px 28px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--green);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-size: clamp(22px, 4vw, 30px);
+      letter-spacing: 0.08em;
+      color: var(--bright_foreground);
+      margin-bottom: 8px;
+    }
+    .tagline {
+      font-size: 13px;
+      color: var(--foreground);
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .primary-btn {
+      display: inline-block;
+      background: var(--accent);
+      color: var(--darker_background);
+      border: none;
+      padding: 10px 24px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+    .primary-btn:hover { filter: brightness(1.1); }
+    .sec-btn {
+      background: var(--lighter_background);
+      color: var(--bright_foreground);
+      border: 1px solid var(--muted);
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sec-btn:hover { border-color: var(--accent); }
+    .sec-btn.danger:hover { border-color: var(--red); color: var(--red); }
+    .controls {
+      font-size: 11px;
+      color: var(--foreground);
+      line-height: 1.85;
+      margin-top: 4px;
+    }
+    .key {
+      display: inline-block;
+      padding: 1px 6px;
+      border: 1px solid var(--muted);
+      background: var(--lighter_background);
+      color: var(--bright_foreground);
+      font-weight: 700;
+      font-size: 10px;
+      margin: 0 2px;
+    }
+    .leave {
+      margin-top: 12px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .pause-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 16px 0 10px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 18px;
+      text-align: left;
+    }
+    .stat-cell {
+      background: var(--lighter_background);
+      border: 1px solid var(--muted);
+      padding: 9px 12px;
+    }
+    .stat-k {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--foreground);
+      opacity: 0.8;
+      text-transform: uppercase;
+    }
+    .stat-v {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--bright_foreground);
+      margin-top: 2px;
+    }
+    .credits {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .credits strong { color: var(--accent); font-weight: 700; }
+    .credits span { color: var(--cyan); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <canvas id="glCanvas"></canvas>
+  <div id="crtOverlay"></div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-panel">
+        <div class="hud-label">SCORE</div>
+        <div class="hud-value" id="hudScore">0</div>
+        <div class="hud-sub">
+          <span>BEST <strong id="hudBest">0</strong></span>
+          <span>MULT <strong id="hudMult">1X</strong></span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="omarchyRack">
+          <span class="rack-led" data-idx="0">O</span>
+          <span class="rack-led" data-idx="1">M</span>
+          <span class="rack-led" data-idx="2">A</span>
+          <span class="rack-led" data-idx="3">R</span>
+          <span class="rack-led" data-idx="4">C</span>
+          <span class="rack-led" data-idx="5">H</span>
+          <span class="rack-led" data-idx="6">Y</span>
+        </div>
+        <div id="modePill" class="hidden">AUTO-AI: ON (TAB FOR MANUAL)</div>
+        <div id="toastBanner">PLAYER 1 JOINED!</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-panel">
+          <div class="hud-label" id="plungerLabel">PLUNGER READY (HOLD SPACE)</div>
+          <div class="bar-wrap"><div class="bar-fill" id="plungerFill"></div></div>
+        </div>
+        <div class="chip-row">
+          <span class="hud-chip" id="camChip">CAM: FOLLOW</span>
+          <span class="hud-chip" id="crtChip">CRT: OFF</span>
+          <span class="hud-chip" id="sfxChip">SFX: ON</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-panel">
+        <div class="hud-label" id="ballsLabel">BALL 1 / 3</div>
+        <div class="ball-dots" id="ballDots">
+          <span class="ball-dot active"></span>
+          <span class="ball-dot active"></span>
+          <span class="ball-dot active"></span>
+        </div>
+      </div>
+
+      <div class="hud-panel">
+        <div class="hud-label" id="tiltLabel">TILT SENSOR</div>
+        <div class="tilt-pips">
+          <span class="tilt-pip" id="tiltPip0"></span>
+          <span class="tilt-pip" id="tiltPip1"></span>
+          <span class="tilt-pip" id="tiltPip2"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="attractPill" class="hidden">AUTO-PINBALL SCREENSAVER • SPACE TO DROP IN</div>
+
+  <div id="titleOverlay" class="overlay">
+    <div class="card">
+      <div class="badge">3D WEBGL LIT CABINET • O-M-A BUMPERS + 3-BALL MULTIBALL</div>
+      <h1>3D MECHANICAL PINBALL</h1>
+      <p class="tagline">Launch chrome steel balls across a glowing lacquered 3D pinball deck, clear all 7 OMARCHY drop targets for 3-Ball Overclock Multiball, and chain elevated glass ramp combos</p>
+      <div class="title-actions">
+        <button id="playBtn" class="primary-btn">PRESS SPACE TO PLAY</button>
+        <button id="attractBtn" class="sec-btn">WATCH SCREENSAVER (TAB)</button>
+      </div>
+      <div class="controls">
+        <span class="key">L-SHIFT / A / ← / Z</span> Left Flipper &nbsp; <span class="key">R-SHIFT / D / → / /</span> Right Flipper &nbsp; <span class="key">SPACE / ↓</span> Plunger &amp; Nudge<br>
+        <span class="key">C</span> Camera &nbsp; <span class="key">V</span> CRT FX &nbsp; <span class="key">TAB</span> Auto-AI &nbsp; <span class="key">M</span> Sound &nbsp; <span class="key">R</span> Reset &nbsp; <span class="key">ESC</span> Pause
+      </div>
+      <p class="leave">Press <span class="key">ESC</span> or <span class="key">Q</span> to return to Game Vibes</p>
+      <p class="credits">Built by <strong>@cgranier</strong> with <span>Neon</span></p>
+    </div>
+  </div>
+
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="card">
+      <div class="badge" id="pauseLabel">PAUSED</div>
+      <h1>PAUSED</h1>
+      <div class="pause-actions">
+        <button id="resumeBtn" class="primary-btn">RESUME (ESC)</button>
+        <button id="restartBtn" class="sec-btn">RESTART (R)</button>
+        <button id="soundBtn" class="sec-btn">SOUND: ON (M)</button>
+        <button id="aiBtn" class="sec-btn">AUTO-AI: OFF (TAB)</button>
+        <button id="crtBtn" class="sec-btn">CRT FX: OFF (V)</button>
+        <button id="leaveBtn" class="sec-btn danger">BACK TO GAME VIBES (Q)</button>
+      </div>
+      <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
+      <p class="credits">Built by <strong>@cgranier</strong> with <span>Neon</span></p>
+    </div>
+  </div>
+
+  <div id="gameoverOverlay" class="overlay hidden">
+    <div class="card">
+      <div class="badge" style="color: var(--red);">GAME OVER</div>
+      <h1>FINAL TALLY</h1>
+      <div class="stats-grid">
+        <div class="stat-cell"><div class="stat-k">FINAL SCORE</div><div class="stat-v" id="goScore">0</div></div>
+        <div class="stat-cell"><div class="stat-k">BEST SCORE</div><div class="stat-v" id="goBest">0</div></div>
+        <div class="stat-cell"><div class="stat-k">MAX MULTIBALL</div><div class="stat-v" id="goMulti">1 BALL</div></div>
+        <div class="stat-cell"><div class="stat-k">RAMP SHOTS</div><div class="stat-v" id="goRamps">0</div></div>
+      </div>
+      <div class="title-actions">
+        <button id="goRestartBtn" class="primary-btn">PLAY AGAIN (SPACE / R)</button>
+        <button id="goLeaveBtn" class="sec-btn danger">BACK TO GAME VIBES (Q)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="webglFallback" class="overlay hidden">
+    <div class="card">
+      <div class="badge" style="color: var(--red);">WEBGL UNAVAILABLE</div>
+      <h1>3D RENDERER FALLBACK</h1>
+      <p class="tagline" id="fallbackMsg">WebGL rendering or Three.js could not be initialized in this environment.</p>
+      <div class="title-actions">
+        <button id="fbBackBtn" class="sec-btn danger">BACK TO GAME VIBES (ESC)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    "use strict";
+
+    const VIBES_SLUG = "omarchy-pinball-3d";
+    const STORAGE_KEY_SCORES = "omarchy-game:" + VIBES_SLUG + ":scores";
+    const STORAGE_KEY_SOUND = "omarchy-game:" + VIBES_SLUG + ":sound";
+    const STORAGE_KEY_CRT = "omarchy-game:" + VIBES_SLUG + ":crt";
+    const LAUNCH_TIME = performance.now();
+
+    function launchParam(name) {
+      const h = new URLSearchParams(location.hash.slice(1)).get(name);
+      if (h !== null) return h;
+      return new URLSearchParams(location.search).get(name);
+    }
+
+    const isScreensaver = launchParam("screensaver") === "1";
+
+    function exitScreensaver() {
+      fetch("/__exit").catch(() => {});
+      window.close();
+    }
+
+    function leaveToGameVibes() {
+      if (isScreensaver) {
+        exitScreensaver();
+        return;
+      }
+      if (launchParam("cabinet") === "1" && window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: "arcade:back" }, "*"); return; } catch (_) {}
+      }
+      if (history.length > 1) history.back();
+      else window.close();
+    }
+
+    function showFallback(msg) {
+      const el = document.getElementById("webglFallback");
+      const msgEl = document.getElementById("fallbackMsg");
+      if (msgEl && msg) msgEl.textContent = msg;
+      document.getElementById("titleOverlay").classList.add("hidden");
+      el.classList.remove("hidden");
+      document.getElementById("fbBackBtn").onclick = leaveToGameVibes;
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Escape" || e.code === "KeyQ") leaveToGameVibes();
+      });
+    }
+
+    // --- Palette Normalization (matches shared/build-vibes.py) ---
+    function hexLuminance(hex) {
+      const s = String(hex || "").replace("#", "");
+      if (s.length !== 6) return 0.1;
+      return 0.2126 * (parseInt(s.slice(0, 2), 16) / 255)
+           + 0.7152 * (parseInt(s.slice(2, 4), 16) / 255)
+           + 0.0722 * (parseInt(s.slice(4, 6), 16) / 255);
+    }
+
+    function mixHex(hexA, hexB, t) {
+      const a = String(hexA || "#000000").replace("#", "");
+      const b = String(hexB || "#ffffff").replace("#", "");
+      if (a.length !== 6 || b.length !== 6) return hexA;
+      const r = Math.round(parseInt(a.slice(0, 2), 16) * (1 - t) + parseInt(b.slice(0, 2), 16) * t);
+      const g = Math.round(parseInt(a.slice(2, 4), 16) * (1 - t) + parseInt(b.slice(2, 4), 16) * t);
+      const bl = Math.round(parseInt(a.slice(4, 6), 16) * (1 - t) + parseInt(b.slice(4, 6), 16) * t);
+      const p2 = (n) => (n < 16 ? "0" : "") + Math.max(0, Math.min(255, n)).toString(16);
+      return "#" + p2(r) + p2(g) + p2(bl);
+    }
+
+    function validHex(v) {
+      return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : "";
+    }
+
+    function buildPaletteFromRaw(raw) {
+      raw = raw || {};
+      const bg = validHex(raw.background) || validHex(raw.color0) || "#1a1b26";
+      const fg = validHex(raw.foreground) || validHex(raw.color7) || "#a9b1d6";
+      const modeVal = (raw.mode === "light" || raw.mode === "dark")
+        ? raw.mode
+        : ((raw.theme_type === "light" || raw.theme_type === "dark") ? raw.theme_type : (hexLuminance(bg) > 0.55 ? "light" : "dark"));
+      const isLight = modeVal === "light";
+
+      const red = validHex(raw.red) || validHex(raw.color1) || "#f7768e";
+      const yellow = validHex(raw.yellow) || validHex(raw.color3) || "#e0af68";
+      const green = validHex(raw.green) || validHex(raw.color2) || "#9ece6a";
+      const cyan = validHex(raw.cyan) || validHex(raw.color6) || "#0db9d7";
+      const accent = validHex(raw.accent) || validHex(raw.blue) || validHex(raw.color4) || "#7aa2f7";
+      const magenta = validHex(raw.magenta) || validHex(raw.purple) || validHex(raw.color5) || "#bb9af7";
+
+      const pal = {
+        isLight, bg,
+        darkBg: validHex(raw.dark_background) || validHex(raw.dark_bg) || mixHex(bg, "#000000", isLight ? 0.04 : 0.22),
+        darkerBg: validHex(raw.darker_background) || validHex(raw.darker_bg) || mixHex(bg, "#000000", isLight ? 0.08 : 0.42),
+        lightBg: validHex(raw.lighter_background) || mixHex(bg, fg, isLight ? 0.08 : 0.12),
+        selection: validHex(raw.selection) || validHex(raw.selection_background) || mixHex(bg, fg, 0.14),
+        muted: validHex(raw.muted) || validHex(raw.color8) || mixHex(bg, fg, 0.35),
+        fg,
+        darkFg: validHex(raw.dark_foreground) || mixHex(fg, bg, 0.40),
+        brightFg: validHex(raw.bright_foreground) || validHex(raw.color15) || mixHex(fg, isLight ? "#000000" : "#ffffff", 0.25),
+        accent, red,
+        brightRed: validHex(raw.bright_red) || validHex(raw.color9) || red,
+        yellow,
+        brightYellow: validHex(raw.bright_yellow) || validHex(raw.color11) || yellow,
+        orange: validHex(raw.orange) || mixHex(red, yellow, 0.5),
+        green,
+        brightGreen: validHex(raw.bright_green) || validHex(raw.color10) || green,
+        cyan,
+        brightCyan: validHex(raw.bright_cyan) || validHex(raw.color14) || cyan,
+        blue: validHex(raw.blue) || validHex(raw.color4) || accent,
+        magenta,
+        brightMagenta: validHex(raw.bright_magenta) || validHex(raw.color13) || magenta,
+      };
+
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty("--background", pal.bg);
+      rootStyle.setProperty("--darker_background", pal.darkerBg);
+      rootStyle.setProperty("--lighter_background", pal.lightBg);
+      rootStyle.setProperty("--foreground", pal.fg);
+      rootStyle.setProperty("--bright_foreground", pal.brightFg);
+      rootStyle.setProperty("--accent", pal.accent);
+      rootStyle.setProperty("--muted", pal.muted);
+      rootStyle.setProperty("--green", pal.green);
+      rootStyle.setProperty("--red", pal.red);
+      rootStyle.setProperty("--yellow", pal.yellow);
+      rootStyle.setProperty("--cyan", pal.cyan);
+      return pal;
+    }
+
+    function parseInitialPalette() {
+      let raw = {};
+      try { raw = JSON.parse(launchParam("palette") || "{}"); } catch (_) { raw = {}; }
+      return buildPaletteFromRaw(raw);
+    }
+
+    let currentPal = parseInitialPalette();
+
+    // --- Path-Aware Zero-404 Sequential three.min.js Loader ---
+    function loadThreeSequential() {
+      const inRepoTree = location.pathname.indexOf("/games/pinball-3d/") !== -1;
+      const candidates = inRepoTree
+        ? ["../../shared/three.min.js", "../three.min.js"]
+        : ["../three.min.js", "../../shared/three.min.js"];
+      if (location.protocol === "file:") {
+        candidates.push("file:///usr/share/omarchy/default/games/vibes/three.min.js");
+      }
+
+      let idx = 0;
+      function tryNext() {
+        if (typeof window.THREE !== "undefined") {
+          initApp();
+          return;
+        }
+        if (idx >= candidates.length) {
+          showFallback("Could not load offline Three.js bundle (shared/three.min.js).");
+          return;
+        }
+        const url = candidates[idx++];
+        const s = document.createElement("script");
+        s.src = url;
+        s.async = false;
+        s.onload = function() {
+          if (typeof window.THREE !== "undefined") initApp();
+          else tryNext();
+        };
+        s.onerror = function() {
+          s.remove();
+          tryNext();
+        };
+        document.head.appendChild(s);
+      }
+      tryNext();
+    }
+
+    // --- Main 3D Mechanical Pinball Application ---
+    function initApp() {
+      const THREE = window.THREE;
+      const canvas = document.getElementById("glCanvas");
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: false,
+          powerPreference: "high-performance",
+        });
+        if (!renderer.getContext()) throw new Error("No WebGL context");
+      } catch (err) {
+        showFallback("WebGL context initialization failed: " + (err && err.message ? err.message : "unknown error"));
+        return;
+      }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      renderer.shadowMap.enabled = false;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 160);
+
+      const composer = new THREE.EffectComposer(renderer);
+      const renderPass = new THREE.RenderPass(scene, camera);
+      const bloomPass = new THREE.UnrealBloomPass(
+        new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * 0.5)), Math.max(1, Math.floor(window.innerHeight * 0.5))),
+        0.54,
+        0.44,
+        0.46
+      );
+      const outputPass = new THREE.OutputPass();
+      composer.addPass(renderPass);
+      composer.addPass(bloomPass);
+      composer.addPass(outputPass);
+
+      // --- Procedural Studio/Arcade PMREM Environment Map for Photorealistic Chrome ---
+      const pmremGen = new THREE.PMREMGenerator(renderer);
+      pmremGen.compileEquirectangularShader();
+      let envRT = null;
+
+      function rebuildEnvMap(pal) {
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(pal.isLight ? mixHex(pal.bg, "#222633", 0.35) : mixHex(pal.darkerBg, "#090b12", 0.5));
+        const stripGeo = new THREE.BoxGeometry(10, 0.4, 2.2);
+        const strips = [
+          { pos: [0, 8, -2], color: "#ffffff", intensity: 4.5 },
+          { pos: [-7, 6, 1], color: pal.brightCyan, intensity: 3.4 },
+          { pos: [7, 6, 1], color: pal.brightRed, intensity: 3.4 },
+          { pos: [0, 7, 6], color: pal.accent, intensity: 3.0 },
+          { pos: [0, 5, -8], color: pal.brightYellow, intensity: 3.2 },
+          { pos: [-5, 3, -6], color: pal.brightMagenta, intensity: 2.6 },
+        ];
+        for (let i = 0; i < strips.length; i++) {
+          const st = strips[i];
+          const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(st.color).multiplyScalar(st.intensity) });
+          const m = new THREE.Mesh(stripGeo, mat);
+          m.position.set(st.pos[0], st.pos[1], st.pos[2]);
+          m.lookAt(0, 0, 0);
+          envScene.add(m);
+        }
+        const nextRT = pmremGen.fromScene(envScene, 0.035);
+        scene.environment = nextRT.texture;
+        if (envRT) envRT.dispose();
+        envRT = nextRT;
+      }
+
+      // --- Deterministic Seeded PRNG (Mulberry32) ---
+      const rawSeed = launchParam("seed");
+      const hasExplicitSeed = rawSeed !== null && rawSeed !== "";
+      const baseSeed = hasExplicitSeed ? ((Number(rawSeed) | 0) || 7) : ((Date.now() ^ 0x9e3779b9) >>> 0);
+      let rngState = baseSeed >>> 0;
+      function reseed(s) { rngState = (s >>> 0) || 1; }
+      function rand() {
+        rngState = (rngState + 0x6d2b79f5) | 0;
+        let t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+
+      // --- Storage Helpers ---
+      function loadSaved(key, fallback) {
+        try {
+          const v = JSON.parse(localStorage.getItem(key));
+          return v === null || v === undefined ? fallback : v;
+        } catch (_) { return fallback; }
+      }
+      function saveValue(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+      }
+
+      let savedScores = loadSaved(STORAGE_KEY_SCORES, { bestScore: 0, maxMultiball: 1 });
+      if (typeof savedScores !== "object" || savedScores === null) savedScores = { bestScore: 0, maxMultiball: 1 };
+      let soundEnabled = !!loadSaved(STORAGE_KEY_SOUND, true);
+      let crtEnabled = !!loadSaved(STORAGE_KEY_CRT, false);
+
+      // --- Procedural Web Audio Pinball Synthesizer ---
+      let audioCtx = null;
+      let masterGain = null;
+      let noiseBuf = null;
+      let bgmTimer = null;
+      let bgmStep = 0;
+
+      function midiFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+      function isAudioActive() {
+        return soundEnabled && uiMode === "playing" && manualMode;
+      }
+
+      function ensureAudio() {
+        if (!isAudioActive()) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audioCtx = new Ctx();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.85;
+          masterGain.connect(audioCtx.destination);
+
+          const len = Math.floor(audioCtx.sampleRate * 0.6);
+          noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const ch = noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function suspendAudioCleanly() {
+        if (audioCtx && audioCtx.state === "running") {
+          audioCtx.suspend().catch(() => {});
+        }
+      }
+
+      function tone(f0, f1, dur, type, vol, delay) {
+        const ctx = ensureAudio();
+        if (!ctx || !masterGain) return;
+        const t0 = ctx.currentTime + (delay || 0);
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type || "triangle";
+        osc.frequency.setValueAtTime(Math.max(28, f0), t0);
+        if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(28, f1), t0 + dur);
+        g.gain.setValueAtTime(vol || 0.06, t0);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+      }
+
+      function noiseHit(freq, q, dur, vol, delay) {
+        const ctx = ensureAudio();
+        if (!ctx || !masterGain || !noiseBuf) return;
+        const t0 = ctx.currentTime + (delay || 0);
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuf;
+        const f = ctx.createBiquadFilter();
+        f.type = "bandpass";
+        f.frequency.setValueAtTime(freq, t0);
+        f.Q.setValueAtTime(q || 1.6, t0);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol || 0.08, t0);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+        src.connect(f);
+        f.connect(g);
+        g.connect(masterGain);
+        src.start(t0);
+        src.stop(t0 + dur + 0.015);
+      }
+
+      const BGM_BASS = [36, 36, 48, 36, 43, 43, 41, 43, 39, 39, 51, 39, 41, 41, 43, 46];
+      const BGM_ARP = [60, 63, 67, 70, 72, 70, 67, 63, 65, 68, 72, 75, 67, 70, 74, 79];
+
+      function stepBgm() {
+        if (!isAudioActive()) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const s = bgmStep % 16;
+        const multiBoost = activeBallCount() > 1;
+        const bassMidi = BGM_BASS[s];
+        if (s % 2 === 0 || multiBoost) {
+          tone(midiFreq(bassMidi), midiFreq(bassMidi), 0.12, "sawtooth", multiBoost ? 0.024 : 0.018);
+        }
+        if (multiBoost || s % 4 === 0 || s % 4 === 2) {
+          const arpMidi = BGM_ARP[s] + (multiBoost ? 12 : 0);
+          tone(midiFreq(arpMidi), midiFreq(arpMidi), 0.09, "triangle", multiBoost ? 0.020 : 0.012);
+        }
+        if (s === 0 || s === 8) tone(115, 42, 0.06, "sine", 0.045);
+        if (multiBoost && (s === 4 || s === 12)) noiseHit(2400, 1.5, 0.04, 0.02);
+        bgmStep = (bgmStep + 1) % 64;
+      }
+
+      function syncAudioState() {
+        const active = isAudioActive();
+        if (active) {
+          ensureAudio();
+          if (!bgmTimer) bgmTimer = setInterval(stepBgm, 125);
+        } else {
+          if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+          suspendAudioCleanly();
+        }
+      }
+
+      function playSfx(name, arg) {
+        if (!soundEnabled) return;
+        if (name !== "gameover" && !isAudioActive()) return;
+        if (name === "gameover") {
+          if (!audioCtx || audioCtx.state !== "running") return;
+          tone(330, 220, 0.18, "sawtooth", 0.075, 0.0);
+          tone(220, 146, 0.22, "sawtooth", 0.075, 0.16);
+          tone(146, 73, 0.36, "triangle", 0.09, 0.34);
+          return;
+        }
+        switch (name) {
+          case "dropin":
+            tone(523, 523, 0.07, "square", 0.055, 0.00);
+            tone(659, 659, 0.07, "square", 0.055, 0.07);
+            tone(784, 1046, 0.14, "square", 0.065, 0.14);
+            break;
+          case "flipper":
+            tone(190, 78, 0.048, "triangle", 0.095, 0);
+            noiseHit(1650, 2.2, 0.032, 0.075, 0);
+            break;
+          case "bumper": {
+            const idx = arg || 0;
+            const freqs = [587, 740, 880];
+            tone(155, 62, 0.07, "sine", 0.13, 0);
+            tone(freqs[idx % 3], freqs[idx % 3] * 1.18, 0.11, "triangle", 0.085, 0.005);
+            noiseHit(2400, 3.0, 0.035, 0.06, 0);
+            break;
+          }
+          case "target": {
+            const scale = [523, 587, 659, 740, 784, 880, 988];
+            const f = scale[(arg || 0) % scale.length];
+            tone(f, f * 1.03, 0.14, "square", 0.055, 0);
+            tone(f * 2, f * 2, 0.08, "triangle", 0.045, 0.02);
+            noiseHit(3200, 4.0, 0.028, 0.05, 0);
+            break;
+          }
+          case "slingshot":
+            tone(260, 480, 0.065, "sawtooth", 0.06, 0);
+            noiseHit(1900, 2.0, 0.04, 0.065, 0);
+            break;
+          case "rollover": {
+            const f = 660 + (arg || 0) * 110;
+            tone(f, f * 1.25, 0.09, "sine", 0.065, 0);
+            break;
+          }
+          case "ramp":
+            tone(523, 784, 0.10, "triangle", 0.065, 0.00);
+            tone(659, 988, 0.12, "triangle", 0.065, 0.08);
+            tone(784, 1318, 0.18, "sine", 0.075, 0.16);
+            break;
+          case "multiball":
+            tone(392, 392, 0.10, "sawtooth", 0.07, 0.00);
+            tone(523, 523, 0.10, "sawtooth", 0.07, 0.10);
+            tone(659, 659, 0.10, "sawtooth", 0.075, 0.20);
+            tone(784, 1046, 0.28, "square", 0.085, 0.30);
+            tone(1046, 1568, 0.34, "triangle", 0.08, 0.36);
+            break;
+          case "plungerLaunch":
+            tone(130, 380, 0.14, "sawtooth", 0.085, 0);
+            noiseHit(1100, 1.4, 0.09, 0.08, 0);
+            break;
+          case "nudge":
+            tone(110, 42, 0.11, "sine", 0.14, 0);
+            noiseHit(380, 1.2, 0.08, 0.09, 0);
+            break;
+          case "tilt":
+            tone(220, 110, 0.24, "sawtooth", 0.095, 0.0);
+            tone(185, 92, 0.32, "square", 0.09, 0.18);
+            break;
+          case "drain":
+            tone(310, 130, 0.24, "triangle", 0.075, 0);
+            tone(175, 78, 0.26, "sawtooth", 0.06, 0.12);
+            break;
+          case "wall":
+            noiseHit(1300, 2.5, 0.022, Math.min(0.05, (arg || 10) * 0.0022), 0);
+            break;
+          case "unstuck":
+            tone(340, 740, 0.12, "square", 0.06, 0);
+            break;
+        }
+      }
+
+      // =========================================================================
+      // TABLE GEOMETRY CONSTANTS (Canonical Table-Local Space: X right, Z down, Y up)
+      // =========================================================================
+      const PLAY_LEFT = -6.60;
+      const PLAY_RIGHT = 5.35;
+      const PLAY_CX = -0.625;
+      const PLUNGER_RIGHT = 6.55;
+      const PLUNGER_CX = 5.95;
+      const TOP_Z = -12.0;
+      const BOT_Z = 11.8;
+      const BALL_R = 0.42;
+      const GRAVITY_Z = 21.8;
+      const MAX_BALL_SPEED = 43.0;
+      const SUBSTEPS = 5;
+
+      // Flipper parameters
+      const FLIP_LEN = 2.15;
+      const FLIP_R_BASE = 0.34;
+      const FLIP_R_TIP = 0.22;
+      const FLIP_L_PIVOT = { x: PLAY_CX - 2.65, z: 8.55 }; // (-3.275, 8.55)
+      const FLIP_R_PIVOT = { x: PLAY_CX + 2.65, z: 8.55 }; // (+2.025, 8.55)
+      const FLIP_L_REST = 0.44;
+      const FLIP_L_UP = -0.50;
+      const FLIP_R_REST = Math.PI - 0.44;
+      const FLIP_R_UP = Math.PI + 0.50;
+
+      // --- Collision Wall Segments ---
+      const walls = [];
+      function addWall(x1, z1, x2, z2, rest, oneWayDirX) {
+        walls.push({ x1, z1, x2, z2, rest: rest !== undefined ? rest : 0.62, oneWayDirX: oneWayDirX || 0 });
+      }
+
+      // 1. Top semi-elliptical arch from (6.55, -7.2) over (-0.025, -12.0) to (-6.60, -7.2)
+      const ARCH_SEGS = 20;
+      const ARCH_CX = (PLAY_LEFT + PLUNGER_RIGHT) * 0.5; // -0.025
+      const ARCH_CZ = -7.2;
+      const ARCH_RX = (PLUNGER_RIGHT - PLAY_LEFT) * 0.5; // 6.575
+      const ARCH_RZ = 4.8;
+      const archPts = [];
+      for (let i = 0; i <= ARCH_SEGS; i++) {
+        const a = (i / ARCH_SEGS) * Math.PI;
+        archPts.push({
+          x: ARCH_CX + Math.cos(a) * ARCH_RX,
+          z: ARCH_CZ - Math.sin(a) * ARCH_RZ,
+        });
+      }
+      for (let i = 0; i < ARCH_SEGS; i++) {
+        addWall(archPts[i].x, archPts[i].z, archPts[i + 1].x, archPts[i + 1].z, 0.66);
+      }
+
+      // 2. Outer walls & Plunger lane divider
+      addWall(PLAY_LEFT, -7.2, PLAY_LEFT, 6.25, 0.60);
+      addWall(PLUNGER_RIGHT, -7.2, PLUNGER_RIGHT, 11.4, 0.55);
+      addWall(PLAY_RIGHT, -7.2, PLAY_RIGHT, 11.4, 0.58);
+      // Plunger bottom stopper
+      addWall(PLAY_RIGHT, 11.4, PLUNGER_RIGHT, 11.4, 0.25);
+      // One-way gate at top of plunger lane (blocks ball moving right from playfield back into plunger)
+      addWall(PLAY_RIGHT, -7.2, PLAY_RIGHT, -10.05, 0.55, 1);
+
+      // 3. Lower Apron Guides leading smoothly onto Flipper pivots
+      addWall(PLAY_LEFT, 6.25, FLIP_L_PIVOT.x - 0.08, FLIP_L_PIVOT.z - 0.06, 0.45);
+      addWall(PLAY_RIGHT, 6.25, FLIP_R_PIVOT.x + 0.08, FLIP_R_PIVOT.z - 0.06, 0.45);
+      // Below-flipper drain chute funnels
+      addWall(PLAY_LEFT, 8.8, PLAY_CX - 1.5, 11.8, 0.35);
+      addWall(PLAY_RIGHT, 8.8, PLAY_CX + 1.5, 11.8, 0.35);
+
+      // 4. Top Rollover Lane Dividers (I · II · III)
+      const ROLLOVER_DIV_XS = [PLAY_CX - 2.4, PLAY_CX - 0.8, PLAY_CX + 0.8, PLAY_CX + 2.4];
+      for (let i = 0; i < ROLLOVER_DIV_XS.length; i++) {
+        addWall(ROLLOVER_DIV_XS[i], -10.25, ROLLOVER_DIV_XS[i], -8.55, 0.58);
+      }
+      const rollovers = [
+        { x: PLAY_CX - 1.6, z: -9.4, lit: false, cd: 0, label: "I" },
+        { x: PLAY_CX,       z: -9.4, lit: false, cd: 0, label: "II" },
+        { x: PLAY_CX + 1.6, z: -9.4, lit: false, cd: 0, label: "III" },
+      ];
+
+      // 5. Backing rails behind OMARCHY drop target banks
+      addWall(-6.32, -5.0, -5.88, 0.95, 0.62);
+      addWall(5.06, -4.25, 4.72, 0.55, 0.62);
+
+      // 6. Slingshot Triangles (2 bouncy kickers above flippers)
+      const slingshots = [
+        {
+          // Left slingshot
+          ax: PLAY_CX - 4.15, az: 2.85,
+          bx: PLAY_CX - 4.15, bz: 5.85,
+          cx: PLAY_CX - 2.35, cz: 6.65,
+          kickFlash: 0,
+        },
+        {
+          // Right slingshot
+          ax: PLAY_CX + 4.15, az: 2.85,
+          bx: PLAY_CX + 4.15, bz: 5.85,
+          cx: PLAY_CX + 2.35, cz: 6.65,
+          kickFlash: 0,
+        },
+      ];
+      // Add passive back/bottom edges of slingshot triangles as walls
+      for (let i = 0; i < slingshots.length; i++) {
+        const s = slingshots[i];
+        addWall(s.ax, s.az, s.bx, s.bz, 0.65);
+        addWall(s.bx, s.bz, s.cx, s.cz, 0.65);
+      }
+
+      // 7. 3 Glowing O-M-A Pop Bumpers
+      const bumpers = [
+        { x: PLAY_CX - 1.75, z: -5.30, r: 0.96, label: "O", kick: 0, colorKey: "cyan" },
+        { x: PLAY_CX + 1.75, z: -5.30, r: 0.96, label: "M", kick: 0, colorKey: "red" },
+        { x: PLAY_CX,        z: -2.55, r: 0.96, label: "A", kick: 0, colorKey: "yellow" },
+      ];
+
+      // 8. 7 Illuminated O M A R C H Y Drop Targets
+      const OMARCHY_LETTERS = ["O", "M", "A", "R", "C", "H", "Y"];
+      const dropTargets = [];
+      // Left bank: O, M, A, R (4 targets along (-5.95,-4.65) -> (-5.58,0.55))
+      for (let i = 0; i < 4; i++) {
+        const t0 = i / 4;
+        const t1 = (i + 0.84) / 4;
+        const x1 = -5.95 + (-5.58 - -5.95) * t0;
+        const z1 = -4.65 + (0.55 - -4.65) * t0;
+        const x2 = -5.95 + (-5.58 - -5.95) * t1;
+        const z2 = -4.65 + (0.55 - -4.65) * t1;
+        dropTargets.push({
+          idx: i, letter: OMARCHY_LETTERS[i], side: -1,
+          x1, z1, x2, z2,
+          cx: (x1 + x2) * 0.5, cz: (z1 + z2) * 0.5,
+          ang: Math.atan2(z2 - z1, x2 - x1),
+          len: Math.hypot(x2 - x1, z2 - z1),
+          down: false, dropAnim: 0, flash: 0,
+        });
+      }
+      // Right bank: C, H, Y (3 targets along (+4.70,-3.85) -> (+4.40,0.15))
+      for (let i = 0; i < 3; i++) {
+        const t0 = i / 3;
+        const t1 = (i + 0.82) / 3;
+        const x1 = 4.70 + (4.40 - 4.70) * t0;
+        const z1 = -3.85 + (0.15 - -3.85) * t0;
+        const x2 = 4.70 + (4.40 - 4.70) * t1;
+        const z2 = -3.85 + (0.15 - -3.85) * t1;
+        dropTargets.push({
+          idx: 4 + i, letter: OMARCHY_LETTERS[4 + i], side: 1,
+          x1, z1, x2, z2,
+          cx: (x1 + x2) * 0.5, cz: (z1 + z2) * 0.5,
+          ang: Math.atan2(z2 - z1, x2 - x1),
+          len: Math.hypot(x2 - x1, z2 - z1),
+          down: false, dropAnim: 0, flash: 0,
+        });
+      }
+
+      // 9. Elevated Glass/Neon Ramp Curve
+      const RAMP_MOUTH = { x: -4.25, z: -6.55 };
+      const rampCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-4.25, 0.08, -6.55),
+        new THREE.Vector3(-5.55, 1.38, -9.25),
+        new THREE.Vector3(-2.75, 2.32, -11.00),
+        new THREE.Vector3( 1.75, 2.28, -10.80),
+        new THREE.Vector3( 4.42, 1.72, -8.10),
+        new THREE.Vector3( 4.55, 1.12, -3.40),
+        new THREE.Vector3( 4.50, 0.52,  1.60),
+        new THREE.Vector3( 4.44, 0.05,  5.35),
+      ], false, "catmullrom", 0.5);
+
+      // =========================================================================
+      // 3D SCENE CONSTRUCTION (Photorealistic Lit Pinball Cabinet)
+      // =========================================================================
+
+      // Root arcade room backdrop & subtle floor
+      const roomFloorMat = new THREE.MeshStandardMaterial({
+        color: 0x0b0d14, roughness: 0.75, metalness: 0.25,
+      });
+      const roomFloor = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), roomFloorMat);
+      roomFloor.rotation.x = -Math.PI / 2;
+      roomFloor.position.y = -5.5;
+      scene.add(roomFloor);
+
+      // Cabinet underglow pool on the arcade floor
+      const underglowMat = new THREE.MeshBasicMaterial({
+        color: 0x7aa2f7, transparent: true, opacity: 0.14, depthWrite: false,
+      });
+      const underglowPlane = new THREE.Mesh(new THREE.PlaneGeometry(19, 30), underglowMat);
+      underglowPlane.rotation.x = -Math.PI / 2;
+      underglowPlane.position.set(0, -5.44, 0);
+      scene.add(underglowPlane);
+
+      // Main tilted Pinball Table Group (authentic 6.4 deg playfield slope!)
+      const tableGroup = new THREE.Group();
+      tableGroup.rotation.x = 0.112;
+      scene.add(tableGroup);
+
+      // --- Streamlined 3-Light PBR Rig (Hemisphere + Key Directional + 1 Shared Dynamic FX PointLight) ---
+      const hemiLight = new THREE.HemisphereLight(0xdce6ff, 0x1a2035, 1.25);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfff5e8, 1.75);
+      dirLight.position.set(5, 24, 14);
+      scene.add(dirLight);
+
+      // Single dynamic accent/flash point light (tracks active bumper/slingshot flash or primary ball!)
+      const fxLight = new THREE.PointLight(0x7aa2f7, 3.0, 16, 1.4);
+      fxLight.position.set(PLAY_CX, 3.6, -2.5);
+      tableGroup.add(fxLight);
+
+      // --- Procedural High-Res Lacquered Playfield Artwork Canvas ---
+      const deckCanvas = document.createElement("canvas");
+      deckCanvas.width = 1024;
+      deckCanvas.height = 2048;
+      const deckCtx = deckCanvas.getContext("2d");
+      const deckTexture = new THREE.CanvasTexture(deckCanvas);
+      deckTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4);
+      if (THREE.SRGBColorSpace) deckTexture.colorSpace = THREE.SRGBColorSpace;
+
+      function worldToDeckPx(x, z) {
+        const u = (x - (-6.8)) / 13.6;
+        const v = (z - (-12.2)) / 24.4;
+        return [u * deckCanvas.width, v * deckCanvas.height];
+      }
+
+      function rebuildPlayfieldArtwork(pal) {
+        const ctx = deckCtx;
+        const W = deckCanvas.width;
+        const H = deckCanvas.height;
+
+        // Deep glossy lacquered wood/navy base gradient
+        const baseDark = pal.isLight ? mixHex(pal.bg, "#1a1f30", 0.72) : mixHex(pal.darkerBg, "#080b14", 0.45);
+        const baseMid = pal.isLight ? mixHex(pal.bg, "#242c44", 0.62) : mixHex(pal.darkBg, pal.accent, 0.14);
+        const grad = ctx.createRadialGradient(W * 0.46, H * 0.44, 40, W * 0.46, H * 0.46, H * 0.62);
+        grad.addColorStop(0, baseMid);
+        grad.addColorStop(0.55, baseDark);
+        grad.addColorStop(1, mixHex(baseDark, "#05060b", 0.55));
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle lacquered hardwood grain streaks
+        ctx.save();
+        ctx.globalAlpha = 0.055;
+        ctx.strokeStyle = pal.brightFg;
+        for (let i = 0; i < 64; i++) {
+          const gx = (i / 64) * W;
+          ctx.lineWidth = 1 + (i % 3);
+          ctx.beginPath();
+          ctx.moveTo(gx, 0);
+          ctx.bezierCurveTo(gx + 14, H * 0.33, gx - 12, H * 0.66, gx + 6, H);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Sunburst geometric cyber-arcade rays from playfield center
+        const [cxPx, cyPx] = worldToDeckPx(PLAY_CX, 0.2);
+        ctx.save();
+        ctx.translate(cxPx, cyPx);
+        for (let i = 0; i < 24; i++) {
+          const a0 = (i / 24) * Math.PI * 2;
+          const a1 = a0 + (Math.PI / 24);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, 920, a0, a1);
+          ctx.closePath();
+          ctx.fillStyle = i % 2 === 0 ? pal.accent : pal.cyan;
+          ctx.globalAlpha = 0.045;
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Concentric Glowing Omarchy O-Maze Center Emblem
+        ctx.save();
+        ctx.translate(cxPx, cyPx + 45);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // Outer neon halo disc
+        const halo = ctx.createRadialGradient(0, 0, 10, 0, 0, 215);
+        halo.addColorStop(0, pal.cyan + "44");
+        halo.addColorStop(0.55, pal.accent + "22");
+        halo.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, 215, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer ring
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 5;
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.arc(0, 0, 178, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // O-Maze concentric broken squares
+        function drawMazeBox(half, lw, col, gapSide) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = lw;
+          ctx.shadowColor = col;
+          ctx.shadowBlur = 18;
+          ctx.beginPath();
+          if (gapSide === "right") {
+            ctx.moveTo(half, -half * 0.34);
+            ctx.lineTo(half, -half);
+            ctx.lineTo(-half, -half);
+            ctx.lineTo(-half, half);
+            ctx.lineTo(half, half);
+            ctx.lineTo(half, half * 0.34);
+          } else {
+            ctx.moveTo(-half, -half * 0.36);
+            ctx.lineTo(-half, -half);
+            ctx.lineTo(half, -half);
+            ctx.lineTo(half, half);
+            ctx.lineTo(-half, half);
+            ctx.lineTo(-half, half * 0.36);
+          }
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 0.92;
+        drawMazeBox(118, 12, pal.brightCyan, "right");
+        drawMazeBox(72, 10, pal.brightRed, "left");
+        ctx.fillStyle = pal.brightYellow;
+        ctx.shadowColor = pal.yellow;
+        ctx.shadowBlur = 16;
+        ctx.fillRect(-20, -20, 40, 40);
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = pal.brightFg;
+        ctx.font = "900 26px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.globalAlpha = 0.85;
+        ctx.fillText("OMARCHY OVERCLOCK", 0, 155);
+        ctx.restore();
+
+        // Directional Arrow Guides pointing to Ramp, Targets & Bumpers
+        function drawChevron(wx, wz, angleRad, col, count) {
+          const [px, py] = worldToDeckPx(wx, wz);
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(angleRad);
+          for (let k = 0; k < count; k++) {
+            const oy = -k * 36;
+            ctx.beginPath();
+            ctx.moveTo(0, oy - 22);
+            ctx.lineTo(24, oy + 10);
+            ctx.lineTo(0, oy + 2);
+            ctx.lineTo(-24, oy + 10);
+            ctx.closePath();
+            ctx.fillStyle = col;
+            ctx.globalAlpha = 0.72 - k * 0.14;
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = 0.45;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        // Arrow to Elevated Ramp mouth
+        drawChevron(-3.1, -3.4, -0.38, pal.brightMagenta, 3);
+        // Arrow to Left OMARCHY bank
+        drawChevron(-3.8, -0.6, -1.25, pal.brightCyan, 2);
+        // Arrow to Right OMARCHY bank
+        drawChevron(2.6, -0.8, 1.25, pal.brightCyan, 2);
+        // Arrow to O-M-A Bumper Nest
+        drawChevron(PLAY_CX, -0.4, 0, pal.brightYellow, 2);
+
+        // Ramp Callout Badge on Playfield
+        const [rmx, rmy] = worldToDeckPx(-3.65, -5.0);
+        ctx.save();
+        ctx.translate(rmx, rmy);
+        ctx.rotate(-0.32);
+        ctx.fillStyle = pal.brightMagenta;
+        ctx.font = "900 22px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("NEON RAMP", 0, 0);
+        ctx.restore();
+
+        // Multiplier Ladder Labels above flippers
+        const [mxPx, myPx] = worldToDeckPx(PLAY_CX, 4.95);
+        ctx.save();
+        ctx.fillStyle = pal.brightFg;
+        ctx.font = "900 20px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.globalAlpha = 0.82;
+        ctx.fillText("MULTIPLIER", mxPx, myPx - 46);
+        const multLabels = ["2X", "3X", "4X", "5X", "8X"];
+        for (let i = 0; i < multLabels.length; i++) {
+          const [lx, ly] = worldToDeckPx(PLAY_CX + (i - 2) * 1.05, 5.15);
+          ctx.fillStyle = pal.brightYellow;
+          ctx.font = "900 18px ui-monospace, monospace";
+          ctx.fillText(multLabels[i], lx, ly + 36);
+        }
+        ctx.restore();
+
+        // Plunger Lane Calibrated Power Ticks
+        ctx.save();
+        const [plx1] = worldToDeckPx(PLAY_RIGHT + 0.14, 0);
+        const [plx2] = worldToDeckPx(PLUNGER_RIGHT - 0.14, 0);
+        for (let z = -6; z <= 10; z += 1.0) {
+          const [, py] = worldToDeckPx(PLUNGER_CX, z);
+          ctx.strokeStyle = z > 6 ? pal.brightRed : pal.accent;
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(plx1, py);
+          ctx.lineTo(plx2, py);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Top Rollover Lane Labels (I · II · III)
+        ctx.save();
+        ctx.font = "900 26px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        for (let i = 0; i < rollovers.length; i++) {
+          const [rx, ry] = worldToDeckPx(rollovers[i].x, rollovers[i].z - 0.55);
+          ctx.fillStyle = pal.brightCyan;
+          ctx.fillText(rollovers[i].label, rx, ry);
+        }
+        ctx.restore();
+
+        // Subtle crisp border framing around main playfield
+        ctx.save();
+        const [bx1, by1] = worldToDeckPx(PLAY_LEFT + 0.15, -11.6);
+        const [bx2, by2] = worldToDeckPx(PLAY_RIGHT - 0.15, 11.2);
+        ctx.strokeStyle = pal.accent;
+        ctx.globalAlpha = 0.25;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(bx1, by1, bx2 - bx1, by2 - by1);
+        ctx.restore();
+
+        deckTexture.needsUpdate = true;
+      }
+
+      // Playfield Mesh (Glossy Lacquered Surface)
+      const deckMat = new THREE.MeshStandardMaterial({
+        map: deckTexture,
+        roughness: 0.16,
+        metalness: 0.22,
+        envMapIntensity: 1.15,
+      });
+      const deckMesh = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.5, 24.4), deckMat);
+      deckMesh.position.set(0, -0.25, 0);
+      deckMesh.receiveShadow = true;
+      tableGroup.add(deckMesh);
+
+      // --- Cabinet Wood / Metallic Frame, Brushed Rails & Legs ---
+      const woodCabinetMat = new THREE.MeshStandardMaterial({
+        color: 0x1b1d2b, roughness: 0.34, metalness: 0.28,
+      });
+      const brushedMetalMat = new THREE.MeshStandardMaterial({
+        color: 0xcbd5f0, roughness: 0.22, metalness: 0.92, envMapIntensity: 1.45,
+      });
+      const chromeMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff, roughness: 0.09, metalness: 0.97, envMapIntensity: 1.85,
+      });
+      const neonTrimMat = new THREE.MeshStandardMaterial({
+        color: 0x0db9d7, emissive: 0x0db9d7, emissiveIntensity: 1.65, roughness: 0.2, metalness: 0.1,
+      });
+      const neonTrimAltMat = new THREE.MeshStandardMaterial({
+        color: 0xf7768e, emissive: 0xf7768e, emissiveIntensity: 1.45, roughness: 0.2, metalness: 0.1,
+      });
+
+      // Left & Right wooden cabinet side panels + brushed aluminum top rails
+      const sideCabL = new THREE.Mesh(new THREE.BoxGeometry(0.85, 3.6, 25.8), woodCabinetMat);
+      sideCabL.position.set(PLAY_LEFT - 0.45, 0.95, 0.0);
+      tableGroup.add(sideCabL);
+
+      const sideCabR = new THREE.Mesh(new THREE.BoxGeometry(0.85, 3.6, 25.8), woodCabinetMat);
+      sideCabR.position.set(PLUNGER_RIGHT + 0.45, 0.95, 0.0);
+      tableGroup.add(sideCabR);
+
+      const railTopL = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.24, 26.0), brushedMetalMat);
+      railTopL.position.set(PLAY_LEFT - 0.45, 2.78, 0.0);
+      tableGroup.add(railTopL);
+
+      const railTopR = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.24, 26.0), brushedMetalMat);
+      railTopR.position.set(PLUNGER_RIGHT + 0.45, 2.78, 0.0);
+      tableGroup.add(railTopR);
+
+      // Inner glowing neon side strips
+      const neonStripL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, 23.6), neonTrimMat);
+      neonStripL.position.set(PLAY_LEFT + 0.02, 1.35, -0.2);
+      tableGroup.add(neonStripL);
+
+      const neonStripR = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, 23.6), neonTrimAltMat);
+      neonStripR.position.set(PLUNGER_RIGHT - 0.02, 1.35, -0.2);
+      tableGroup.add(neonStripR);
+
+      // Front Lockdown Bar & Bottom Apron
+      const frontCab = new THREE.Mesh(new THREE.BoxGeometry(14.9, 3.5, 1.1), woodCabinetMat);
+      frontCab.position.set(-0.025, 0.85, 12.35);
+      tableGroup.add(frontCab);
+
+      const lockBar = new THREE.Mesh(new THREE.BoxGeometry(15.1, 0.42, 1.25), brushedMetalMat);
+      lockBar.position.set(-0.025, 2.76, 12.4);
+      tableGroup.add(lockBar);
+
+      const backWallCab = new THREE.Mesh(new THREE.BoxGeometry(14.9, 3.8, 1.1), woodCabinetMat);
+      backWallCab.position.set(-0.025, 1.0, -12.55);
+      tableGroup.add(backWallCab);
+
+      // 4 Chrome Cabinet Legs descending to arcade floor
+      const legGeo = new THREE.BoxGeometry(0.42, 7.2, 0.42);
+      const legOffsets = [
+        [PLAY_LEFT - 0.55, -12.1], [PLUNGER_RIGHT + 0.55, -12.1],
+        [PLAY_LEFT - 0.55, 12.1],  [PLUNGER_RIGHT + 0.55, 12.1],
+      ];
+      for (let i = 0; i < legOffsets.length; i++) {
+        const leg = new THREE.Mesh(legGeo, brushedMetalMat);
+        leg.position.set(legOffsets[i][0], -3.9, legOffsets[i][1]);
+        tableGroup.add(leg);
+      }
+
+      // --- Illuminated Backbox / Translite Marquee ---
+      const backboxCanvas = document.createElement("canvas");
+      backboxCanvas.width = 1024;
+      backboxCanvas.height = 512;
+      const bbCtx = backboxCanvas.getContext("2d");
+      const backboxTex = new THREE.CanvasTexture(backboxCanvas);
+      if (THREE.SRGBColorSpace) backboxTex.colorSpace = THREE.SRGBColorSpace;
+
+      function rebuildBackboxArt(pal) {
+        const ctx = bbCtx;
+        const W = backboxCanvas.width;
+        const H = backboxCanvas.height;
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, mixHex(pal.darkerBg, pal.accent, 0.25));
+        g.addColorStop(0.55, pal.darkerBg);
+        g.addColorStop(1, mixHex(pal.darkerBg, pal.magenta, 0.22));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        // Glowing horizon grid inside marquee
+        ctx.strokeStyle = pal.cyan;
+        ctx.globalAlpha = 0.25;
+        ctx.lineWidth = 2;
+        for (let y = H * 0.55; y < H; y += 28) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+        for (let x = -200; x <= W + 200; x += 90) {
+          ctx.beginPath(); ctx.moveTo(W * 0.5, H * 0.45); ctx.lineTo(x, H); ctx.stroke();
+        }
+        ctx.globalAlpha = 1.0;
+
+        // Neon border
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 10;
+        ctx.strokeRect(18, 18, W - 36, H - 36);
+
+        // Title typography
+        ctx.textAlign = "center";
+        ctx.shadowColor = pal.brightCyan;
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = pal.brightFg;
+        ctx.font = "900 84px ui-monospace, monospace";
+        ctx.fillText("OMARCHY", W * 0.5, 175);
+
+        ctx.shadowColor = pal.brightRed;
+        ctx.shadowBlur = 22;
+        ctx.fillStyle = pal.brightYellow;
+        ctx.font = "900 66px ui-monospace, monospace";
+        ctx.fillText("PINBALL 3D", W * 0.5, 265);
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = pal.brightCyan;
+        ctx.font = "800 28px ui-monospace, monospace";
+        ctx.fillText("3-BALL OVERCLOCK MULTIBALL • O-M-A-R-C-H-Y", W * 0.5, 355);
+
+        ctx.fillStyle = pal.accent;
+        ctx.font = "700 22px ui-monospace, monospace";
+        ctx.fillText("MECHANICAL ARCADE CABINET", W * 0.5, 425);
+
+        backboxTex.needsUpdate = true;
+      }
+
+      const backboxFrame = new THREE.Mesh(new THREE.BoxGeometry(15.2, 7.6, 1.5), woodCabinetMat);
+      backboxFrame.position.set(-0.025, 5.8, -13.1);
+      tableGroup.add(backboxFrame);
+
+      const backboxScreenMat = new THREE.MeshStandardMaterial({
+        map: backboxTex,
+        emissiveMap: backboxTex,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.92,
+        roughness: 0.18,
+        metalness: 0.1,
+      });
+      const backboxScreen = new THREE.Mesh(new THREE.PlaneGeometry(14.1, 6.7), backboxScreenMat);
+      backboxScreen.position.set(-0.025, 5.85, -12.33);
+      tableGroup.add(backboxScreen);
+
+      // --- Physical 3D Inner Playfield Walls & Guides ---
+      const innerWallMat = new THREE.MeshStandardMaterial({
+        color: 0x9aa8cc, roughness: 0.22, metalness: 0.88, envMapIntensity: 1.5,
+      });
+
+      function addVisualWall(x1, z1, x2, z2, height, thick, mat) {
+        const dx = x2 - x1;
+        const dz = z2 - z1;
+        const len = Math.hypot(dx, dz);
+        if (len < 0.01) return null;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(len, height, thick), mat || innerWallMat);
+        m.position.set((x1 + x2) * 0.5, height * 0.5, (z1 + z2) * 0.5);
+        m.rotation.y = -Math.atan2(dz, dx);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        tableGroup.add(m);
+        return m;
+      }
+
+      // Top Arch Brushed Metal Rim
+      for (let i = 0; i < ARCH_SEGS; i++) {
+        addVisualWall(archPts[i].x, archPts[i].z, archPts[i + 1].x, archPts[i + 1].z, 1.05, 0.22, brushedMetalMat);
+      }
+      // Plunger Lane Divider Wall + Top Chrome Post
+      addVisualWall(PLAY_RIGHT, -7.2, PLAY_RIGHT, 11.4, 0.95, 0.16, brushedMetalMat);
+      const dividerCap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.02, 16), chromeMat);
+      dividerCap.position.set(PLAY_RIGHT, 0.51, -7.2);
+      tableGroup.add(dividerCap);
+
+      // One-way wire gate visual at top of plunger lane
+      const wireGateMat = new THREE.MeshStandardMaterial({ color: 0xffe08a, metalness: 0.9, roughness: 0.2 });
+      const wireGate = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.75, 8), wireGateMat);
+      wireGate.rotation.x = Math.PI / 2;
+      wireGate.position.set(PLAY_RIGHT, 0.65, -8.55);
+      tableGroup.add(wireGate);
+
+      // Apron Funnel Guides & Bottom Apron Plates
+      addVisualWall(PLAY_LEFT, 6.25, FLIP_L_PIVOT.x - 0.08, FLIP_L_PIVOT.z - 0.06, 0.78, 0.18, brushedMetalMat);
+      addVisualWall(PLAY_RIGHT, 6.25, FLIP_R_PIVOT.x + 0.08, FLIP_R_PIVOT.z - 0.06, 0.78, 0.18, brushedMetalMat);
+      addVisualWall(PLAY_LEFT, 8.8, PLAY_CX - 1.5, 11.8, 0.65, 0.18, woodCabinetMat);
+      addVisualWall(PLAY_RIGHT, 8.8, PLAY_CX + 1.5, 11.8, 0.65, 0.18, woodCabinetMat);
+
+      // Decorative angled lower apron triangle covers
+      function buildApronCover(pts) {
+        const sh = new THREE.Shape();
+        sh.moveTo(pts[0][0], -pts[0][1]);
+        for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], -pts[i][1]);
+        sh.closePath();
+        const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.45, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 });
+        geo.rotateX(-Math.PI / 2);
+        const mesh = new THREE.Mesh(geo, woodCabinetMat);
+        mesh.position.y = 0.02;
+        tableGroup.add(mesh);
+      }
+      buildApronCover([[PLAY_LEFT, 8.85], [PLAY_CX - 1.55, 11.8], [PLAY_LEFT, 11.8]]);
+      buildApronCover([[PLAY_RIGHT, 8.85], [PLAY_RIGHT, 11.8], [PLAY_CX + 1.55, 11.8]]);
+
+      // Top Rollover Lane Dividers & Glowing LED Inserts
+      const rolloverLedMats = [];
+      for (let i = 0; i < ROLLOVER_DIV_XS.length; i++) {
+        addVisualWall(ROLLOVER_DIV_XS[i], -10.25, ROLLOVER_DIV_XS[i], -8.55, 0.62, 0.14, brushedMetalMat);
+        for (let ez = 0; ez < 2; ez++) {
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.68, 12), chromeMat);
+          cap.position.set(ROLLOVER_DIV_XS[i], 0.34, ez === 0 ? -10.25 : -8.55);
+          tableGroup.add(cap);
+        }
+      }
+      for (let i = 0; i < rollovers.length; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x0db9d7, emissive: 0x0db9d7, emissiveIntensity: 0.25, roughness: 0.2,
+        });
+        rolloverLedMats.push(mat);
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 20), mat);
+        disc.position.set(rollovers[i].x, 0.02, rollovers[i].z);
+        tableGroup.add(disc);
+      }
+
+      // Multiplier Ladder 3D LED Diamonds on Deck (2X, 3X, 4X, 5X, 8X)
+      const multLedMats = [];
+      for (let i = 0; i < 5; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xe0af68, emissive: 0xe0af68, emissiveIntensity: 0.12, roughness: 0.25,
+        });
+        multLedMats.push(mat);
+        const dia = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.42), mat);
+        dia.rotation.y = Math.PI / 4;
+        dia.position.set(PLAY_CX + (i - 2) * 1.05, 0.025, 5.15);
+        tableGroup.add(dia);
+      }
+
+      // --- 3 Glowing O-M-A Pop Bumpers ---
+      const bumperVisuals = [];
+      function makeLetterCapTexture(letter, bgHex, fgHex) {
+        const c = document.createElement("canvas");
+        c.width = 256; c.height = 256;
+        const g = c.getContext("2d");
+        const rg = g.createRadialGradient(128, 128, 16, 128, 128, 124);
+        rg.addColorStop(0, "#ffffff");
+        rg.addColorStop(0.28, bgHex);
+        rg.addColorStop(0.88, mixHex(bgHex, "#000000", 0.45));
+        rg.addColorStop(1, "#ffffff");
+        g.fillStyle = rg;
+        g.fillRect(0, 0, 256, 256);
+
+        g.strokeStyle = "#ffffff";
+        g.lineWidth = 10;
+        g.beginPath();
+        g.arc(128, 128, 108, 0, Math.PI * 2);
+        g.stroke();
+
+        g.fillStyle = fgHex;
+        g.font = "900 128px ui-monospace, monospace";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(letter, 128, 134);
+
+        const tex = new THREE.CanvasTexture(c);
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        return { canvas: c, ctx: g, tex };
+      }
+
+      for (let i = 0; i < bumpers.length; i++) {
+        const b = bumpers[i];
+        const grp = new THREE.Group();
+        grp.position.set(b.x, 0, b.z);
+        tableGroup.add(grp);
+
+        const baseRingMat = new THREE.MeshStandardMaterial({
+          color: 0x0db9d7, emissive: 0x0db9d7, emissiveIntensity: 1.4, roughness: 0.2,
+        });
+        const baseRing = new THREE.Mesh(new THREE.TorusGeometry(b.r * 0.94, 0.08, 12, 32), baseRingMat);
+        baseRing.rotation.x = Math.PI / 2;
+        baseRing.position.y = 0.08;
+        grp.add(baseRing);
+
+        const skirt = new THREE.Mesh(new THREE.CylinderGeometry(b.r * 0.62, b.r * 0.88, 0.34, 24), chromeMat);
+        skirt.position.y = 0.24;
+        grp.add(skirt);
+
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: 0x0db9d7, emissive: 0x0db9d7, emissiveIntensity: 1.25, roughness: 0.22, metalness: 0.15,
+        });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(b.r * 0.92, b.r * 0.72, 0.56, 24), bodyMat);
+        body.position.y = 0.62;
+        body.castShadow = true;
+        grp.add(body);
+
+        const capTexObj = makeLetterCapTexture(b.label, "#0db9d7", "#0b0e18");
+        const capMat = new THREE.MeshStandardMaterial({
+          map: capTexObj.tex,
+          emissiveMap: capTexObj.tex,
+          emissive: 0xffffff,
+          emissiveIntensity: 0.75,
+          roughness: 0.18,
+          metalness: 0.25,
+        });
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(b.r * 0.98, b.r * 0.94, 0.18, 28), capMat);
+        cap.position.y = 0.98;
+        cap.castShadow = true;
+        grp.add(cap);
+
+        bumperVisuals.push({ grp, baseRingMat, bodyMat, capMat, capTexObj, cap, skirt, colorHex: "#0db9d7" });
+      }
+
+      // --- 7 Illuminated O M A R C H Y Drop Targets ---
+      const targetVisuals = [];
+      function makeTargetTexture(letter, colHex) {
+        const c = document.createElement("canvas");
+        c.width = 128; c.height = 128;
+        const g = c.getContext("2d");
+        g.fillStyle = mixHex(colHex, "#080b14", 0.55);
+        g.fillRect(0, 0, 128, 128);
+        g.strokeStyle = colHex;
+        g.lineWidth = 10;
+        g.strokeRect(8, 8, 112, 112);
+        g.fillStyle = "#ffffff";
+        g.font = "900 76px ui-monospace, monospace";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(letter, 64, 68);
+        const tex = new THREE.CanvasTexture(c);
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        return { canvas: c, ctx: g, tex };
+      }
+
+      // Backing metal rails behind target banks
+      addVisualWall(-6.32, -5.0, -5.88, 0.95, 0.85, 0.16, brushedMetalMat);
+      addVisualWall(5.06, -4.25, 4.72, 0.55, 0.85, 0.16, brushedMetalMat);
+
+      for (let i = 0; i < dropTargets.length; i++) {
+        const dtg = dropTargets[i];
+        const texObj = makeTargetTexture(dtg.letter, "#0db9d7");
+        const faceMat = new THREE.MeshStandardMaterial({
+          map: texObj.tex,
+          emissiveMap: texObj.tex,
+          emissive: 0xffffff,
+          emissiveIntensity: 0.95,
+          roughness: 0.25,
+          metalness: 0.15,
+        });
+        const sideMat = new THREE.MeshStandardMaterial({
+          color: 0x0db9d7, emissive: 0x0db9d7, emissiveIntensity: 0.65, roughness: 0.3,
+        });
+        // Box along X (len) and Z (thick 0.24)
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(dtg.len, 0.96, 0.24),
+          [sideMat, sideMat, sideMat, sideMat, faceMat, faceMat]
+        );
+        mesh.position.set(dtg.cx, 0.48, dtg.cz);
+        mesh.rotation.y = -dtg.ang;
+        mesh.castShadow = true;
+        tableGroup.add(mesh);
+
+        // Playfield Insert LED right in front of each drop target
+        const nx = -Math.sin(dtg.ang) * (dtg.side < 0 ? -1 : 1);
+        const nz = Math.cos(dtg.ang) * (dtg.side < 0 ? -1 : 1);
+        const ledMat = new THREE.MeshStandardMaterial({
+          color: 0x0db9d7, emissive: 0x0db9d7, emissiveIntensity: 0.15, roughness: 0.2,
+        });
+        const led = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 16), ledMat);
+        led.position.set(dtg.cx + nx * 0.62, 0.02, dtg.cz + nz * 0.62);
+        tableGroup.add(led);
+
+        targetVisuals.push({ mesh, faceMat, sideMat, ledMat, texObj });
+      }
+
+      // --- 2 Bouncy Slingshot Triangles ---
+      const slingVisuals = [];
+      for (let i = 0; i < slingshots.length; i++) {
+        const s = slingshots[i];
+        const sh = new THREE.Shape();
+        sh.moveTo(s.ax, -s.az);
+        sh.lineTo(s.bx, -s.bz);
+        sh.lineTo(s.cx, -s.cz);
+        sh.closePath();
+
+        const slingMat = new THREE.MeshStandardMaterial({
+          color: i === 0 ? 0xf7768e : 0x0db9d7,
+          emissive: i === 0 ? 0xf7768e : 0x0db9d7,
+          emissiveIntensity: 0.85,
+          roughness: 0.22,
+          metalness: 0.25,
+        });
+        const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.66, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2 });
+        geo.rotateX(-Math.PI / 2);
+        const body = new THREE.Mesh(geo, slingMat);
+        body.position.y = 0.04;
+        body.castShadow = true;
+        tableGroup.add(body);
+
+        // Glowing rubber kicker bar along hypotenuse A -> C
+        const kdx = s.cx - s.ax;
+        const kdz = s.cz - s.az;
+        const klen = Math.hypot(kdx, kdz);
+        const kickerMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff, emissive: i === 0 ? 0xf7768e : 0x0db9d7, emissiveIntensity: 1.7, roughness: 0.2,
+        });
+        const kicker = new THREE.Mesh(new THREE.BoxGeometry(klen, 0.28, 0.14), kickerMat);
+        kicker.position.set((s.ax + s.cx) * 0.5, 0.36, (s.az + s.cz) * 0.5);
+        kicker.rotation.y = -Math.atan2(kdz, kdx);
+        tableGroup.add(kicker);
+
+        // 3 Chrome Corner Posts
+        const corners = [[s.ax, s.az], [s.bx, s.bz], [s.cx, s.cz]];
+        for (let c = 0; c < 3; c++) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.86, 14), chromeMat);
+          post.position.set(corners[c][0], 0.43, corners[c][1]);
+          tableGroup.add(post);
+        }
+
+        slingVisuals.push({ slingMat, kickerMat, kicker, colorHex: i === 0 ? "#f7768e" : "#0db9d7" });
+      }
+
+      // --- Elevated Glowing Glass / Neon Ramp ---
+      const rampGroup = new THREE.Group();
+      tableGroup.add(rampGroup);
+
+      const RAMP_SEGS = 64;
+      const RAMP_HALF_W = 0.56;
+      const rampPositions = [];
+      const rampIndices = [];
+      const leftRailPts = [];
+      const rightRailPts = [];
+      const upVec = new THREE.Vector3(0, 1, 0);
+
+      for (let i = 0; i <= RAMP_SEGS; i++) {
+        const t = i / RAMP_SEGS;
+        const p = rampCurve.getPoint(t);
+        const tan = rampCurve.getTangent(t).normalize();
+        const side = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+
+        const lp = p.clone().addScaledVector(side, -RAMP_HALF_W);
+        const rp = p.clone().addScaledVector(side, RAMP_HALF_W);
+        rampPositions.push(lp.x, lp.y, lp.z, rp.x, rp.y, rp.z);
+        leftRailPts.push(lp.clone().add(new THREE.Vector3(0, 0.28, 0)));
+        rightRailPts.push(rp.clone().add(new THREE.Vector3(0, 0.28, 0)));
+
+        if (i < RAMP_SEGS) {
+          const a = i * 2;
+          const b = a + 1;
+          const c = a + 2;
+          const d = a + 3;
+          rampIndices.push(a, b, c, b, d, c);
+        }
+      }
+      const rampFloorGeo = new THREE.BufferGeometry();
+      rampFloorGeo.setAttribute("position", new THREE.Float32BufferAttribute(rampPositions, 3));
+      rampFloorGeo.setIndex(rampIndices);
+      rampFloorGeo.computeVertexNormals();
+
+      const rampGlassMat = new THREE.MeshStandardMaterial({
+        color: 0xbb9af7,
+        emissive: 0x7aa2f7,
+        emissiveIntensity: 0.42,
+        transparent: true,
+        opacity: 0.42,
+        roughness: 0.08,
+        metalness: 0.2,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const rampFloorMesh = new THREE.Mesh(rampFloorGeo, rampGlassMat);
+      rampGroup.add(rampFloorMesh);
+
+      const rampRailMat = new THREE.MeshStandardMaterial({
+        color: 0xbb9af7,
+        emissive: 0xbb9af7,
+        emissiveIntensity: 1.85,
+        roughness: 0.15,
+        metalness: 0.4,
+      });
+      const leftRailCurve = new THREE.CatmullRomCurve3(leftRailPts);
+      const rightRailCurve = new THREE.CatmullRomCurve3(rightRailPts);
+      rampGroup.add(new THREE.Mesh(new THREE.TubeGeometry(leftRailCurve, 64, 0.065, 8, false), rampRailMat));
+      rampGroup.add(new THREE.Mesh(new THREE.TubeGeometry(rightRailCurve, 64, 0.065, 8, false), rampRailMat));
+
+      // Glowing Ramp Entry Archway
+      const archGeo = new THREE.TorusGeometry(0.74, 0.075, 10, 24, Math.PI);
+      const rampEntryArch = new THREE.Mesh(archGeo, rampRailMat);
+      rampEntryArch.position.set(RAMP_MOUTH.x, 0.08, RAMP_MOUTH.z);
+      rampEntryArch.rotation.y = 0.42;
+      rampGroup.add(rampEntryArch);
+
+      // Chrome Ramp Support Stanchions
+      const stanchionTs = [0.22, 0.42, 0.62, 0.78];
+      for (let i = 0; i < stanchionTs.length; i++) {
+        const pt = rampCurve.getPoint(stanchionTs[i]);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, pt.y, 10), chromeMat);
+        pole.position.set(pt.x, pt.y * 0.5, pt.z);
+        rampGroup.add(pole);
+      }
+
+      // --- 3D Spring Plunger Mechanism (Right Launch Lane) ---
+      const plungerGroup = new THREE.Group();
+      tableGroup.add(plungerGroup);
+
+      // Coiled 3D helix spring built along Z (from z = 0 to z = 2.4, scaled dynamically!)
+      const helixPts = [];
+      const HELIX_TURNS = 9;
+      const HELIX_STEPS = 90;
+      for (let i = 0; i <= HELIX_STEPS; i++) {
+        const u = i / HELIX_STEPS;
+        const a = u * HELIX_TURNS * Math.PI * 2;
+        helixPts.push(new THREE.Vector3(Math.cos(a) * 0.24, Math.sin(a) * 0.24, u * 2.2));
+      }
+      const helixCurve = new THREE.CatmullRomCurve3(helixPts);
+      const springMesh = new THREE.Mesh(new THREE.TubeGeometry(helixCurve, 96, 0.045, 7, false), chromeMat);
+      springMesh.position.set(PLUNGER_CX, BALL_R, 11.4);
+      // Orient so z=0 sits at back wall (11.4) and extends toward -z (plunger head at 9.52)
+      springMesh.rotation.y = Math.PI;
+      plungerGroup.add(springMesh);
+
+      const plungerRodGroup = new THREE.Group();
+      plungerRodGroup.position.set(PLUNGER_CX, BALL_R, 9.54);
+      plungerGroup.add(plungerRodGroup);
+
+      // Rubber strike tip
+      const plungerTipMat = new THREE.MeshStandardMaterial({ color: 0xf7768e, roughness: 0.45, metalness: 0.1 });
+      const plungerTip = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.24, 18), plungerTipMat);
+      plungerTip.rotation.x = Math.PI / 2;
+      plungerTip.position.z = 0.12;
+      plungerRodGroup.add(plungerTip);
+
+      // Chrome plunger shaft extending out front of cabinet
+      const plungerShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 4.1, 14), chromeMat);
+      plungerShaft.rotation.x = Math.PI / 2;
+      plungerShaft.position.z = 2.25;
+      plungerRodGroup.add(plungerShaft);
+
+      // Red glowing pull handle knob outside cabinet front
+      const plungerKnobMat = new THREE.MeshStandardMaterial({
+        color: 0xf7768e, emissive: 0xf7768e, emissiveIntensity: 0.7, roughness: 0.22, metalness: 0.35,
+      });
+      const plungerKnob = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), plungerKnobMat);
+      plungerKnob.position.z = 4.35;
+      plungerRodGroup.add(plungerKnob);
+
+      // --- Sculpted 3D Flippers (Tapered Rounded Capsule + Rubber Sleeve!) ---
+      function createFlipperMesh(colorHex) {
+        const grp = new THREE.Group();
+
+        // Build tapered capsule outline in 2D (X from 0 to FLIP_LEN)
+        const sh = new THREE.Shape();
+        const r0 = FLIP_R_BASE;
+        const r1 = FLIP_R_TIP;
+        const L = FLIP_LEN;
+        const alpha = Math.asin((r0 - r1) / L);
+        sh.absarc(0, 0, r0, Math.PI * 0.5 - alpha, Math.PI * 1.5 + alpha, false);
+        sh.absarc(L, 0, r1, -Math.PI * 0.5 + alpha, Math.PI * 0.5 - alpha, false);
+        sh.closePath();
+
+        // Outer neon rubber sleeve
+        const sleeveGeo = new THREE.ExtrudeGeometry(sh, {
+          depth: 0.52, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.04, bevelSegments: 3,
+        });
+        sleeveGeo.rotateX(-Math.PI / 2);
+        const sleeveMat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          emissive: colorHex,
+          emissiveIntensity: 0.65,
+          roughness: 0.32,
+          metalness: 0.18,
+        });
+        const sleeve = new THREE.Mesh(sleeveGeo, sleeveMat);
+        sleeve.position.y = 0.08;
+        sleeve.castShadow = true;
+        grp.add(sleeve);
+
+        // Inner sculpted chrome/light core slightly taller
+        const coreSh = new THREE.Shape();
+        coreSh.absarc(0, 0, r0 * 0.66, Math.PI * 0.5 - alpha, Math.PI * 1.5 + alpha, false);
+        coreSh.absarc(L, 0, r1 * 0.58, -Math.PI * 0.5 + alpha, Math.PI * 0.5 - alpha, false);
+        coreSh.closePath();
+        const coreGeo = new THREE.ExtrudeGeometry(coreSh, {
+          depth: 0.64, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 2,
+        });
+        coreGeo.rotateX(-Math.PI / 2);
+        const coreMesh = new THREE.Mesh(coreGeo, brushedMetalMat);
+        coreMesh.position.y = 0.08;
+        grp.add(coreMesh);
+
+        // Chrome pivot bolt cap
+        const pivotCap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.78, 16), chromeMat);
+        pivotCap.position.set(0, 0.40, 0);
+        grp.add(pivotCap);
+
+        return { grp, sleeveMat };
+      }
+
+      const leftFlipperVis = createFlipperMesh(0x0db9d7);
+      leftFlipperVis.grp.position.set(FLIP_L_PIVOT.x, 0, FLIP_L_PIVOT.z);
+      tableGroup.add(leftFlipperVis.grp);
+
+      const rightFlipperVis = createFlipperMesh(0xf7768e);
+      rightFlipperVis.grp.position.set(FLIP_R_PIVOT.x, 0, FLIP_R_PIVOT.z);
+      tableGroup.add(rightFlipperVis.grp);
+
+      // --- Subtle Custom GLSL Glass Reflection Pane ---
+      const glassUniforms = {
+        uTime: { value: 0 },
+        uTint: { value: new THREE.Color("#c0caf5") },
+        uAccent: { value: new THREE.Color("#7aa2f7") },
+        uOpacity: { value: 0.11 },
+      };
+      const glassMat = new THREE.ShaderMaterial({
+        uniforms: glassUniforms,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vNormalW;
+          varying vec3 vViewDir;
+          void main() {
+            vUv = uv;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vNormalW = normalize(mat3(modelMatrix) * normal);
+            vViewDir = normalize(cameraPosition - wp.xyz);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uTint;
+          uniform vec3 uAccent;
+          uniform float uOpacity;
+          varying vec2 vUv;
+          varying vec3 vNormalW;
+          varying vec3 vViewDir;
+          void main() {
+            float fresnel = pow(1.0 - max(0.0, dot(vNormalW, vViewDir)), 2.6);
+            // Soft diagonal arcade ceiling reflections across playfield glass
+            float diag1 = smoothstep(0.16, 0.0, abs(vUv.x * 0.85 + vUv.y * 0.55 - 0.72));
+            float diag2 = smoothstep(0.07, 0.0, abs(vUv.x * 0.85 + vUv.y * 0.55 - 0.94));
+            float edgeGlow = smoothstep(0.42, 0.50, max(abs(vUv.x - 0.5), abs(vUv.y - 0.5)));
+            float sheen = diag1 * 0.34 + diag2 * 0.22 + fresnel * 0.45 + edgeGlow * 0.25;
+            vec3 col = mix(uTint, uAccent, edgeGlow * 0.65 + fresnel * 0.25);
+            gl_FragColor = vec4(col, sheen * uOpacity);
+          }
+        `,
+      });
+      const glassMesh = new THREE.Mesh(new THREE.PlaneGeometry(13.8, 24.4), glassMat);
+      glassMesh.rotation.x = -Math.PI / 2;
+      glassMesh.position.set(-0.025, 2.74, 0.0);
+      tableGroup.add(glassMesh);
+
+      // --- Chrome Metallic Steel Pinball Pool (up to 3 for Overclock Multiball!) ---
+      const MAX_BALLS = 3;
+      const TRAIL_LEN = 18;
+      const steelBallMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        metalness: 0.96,
+        roughness: 0.08,
+        envMapIntensity: 1.85,
+      });
+      const ballSphereGeo = new THREE.SphereGeometry(BALL_R, 28, 22);
+
+      const balls = [];
+      for (let i = 0; i < MAX_BALLS; i++) {
+        const mesh = new THREE.Mesh(ballSphereGeo, steelBallMat);
+        mesh.visible = false;
+        tableGroup.add(mesh);
+
+        // Glowing motion trail ribbon
+        const tGeo = new THREE.BufferGeometry();
+        const tPos = new Float32Array(TRAIL_LEN * 2 * 3);
+        const tIdx = [];
+        for (let k = 0; k < TRAIL_LEN - 1; k++) {
+          const a = k * 2, b = a + 1, c = a + 2, d = a + 3;
+          tIdx.push(a, b, c, b, d, c);
+        }
+        tGeo.setAttribute("position", new THREE.BufferAttribute(tPos, 3));
+        tGeo.setIndex(tIdx);
+        const tMat = new THREE.MeshBasicMaterial({
+          color: 0x0db9d7,
+          transparent: true,
+          opacity: 0.42,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        const trailMesh = new THREE.Mesh(tGeo, tMat);
+        trailMesh.frustumCulled = false;
+        trailMesh.visible = false;
+        tableGroup.add(trailMesh);
+
+        const hist = [];
+        for (let k = 0; k < TRAIL_LEN; k++) hist.push({ x: PLUNGER_CX, y: BALL_R, z: 9.1 });
+
+        balls.push({
+          active: false,
+          x: PLUNGER_CX, y: BALL_R, z: 9.1,
+          vx: 0, vz: 0,
+          inLane: true,
+          onRamp: false,
+          rampT: 0,
+          rampSpeed: 0,
+          rampCd: 0,
+          stuckTimer: 0,
+          mesh, trailMesh, trailGeo: tGeo, trailMat: tMat, hist,
+        });
+      }
+
+      function activeBallCount() {
+        let c = 0;
+        for (let i = 0; i < MAX_BALLS; i++) if (balls[i].active) c++;
+        return c;
+      }
+
+      // --- 3D Spark Particle Pool ---
+      const SPARK_COUNT = 260;
+      const sparkPos = new Float32Array(SPARK_COUNT * 3);
+      const sparkVel = new Float32Array(SPARK_COUNT * 3);
+      const sparkLife = new Float32Array(SPARK_COUNT);
+      for (let i = 0; i < SPARK_COUNT; i++) sparkPos[i * 3 + 1] = -999;
+      const sparkGeo = new THREE.BufferGeometry();
+      sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
+      const sparkMat = new THREE.PointsMaterial({
+        color: 0xffe082,
+        size: 0.28,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
+      sparkPoints.frustumCulled = false;
+      tableGroup.add(sparkPoints);
+
+      let sparkCursor = 0;
+      function emitSpark(x, y, z, vx, vy, vz, life) {
+        const i = sparkCursor;
+        sparkCursor = (sparkCursor + 1) % SPARK_COUNT;
+        sparkPos[i * 3] = x;
+        sparkPos[i * 3 + 1] = y;
+        sparkPos[i * 3 + 2] = z;
+        sparkVel[i * 3] = vx;
+        sparkVel[i * 3 + 1] = vy;
+        sparkVel[i * 3 + 2] = vz;
+        sparkLife[i] = life || 0.42;
+      }
+
+      function burstSparks(x, y, z, count, speed) {
+        const n = count || 12;
+        const spd = speed || 7.5;
+        for (let k = 0; k < n; k++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = (0.35 + Math.random() * 0.85) * spd;
+          emitSpark(x, y, z, Math.cos(a) * r, 2.2 + Math.random() * 5.2, Math.sin(a) * r, 0.28 + Math.random() * 0.25);
+        }
+      }
+
+      // =========================================================================
+      // LIVE THEME ADAPTATION
+      // =========================================================================
+      function applyTheme(pal) {
+        currentPal = pal;
+        const bgHex = pal.isLight ? mixHex(pal.bg, pal.muted, 0.28) : mixHex(pal.darkerBg, "#070910", 0.55);
+        scene.background = new THREE.Color(bgHex);
+        roomFloorMat.color.set(pal.isLight ? mixHex(pal.darkBg, pal.muted, 0.35) : mixHex(pal.darkerBg, "#05070d", 0.6));
+        underglowMat.color.set(pal.accent);
+        underglowMat.opacity = pal.isLight ? 0.08 : 0.16;
+
+        woodCabinetMat.color.set(pal.isLight ? mixHex(pal.darkBg, pal.fg, 0.22) : mixHex(pal.lightBg, pal.darkerBg, 0.55));
+        neonTrimMat.color.set(pal.brightCyan);
+        neonTrimMat.emissive.set(pal.brightCyan);
+        neonTrimAltMat.color.set(pal.brightRed);
+        neonTrimAltMat.emissive.set(pal.brightRed);
+
+        fxLight.color.set(pal.accent);
+
+        leftFlipperVis.sleeveMat.color.set(pal.brightCyan);
+        leftFlipperVis.sleeveMat.emissive.set(pal.cyan);
+        rightFlipperVis.sleeveMat.color.set(pal.brightRed);
+        rightFlipperVis.sleeveMat.emissive.set(pal.red);
+
+        plungerTipMat.color.set(pal.red);
+        plungerKnobMat.color.set(pal.brightRed);
+        plungerKnobMat.emissive.set(pal.red);
+
+        rampGlassMat.color.set(pal.magenta);
+        rampGlassMat.emissive.set(pal.accent);
+        rampRailMat.color.set(pal.brightMagenta);
+        rampRailMat.emissive.set(pal.brightMagenta);
+
+        // Update bumper colors & cap textures
+        const bCols = [pal.brightCyan, pal.brightRed, pal.brightYellow];
+        for (let i = 0; i < bumpers.length; i++) {
+          const bv = bumperVisuals[i];
+          const col = bCols[i % bCols.length];
+          bv.baseRingMat.color.set(col);
+          bv.baseRingMat.emissive.set(col);
+          bv.bodyMat.color.set(col);
+          bv.bodyMat.emissive.set(col);
+          bv.colorHex = col;
+          // Redraw cap canvas
+          const g = bv.capTexObj.ctx;
+          const rg = g.createRadialGradient(128, 128, 16, 128, 128, 124);
+          rg.addColorStop(0, "#ffffff");
+          rg.addColorStop(0.28, col);
+          rg.addColorStop(0.88, mixHex(col, "#000000", 0.45));
+          rg.addColorStop(1, "#ffffff");
+          g.fillStyle = rg;
+          g.fillRect(0, 0, 256, 256);
+          g.strokeStyle = "#ffffff";
+          g.lineWidth = 10;
+          g.beginPath();
+          g.arc(128, 128, 108, 0, Math.PI * 2);
+          g.stroke();
+          g.fillStyle = "#0b0e18";
+          g.font = "900 128px ui-monospace, monospace";
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          g.fillText(bumpers[i].label, 128, 134);
+          bv.capTexObj.tex.needsUpdate = true;
+        }
+
+        // Update OMARCHY drop target colors
+        for (let i = 0; i < dropTargets.length; i++) {
+          const tv = targetVisuals[i];
+          const col = i < 4 ? pal.brightCyan : pal.brightGreen;
+          tv.sideMat.color.set(col);
+          tv.sideMat.emissive.set(col);
+          tv.ledMat.color.set(col);
+          tv.ledMat.emissive.set(col);
+          const g = tv.texObj.ctx;
+          g.fillStyle = mixHex(col, "#080b14", 0.55);
+          g.fillRect(0, 0, 128, 128);
+          g.strokeStyle = col;
+          g.lineWidth = 10;
+          g.strokeRect(8, 8, 112, 112);
+          g.fillStyle = "#ffffff";
+          g.font = "900 76px ui-monospace, monospace";
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          g.fillText(dropTargets[i].letter, 64, 68);
+          tv.texObj.tex.needsUpdate = true;
+        }
+
+        // Slingshots
+        const sCols = [pal.brightRed, pal.brightCyan];
+        for (let i = 0; i < slingVisuals.length; i++) {
+          slingVisuals[i].slingMat.color.set(sCols[i]);
+          slingVisuals[i].slingMat.emissive.set(sCols[i]);
+          slingVisuals[i].kickerMat.emissive.set(sCols[i]);
+          slingVisuals[i].colorHex = sCols[i];
+        }
+
+        // Rollovers & multipliers
+        for (let i = 0; i < rolloverLedMats.length; i++) {
+          rolloverLedMats[i].color.set(pal.brightCyan);
+          rolloverLedMats[i].emissive.set(pal.brightCyan);
+        }
+        for (let i = 0; i < multLedMats.length; i++) {
+          multLedMats[i].color.set(pal.brightYellow);
+          multLedMats[i].emissive.set(pal.brightYellow);
+        }
+
+        // Ball trails
+        const trailCols = [pal.brightCyan, pal.brightRed, pal.brightYellow];
+        for (let i = 0; i < MAX_BALLS; i++) {
+          balls[i].trailMat.color.set(trailCols[i % trailCols.length]);
+        }
+
+        sparkMat.color.set(pal.brightYellow);
+        glassUniforms.uTint.value.set(pal.brightFg);
+        glassUniforms.uAccent.value.set(pal.accent);
+        glassUniforms.uOpacity.value = pal.isLight ? 0.08 : 0.12;
+
+        if (pal.isLight) {
+          bloomPass.strength = 0.22;
+          bloomPass.threshold = 0.78;
+          bloomPass.radius = 0.28;
+          hemiLight.intensity = 1.45;
+        } else {
+          bloomPass.strength = 0.56;
+          bloomPass.threshold = 0.44;
+          bloomPass.radius = 0.44;
+          hemiLight.intensity = 0.95;
+        }
+
+        rebuildPlayfieldArtwork(pal);
+        rebuildBackboxArt(pal);
+        rebuildEnvMap(pal);
+      }
+
+      applyTheme(currentPal);
+      if (launchParam("screensaver") === "1") {
+        let lastSsTheme = "";
+        setInterval(() => {
+          fetch("/__theme").then((r) => r.ok ? r.text() : "").then((txt) => {
+            if (txt && txt !== lastSsTheme) {
+              lastSsTheme = txt;
+              try { applyTheme(buildPaletteFromRaw(JSON.parse(txt))); } catch (_) {}
+            }
+          }).catch(() => {});
+        }, 1600);
+      }
+
+      window.addEventListener("hashchange", () => applyTheme(parseInitialPalette()));
+      window.addEventListener("vibes:palette", (e) => {
+        if (e && e.detail) applyTheme(buildPaletteFromRaw(e.detail));
+      });
+      window.addEventListener("message", (e) => {
+        if (e && e.data && e.data.type === "vibes:palette" && e.data.palette) {
+          applyTheme(buildPaletteFromRaw(e.data.palette));
+        }
+      });
+
+      // =========================================================================
+      // GAME STATE, CONTROLS & SCREENSAVER MODE
+      // =========================================================================
+      const bootMode = launchParam("mode") || "";
+      const bootAttract = bootMode !== "play" && (launchParam("mode") === "attract" || isScreensaver);
+      let uiMode = bootMode === "play" ? "playing" : (bootAttract ? "attract" : "title"); // title | attract | playing | paused | gameover
+      let manualMode = bootMode === "play";
+      let camMode = 0; // 0: FOLLOW, 1: OVERHEAD, 2: LOW GLASS
+      const CAM_NAMES = ["FOLLOW", "OVERHEAD", "LOW GLASS"];
+
+      const keys = {
+        leftFlip: false,
+        rightFlip: false,
+        plunger: false,
+      };
+
+      let score = 0;
+      let ballsRemaining = 3;
+      let multiplierIdx = 0;
+      const MULT_VALUES = [1, 2, 3, 4, 5, 8];
+      let rampShotsRun = 0;
+      let rampCombo = 0;
+      let rampComboTimer = 0;
+      let maxMultiballRun = 1;
+      let multiballStrobe = 0;
+      let omarchyResetTimer = 0;
+
+      // Flipper kinematic state
+      let leftFlipAng = FLIP_L_REST;
+      let rightFlipAng = FLIP_R_REST;
+      let leftFlipOmega = 0;
+      let rightFlipOmega = 0;
+      let prevLeftInput = false;
+      let prevRightInput = false;
+
+      // Plunger state
+      let plungerPull = 0; // 0..1
+      let plungerPrevHeld = false;
+
+      // Nudge & Tilt state
+      let tiltWarnings = 0;
+      let tiltDecayTimer = 0;
+      let isTilted = false;
+      let nudgeShakeX = 0;
+      let nudgeShakeZ = 0;
+      let camTrackZ = 0;
+      let elapsed = 0;
+      let toastTimer = 0;
+
+      // DOM References
+      const hudEl = document.getElementById("hud");
+      const attractPill = document.getElementById("attractPill");
+      const titleOverlay = document.getElementById("titleOverlay");
+      const pauseOverlay = document.getElementById("pauseOverlay");
+      const gameoverOverlay = document.getElementById("gameoverOverlay");
+      const crtOverlay = document.getElementById("crtOverlay");
+      const modePill = document.getElementById("modePill");
+      const toastBanner = document.getElementById("toastBanner");
+
+      const hudScore = document.getElementById("hudScore");
+      const hudBest = document.getElementById("hudBest");
+      const hudMult = document.getElementById("hudMult");
+      const plungerLabel = document.getElementById("plungerLabel");
+      const plungerFill = document.getElementById("plungerFill");
+      const ballsLabel = document.getElementById("ballsLabel");
+      const ballDots = document.querySelectorAll("#ballDots .ball-dot");
+      const tiltLabel = document.getElementById("tiltLabel");
+      const tiltPips = [
+        document.getElementById("tiltPip0"),
+        document.getElementById("tiltPip1"),
+        document.getElementById("tiltPip2"),
+      ];
+      const rackLeds = document.querySelectorAll("#omarchyRack .rack-led");
+      const camChip = document.getElementById("camChip");
+      const crtChip = document.getElementById("crtChip");
+      const sfxChip = document.getElementById("sfxChip");
+
+      const soundBtn = document.getElementById("soundBtn");
+      const aiBtn = document.getElementById("aiBtn");
+      const crtBtn = document.getElementById("crtBtn");
+      const pauseLabel = document.getElementById("pauseLabel");
+
+      function showToast(text, duration) {
+        toastBanner.textContent = text;
+        toastBanner.classList.add("visible");
+        toastTimer = duration || 1.75;
+      }
+
+      function addScore(pts) {
+        if (uiMode !== "playing" && uiMode !== "attract") return;
+        const mult = MULT_VALUES[Math.min(MULT_VALUES.length - 1, multiplierIdx)];
+        if (uiMode === "playing") {
+          score += Math.round(pts * mult);
+        }
+      }
+
+      function hasBallInPlungerLane() {
+        for (let i = 0; i < MAX_BALLS; i++) {
+          const b = balls[i];
+          if (b.active && b.inLane && b.x > PLAY_RIGHT && b.z > 7.4) return true;
+        }
+        return false;
+      }
+
+      function spawnBallInLane(slotIdx) {
+        const b = balls[slotIdx];
+        b.active = true;
+        b.x = PLUNGER_CX;
+        b.y = BALL_R;
+        b.z = 9.08;
+        b.vx = 0;
+        b.vz = 0;
+        b.inLane = true;
+        b.onRamp = false;
+        b.rampT = 0;
+        b.rampCd = 0;
+        b.stuckTimer = 0;
+        b.mesh.visible = true;
+        b.trailMesh.visible = true;
+        for (let k = 0; k < TRAIL_LEN; k++) b.hist[k] = { x: b.x, y: b.y, z: b.z };
+      }
+
+      function spawnMultiballExtras() {
+        let spawned = 0;
+        for (let i = 0; i < MAX_BALLS; i++) {
+          if (!balls[i].active) {
+            const b = balls[i];
+            b.active = true;
+            b.inLane = false;
+            b.onRamp = false;
+            b.rampT = 0;
+            b.rampCd = 0.6;
+            b.stuckTimer = 0;
+            // Eject cleanly from upper kickout scoop into playfield!
+            b.x = PLAY_CX + (spawned === 0 ? -1.1 : 1.1);
+            b.y = BALL_R;
+            b.z = -7.6;
+            b.vx = (spawned === 0 ? -5.5 : 5.5) + (rand() - 0.5) * 3.0;
+            b.vz = 10.5 + rand() * 4.5;
+            b.mesh.visible = true;
+            b.trailMesh.visible = true;
+            for (let k = 0; k < TRAIL_LEN; k++) b.hist[k] = { x: b.x, y: b.y, z: b.z };
+            burstSparks(b.x, 0.7, b.z, 22, 11.0);
+            spawned++;
+          }
+        }
+        const count = activeBallCount();
+        if (count > maxMultiballRun) maxMultiballRun = count;
+        if (count > (savedScores.maxMultiball || 1) && uiMode === "playing") {
+          savedScores.maxMultiball = count;
+          saveValue(STORAGE_KEY_SCORES, savedScores);
+        }
+      }
+
+      function resetTargetsAndRollovers(resetRoll) {
+        for (let i = 0; i < dropTargets.length; i++) {
+          dropTargets[i].down = false;
+          dropTargets[i].flash = 0.6;
+        }
+        if (resetRoll) {
+          for (let i = 0; i < rollovers.length; i++) rollovers[i].lit = false;
+        }
+      }
+
+      function resetRunState() {
+        reseed(baseSeed);
+        score = 0;
+        ballsRemaining = 3;
+        multiplierIdx = 0;
+        rampShotsRun = 0;
+        rampCombo = 0;
+        rampComboTimer = 0;
+        maxMultiballRun = 1;
+        multiballStrobe = 0;
+        omarchyResetTimer = 0;
+        tiltWarnings = 0;
+        tiltDecayTimer = 0;
+        isTilted = false;
+        plungerPull = 0;
+        plungerPrevHeld = false;
+        leftFlipAng = FLIP_L_REST;
+        rightFlipAng = FLIP_R_REST;
+        leftFlipOmega = 0;
+        rightFlipOmega = 0;
+
+        for (let i = 0; i < MAX_BALLS; i++) {
+          balls[i].active = false;
+          balls[i].mesh.visible = false;
+          balls[i].trailMesh.visible = false;
+        }
+        resetTargetsAndRollovers(true);
+        spawnBallInLane(0);
+      }
+
+      function clearKeys() {
+        keys.leftFlip = false;
+        keys.rightFlip = false;
+        keys.plunger = false;
+      }
+
+      function syncUiChrome() {
+        document.body.classList.toggle("screensaver-hide-cursor", isScreensaver && uiMode === "attract");
+
+        crtOverlay.classList.toggle("crt-active", crtEnabled);
+        crtChip.textContent = "CRT: " + (crtEnabled ? "ON" : "OFF");
+        crtBtn.textContent = "CRT FX: " + (crtEnabled ? "ON (V)" : "OFF (V)");
+        sfxChip.textContent = "SFX: " + (soundEnabled ? "ON" : "OFF");
+        soundBtn.textContent = "SOUND: " + (soundEnabled ? "ON (M)" : "OFF (M)");
+        camChip.textContent = "CAM: " + CAM_NAMES[camMode];
+        aiBtn.textContent = "AUTO-AI: " + (!manualMode ? "ON (TAB)" : "OFF (TAB)");
+
+        titleOverlay.classList.toggle("hidden", uiMode !== "title");
+        pauseOverlay.classList.toggle("hidden", uiMode !== "paused");
+        gameoverOverlay.classList.toggle("hidden", uiMode !== "gameover");
+        hudEl.classList.toggle("hidden", uiMode !== "playing" && uiMode !== "paused");
+        attractPill.classList.toggle("hidden", uiMode !== "attract");
+
+        if (uiMode === "playing") {
+          modePill.classList.toggle("hidden", manualMode);
+          modePill.textContent = "AUTO-AI: ON (TAB FOR MANUAL)";
+        } else {
+          modePill.classList.add("hidden");
+        }
+        syncAudioState();
+      }
+
+      function enterPlaying(fromAttract) {
+        const wasTitle = uiMode === "title" || uiMode === "gameover";
+        uiMode = "playing";
+        manualMode = true;
+        clearKeys();
+        if (wasTitle && !fromAttract) resetRunState();
+        if (fromAttract) {
+          score = 0;
+          ballsRemaining = 3;
+          isTilted = false;
+          tiltWarnings = 0;
+        }
+        bgmStep = 0;
+        syncUiChrome();
+        playSfx("dropin");
+        showToast("PLAYER 1 JOINED!", 1.8);
+      }
+
+      function enterAttract() {
+        uiMode = "attract";
+        manualMode = false;
+        clearKeys();
+        syncUiChrome();
+      }
+
+      function setPaused(p) {
+        if (uiMode !== "playing" && uiMode !== "paused") return;
+        uiMode = p ? "paused" : "playing";
+        if (p) {
+          clearKeys();
+          pauseLabel.textContent = "SCORE " + Math.floor(score) + "  •  BEST " + Math.floor(savedScores.bestScore || 0) + "  •  MAX " + maxMultiballRun + "-BALL";
+        }
+        syncUiChrome();
+      }
+
+      function triggerGameOver() {
+        uiMode = "gameover";
+        manualMode = false;
+        clearKeys();
+        const finalScore = Math.floor(score);
+        if (finalScore > (savedScores.bestScore || 0)) savedScores.bestScore = finalScore;
+        if (maxMultiballRun > (savedScores.maxMultiball || 1)) savedScores.maxMultiball = maxMultiballRun;
+        saveValue(STORAGE_KEY_SCORES, savedScores);
+
+        document.getElementById("goScore").textContent = String(finalScore);
+        document.getElementById("goBest").textContent = String(Math.floor(savedScores.bestScore || 0));
+        document.getElementById("goMulti").textContent = maxMultiballRun + (maxMultiballRun === 1 ? " BALL" : " BALLS");
+        document.getElementById("goRamps").textContent = String(rampShotsRun);
+        playSfx("gameover");
+        syncUiChrome();
+      }
+
+      function triggerNudge() {
+        if (isTilted || uiMode !== "playing" || !manualMode) return;
+        tiltWarnings++;
+        tiltDecayTimer = 4.2;
+        nudgeShakeX = (rand() > 0.5 ? 1 : -1) * 0.42;
+        nudgeShakeZ = -0.34;
+        for (let i = 0; i < MAX_BALLS; i++) {
+          const b = balls[i];
+          if (b.active && !b.onRamp && !b.inLane) {
+            b.vx += (rand() - 0.5) * 6.5;
+            b.vz -= 4.8;
+          }
+        }
+        if (tiltWarnings >= 3) {
+          isTilted = true;
+          playSfx("tilt");
+          showToast("TILT! FLIPPERS LOCKED", 2.4);
+        } else {
+          playSfx("nudge");
+          showToast("NUDGE WARNING (" + tiltWarnings + "/3)", 1.0);
+        }
+      }
+
+      // Button wiring
+      document.getElementById("playBtn").onclick = () => enterPlaying(false);
+      document.getElementById("attractBtn").onclick = enterAttract;
+      document.getElementById("resumeBtn").onclick = () => setPaused(false);
+      document.getElementById("restartBtn").onclick = () => {
+        resetRunState();
+        uiMode = "playing";
+        manualMode = true;
+        syncUiChrome();
+        showToast("TABLE RESET", 1.2);
+      };
+      soundBtn.onclick = () => {
+        soundEnabled = !soundEnabled;
+        saveValue(STORAGE_KEY_SOUND, soundEnabled);
+        syncUiChrome();
+      };
+      aiBtn.onclick = () => {
+        manualMode = !manualMode;
+        setPaused(false);
+        showToast(manualMode ? "MANUAL CONTROL" : "AUTO-AI: ON", 1.4);
+      };
+      crtBtn.onclick = () => {
+        crtEnabled = !crtEnabled;
+        saveValue(STORAGE_KEY_CRT, crtEnabled);
+        syncUiChrome();
+      };
+      document.getElementById("leaveBtn").onclick = leaveToGameVibes;
+      document.getElementById("goRestartBtn").onclick = () => {
+        resetRunState();
+        enterPlaying(false);
+      };
+      document.getElementById("goLeaveBtn").onclick = leaveToGameVibes;
+
+      // --- Native Screensaver Mouse/Wheel Exit Listeners (450ms grace window!) ---
+      let ssMouseOrigin = null;
+      if (isScreensaver) {
+        window.addEventListener("mousemove", (e) => {
+          if (uiMode !== "attract") return;
+          if (performance.now() - LAUNCH_TIME < 450) return;
+          if (!ssMouseOrigin) {
+            ssMouseOrigin = { x: e.clientX, y: e.clientY };
+            return;
+          }
+          if (Math.hypot(e.clientX - ssMouseOrigin.x, e.clientY - ssMouseOrigin.y) > 12) {
+            exitScreensaver();
+          }
+        });
+        const ssPointerExit = () => {
+          if (uiMode !== "attract") return;
+          if (performance.now() - LAUNCH_TIME < 450) return;
+          exitScreensaver();
+        };
+        window.addEventListener("mousedown", ssPointerExit);
+        window.addEventListener("click", ssPointerExit);
+        window.addEventListener("wheel", ssPointerExit, { passive: true });
+      }
+
+      // --- Keyboard Controls ---
+      function isLeftFlipperKey(code) {
+        return code === "ShiftLeft" || code === "KeyA" || code === "ArrowLeft" || code === "KeyZ";
+      }
+      function isRightFlipperKey(code) {
+        return code === "ShiftRight" || code === "KeyD" || code === "ArrowRight" || code === "Slash";
+      }
+
+      window.addEventListener("keydown", (e) => {
+        const code = e.code;
+
+        // Native Screensaver Attract Intercept (450ms grace window)
+        if (isScreensaver && uiMode === "attract") {
+          if (code === "Space" || code === "Enter") {
+            e.preventDefault();
+            enterPlaying(true);
+            return;
+          }
+          if (performance.now() - LAUNCH_TIME >= 450) {
+            e.preventDefault();
+            exitScreensaver();
+          }
+          return;
+        }
+
+        if (code === "KeyV") {
+          e.preventDefault();
+          crtEnabled = !crtEnabled;
+          saveValue(STORAGE_KEY_CRT, crtEnabled);
+          syncUiChrome();
+          return;
+        }
+        if (code === "KeyC" && (uiMode === "playing" || uiMode === "attract")) {
+          e.preventDefault();
+          camMode = (camMode + 1) % 3;
+          syncUiChrome();
+          showToast("CAMERA: " + CAM_NAMES[camMode], 1.1);
+          return;
+        }
+        if (code === "KeyM") {
+          e.preventDefault();
+          soundEnabled = !soundEnabled;
+          saveValue(STORAGE_KEY_SOUND, soundEnabled);
+          syncUiChrome();
+          return;
+        }
+
+        if (uiMode === "title") {
+          if (code === "Escape" || code === "KeyQ") { e.preventDefault(); leaveToGameVibes(); }
+          else if (code === "Space" || code === "Enter") { e.preventDefault(); enterPlaying(false); }
+          else if (code === "Tab") { e.preventDefault(); enterAttract(); }
+          return;
+        }
+
+        if (uiMode === "attract") {
+          if (code === "Space" || code === "Enter") { e.preventDefault(); enterPlaying(true); }
+          else if (code === "Escape" || code === "KeyQ") {
+            e.preventDefault();
+            if (launchParam("cabinet") === "1" || bootAttract) leaveToGameVibes();
+            else { uiMode = "title"; syncUiChrome(); }
+          }
+          return;
+        }
+
+        if (uiMode === "paused") {
+          if (code === "Escape" || code === "KeyP" || code === "Space") { e.preventDefault(); setPaused(false); }
+          else if (code === "KeyQ") { e.preventDefault(); leaveToGameVibes(); }
+          else if (code === "KeyR") {
+            e.preventDefault();
+            resetRunState();
+            uiMode = "playing";
+            manualMode = true;
+            syncUiChrome();
+          } else if (code === "Tab") {
+            e.preventDefault();
+            manualMode = !manualMode;
+            setPaused(false);
+          }
+          return;
+        }
+
+        if (uiMode === "gameover") {
+          if (code === "Space" || code === "Enter" || code === "KeyR") {
+            e.preventDefault();
+            resetRunState();
+            enterPlaying(false);
+          } else if (code === "Escape" || code === "KeyQ") {
+            e.preventDefault();
+            leaveToGameVibes();
+          }
+          return;
+        }
+
+        // uiMode === "playing"
+        if (code === "Escape" || code === "KeyP") { e.preventDefault(); setPaused(true); return; }
+        if (code === "KeyQ") { e.preventDefault(); leaveToGameVibes(); return; }
+        if (code === "Tab") {
+          e.preventDefault();
+          manualMode = !manualMode;
+          clearKeys();
+          syncUiChrome();
+          showToast(manualMode ? "MANUAL CONTROL" : "AUTO-AI: ON", 1.4);
+          return;
+        }
+        if (code === "KeyR") {
+          e.preventDefault();
+          resetRunState();
+          showToast("TABLE RESET", 1.2);
+          return;
+        }
+
+        if (isLeftFlipperKey(code)) { e.preventDefault(); keys.leftFlip = true; }
+        if (isRightFlipperKey(code)) { e.preventDefault(); keys.rightFlip = true; }
+        if (code === "Space" || code === "ArrowDown" || code === "KeyS" || code === "Enter") {
+          e.preventDefault();
+          if (hasBallInPlungerLane()) {
+            keys.plunger = true;
+          } else if (code === "Space" && !e.repeat) {
+            triggerNudge();
+          }
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        const code = e.code;
+        if (isLeftFlipperKey(code)) keys.leftFlip = false;
+        if (isRightFlipperKey(code)) keys.rightFlip = false;
+        if (code === "Space" || code === "ArrowDown" || code === "KeyS" || code === "Enter") keys.plunger = false;
+      });
+
+      window.addEventListener("blur", clearKeys);
+
+      // =========================================================================
+      // SMART AUTO-AI PLAYER (Attract Mode / Screensaver / Tab Toggle)
+      // =========================================================================
+      let aiPlungerTarget = 0.82;
+      let aiLeftHold = 0;
+      let aiRightHold = 0;
+      let aiLeftCd = 0;
+      let aiRightCd = 0;
+
+      function computeAiInput(dt) {
+        aiLeftHold = Math.max(0, aiLeftHold - dt);
+        aiRightHold = Math.max(0, aiRightHold - dt);
+        aiLeftCd = Math.max(0, aiLeftCd - dt);
+        aiRightCd = Math.max(0, aiRightCd - dt);
+
+        let wantPlunger = false;
+        if (hasBallInPlungerLane()) {
+          if (plungerPull < aiPlungerTarget) {
+            wantPlunger = true;
+          } else {
+            wantPlunger = false;
+            aiPlungerTarget = 0.66 + rand() * 0.30;
+          }
+        }
+
+        for (let i = 0; i < MAX_BALLS; i++) {
+          const b = balls[i];
+          if (!b.active || b.inLane || b.onRamp) continue;
+          // Look ahead slightly based on velocity
+          const px = b.x + b.vx * 0.045;
+          const pz = b.z + b.vz * 0.045;
+
+          // Left flipper strike zone
+          if (aiLeftCd <= 0 && pz > 7.45 && pz < 9.95 && px >= FLIP_L_PIVOT.x - 0.35 && px <= PLAY_CX + 0.32 && b.vz > -2.5) {
+            aiLeftHold = 0.14 + rand() * 0.06;
+            aiLeftCd = 0.24;
+          }
+          // Right flipper strike zone
+          if (aiRightCd <= 0 && pz > 7.45 && pz < 9.95 && px >= PLAY_CX - 0.32 && px <= FLIP_R_PIVOT.x + 0.35 && b.vz > -2.5) {
+            aiRightHold = 0.14 + rand() * 0.06;
+            aiRightCd = 0.24;
+          }
+        }
+
+        return {
+          leftFlip: aiLeftHold > 0,
+          rightFlip: aiRightHold > 0,
+          plunger: wantPlunger,
+        };
+      }
+
+      // =========================================================================
+      // SUB-STEPPED (8x) RIGID-BODY PINBALL PHYSICS ENGINE
+      // =========================================================================
+      function closestPointOnSegment(px, pz, x1, z1, x2, z2) {
+        const dx = x2 - x1;
+        const dz = z2 - z1;
+        const lenSq = dx * dx + dz * dz;
+        let t = 0;
+        if (lenSq > 1e-8) {
+          t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / lenSq));
+        }
+        return { x: x1 + dx * t, z: z1 + dz * t, t };
+      }
+
+      function collideBallSegment(b, x1, z1, x2, z2, rest, minKick, oneWayDirX) {
+        if (oneWayDirX && b.vx * oneWayDirX <= 0) return false;
+        if (oneWayDirX > 0 && b.x > x1) return false;
+
+        const cp = closestPointOnSegment(b.x, b.z, x1, z1, x2, z2);
+        const dx = b.x - cp.x;
+        const dz = b.z - cp.z;
+        const distSq = dx * dx + dz * dz;
+        const minD = BALL_R + 0.05;
+        if (distSq >= minD * minD || distSq < 1e-10) return false;
+
+        const dist = Math.sqrt(distSq);
+        const nx = dx / dist;
+        const nz = dz / dist;
+        b.x += nx * (minD - dist + 0.0015);
+        b.z += nz * (minD - dist + 0.0015);
+
+        const vn = b.vx * nx + b.vz * nz;
+        if (vn < 0) {
+          const imp = -(1 + rest) * vn;
+          b.vx += nx * imp;
+          b.vz += nz * imp;
+          if (minKick && (b.vx * nx + b.vz * nz) < minKick) {
+            const cur = b.vx * nx + b.vz * nz;
+            b.vx += nx * (minKick - cur);
+            b.vz += nz * (minKick - cur);
+          }
+          return Math.abs(vn);
+        }
+        return false;
+      }
+
+      function collideBallFlipper(b, pivot, ang, omega) {
+        const bx = pivot.x + Math.cos(ang) * FLIP_LEN;
+        const bz = pivot.z + Math.sin(ang) * FLIP_LEN;
+        const cp = closestPointOnSegment(b.x, b.z, pivot.x, pivot.z, bx, bz);
+        const capR = FLIP_R_BASE + (FLIP_R_TIP - FLIP_R_BASE) * cp.t;
+        const dx = b.x - cp.x;
+        const dz = b.z - cp.z;
+        const distSq = dx * dx + dz * dz;
+        const minD = BALL_R + capR;
+        if (distSq >= minD * minD || distSq < 1e-10) return;
+
+        const dist = Math.sqrt(distSq);
+        const nx = dx / dist;
+        const nz = dz / dist;
+
+        // Separate cleanly so steel ball NEVER tunnels through flipper
+        b.x += nx * (minD - dist + 0.003);
+        b.z += nz * (minD - dist + 0.003);
+
+        // Exact flipper surface velocity at contact point
+        const rx = cp.x - pivot.x;
+        const rz = cp.z - pivot.z;
+        const fvx = -omega * rz;
+        const fvz = omega * rx;
+
+        const rvx = b.vx - fvx;
+        const rvz = b.vz - fvz;
+        const vn = rvx * nx + rvz * nz;
+
+        if (vn < 0) {
+          const swingingUp = Math.abs(omega) > 4.0 && (fvx * nx + fvz * nz) > 0.5;
+          const rest = swingingUp ? 0.62 : 0.42;
+          b.vx -= (1 + rest) * vn * nx;
+          b.vz -= (1 + rest) * vn * nz;
+
+          // Crisp upward solenoid boost when struck by an actively swinging flipper!
+          if (swingingUp) {
+            const lever = 0.55 + cp.t * 0.72;
+            const kick = 10.5 * lever;
+            b.vx += nx * kick + fvx * 0.22;
+            b.vz += nz * kick + fvz * 0.22;
+            burstSparks(cp.x, 0.45, cp.z, 6, 5.5);
+          }
+        }
+      }
+
+      function onDropTargetHit(dtg, b) {
+        if (dtg.down) return;
+        dtg.down = true;
+        dtg.flash = 1.0;
+        addScore(1000);
+        playSfx("target", dtg.idx);
+        burstSparks(dtg.cx, 0.55, dtg.cz, 14, 8.5);
+
+        // Check if all 7 O-M-A-R-C-H-Y targets are cleared!
+        let allDown = true;
+        for (let i = 0; i < dropTargets.length; i++) {
+          if (!dropTargets[i].down) { allDown = false; break; }
+        }
+        if (allDown) {
+          addScore(10000);
+          multiballStrobe = 4.2;
+          omarchyResetTimer = 1.6;
+          playSfx("multiball");
+          if (activeBallCount() < MAX_BALLS) {
+            spawnMultiballExtras();
+            showToast("OVERCLOCK 3-BALL MULTIBALL!", 2.8);
+          } else {
+            addScore(15000);
+            showToast("OMARCHY SUPER JACKPOT! +25K", 2.6);
+          }
+        } else {
+          showToast("TARGET '" + dtg.letter + "' LIT! +1,000", 0.9);
+        }
+      }
+
+      function stepSimulation(dt) {
+        const isAuto = uiMode !== "playing" || !manualMode;
+        let inLeft = false;
+        let inRight = false;
+        let inPlunger = false;
+
+        if (isAuto) {
+          const ai = computeAiInput(dt);
+          inLeft = ai.leftFlip;
+          inRight = ai.rightFlip;
+          inPlunger = ai.plunger;
+        } else {
+          inLeft = keys.leftFlip;
+          inRight = keys.rightFlip;
+          inPlunger = keys.plunger;
+        }
+
+        if (isTilted) {
+          inLeft = false;
+          inRight = false;
+        }
+
+        // Flipper trigger SFX on rising edge
+        if (inLeft && !prevLeftInput) playSfx("flipper");
+        if (inRight && !prevRightInput) playSfx("flipper");
+        prevLeftInput = inLeft;
+        prevRightInput = inRight;
+
+        // Plunger charge & spring release
+        const ballInLane = hasBallInPlungerLane();
+        if (ballInLane && inPlunger) {
+          plungerPull = Math.min(1.0, plungerPull + dt * 1.15);
+        } else if (plungerPrevHeld && !inPlunger && plungerPull > 0.03 && ballInLane) {
+          // Launch any ball waiting in the plunger lane!
+          const launchPower = 24.5 + plungerPull * 20.5;
+          for (let i = 0; i < MAX_BALLS; i++) {
+            const b = balls[i];
+            if (b.active && b.inLane && b.x > PLAY_RIGHT && b.z > 7.4) {
+              b.vz = -launchPower;
+              b.vx = (rand() - 0.5) * 0.45;
+              burstSparks(PLUNGER_CX, 0.45, 9.2, 14, 7.5);
+            }
+          }
+          playSfx("plungerLaunch");
+          plungerPull = 0;
+        } else if (!inPlunger) {
+          plungerPull = Math.max(0, plungerPull - dt * 10.0);
+        }
+        plungerPrevHeld = inPlunger;
+
+        // Tilt decay & timers
+        if (tiltDecayTimer > 0) {
+          tiltDecayTimer -= dt;
+          if (tiltDecayTimer <= 0 && !isTilted) tiltWarnings = Math.max(0, tiltWarnings - 1);
+        }
+        if (rampComboTimer > 0) {
+          rampComboTimer -= dt;
+          if (rampComboTimer <= 0) rampCombo = 0;
+        }
+        if (multiballStrobe > 0) multiballStrobe = Math.max(0, multiballStrobe - dt);
+        if (omarchyResetTimer > 0) {
+          omarchyResetTimer -= dt;
+          if (omarchyResetTimer <= 0) resetTargetsAndRollovers(false);
+        }
+        nudgeShakeX *= Math.pow(0.002, dt);
+        nudgeShakeZ *= Math.pow(0.002, dt);
+
+        // --- 8x Substepped Rigid-Body Integration ---
+        const subDt = dt / SUBSTEPS;
+        const FLIP_UP_SPEED = 26.5;
+        const FLIP_DN_SPEED = 16.5;
+
+        for (let step = 0; step < SUBSTEPS; step++) {
+          // 1. Advance Left Flipper
+          const targetL = inLeft ? FLIP_L_UP : FLIP_L_REST;
+          const prevL = leftFlipAng;
+          const spdL = inLeft ? FLIP_UP_SPEED : FLIP_DN_SPEED;
+          if (leftFlipAng > targetL) leftFlipAng = Math.max(targetL, leftFlipAng - spdL * subDt);
+          else if (leftFlipAng < targetL) leftFlipAng = Math.min(targetL, leftFlipAng + spdL * subDt);
+          leftFlipOmega = (leftFlipAng - prevL) / subDt;
+
+          // 2. Advance Right Flipper
+          const targetR = inRight ? FLIP_R_UP : FLIP_R_REST;
+          const prevR = rightFlipAng;
+          const spdR = inRight ? FLIP_UP_SPEED : FLIP_DN_SPEED;
+          if (rightFlipAng < targetR) rightFlipAng = Math.min(targetR, rightFlipAng + spdR * subDt);
+          else if (rightFlipAng > targetR) rightFlipAng = Math.max(targetR, rightFlipAng - spdR * subDt);
+          rightFlipOmega = (rightFlipAng - prevR) / subDt;
+
+          // 3. Advance each active steel ball
+          for (let i = 0; i < MAX_BALLS; i++) {
+            const b = balls[i];
+            if (!b.active) continue;
+
+            if (b.rampCd > 0) b.rampCd = Math.max(0, b.rampCd - subDt);
+
+            // Handle ball soaring along the Elevated Glass/Neon Ramp!
+            if (b.onRamp) {
+              b.rampT += b.rampSpeed * subDt;
+              if (b.rampT >= 1.0) {
+                b.onRamp = false;
+                b.rampCd = 1.2;
+                const exitPt = rampCurve.getPoint(1.0);
+                b.x = exitPt.x;
+                b.y = BALL_R;
+                b.z = exitPt.z;
+                b.vx = -0.35;
+                b.vz = 10.2;
+                burstSparks(b.x, 0.45, b.z, 10, 6.0);
+              } else {
+                const pt = rampCurve.getPoint(b.rampT);
+                b.x = pt.x;
+                b.y = pt.y + BALL_R;
+                b.z = pt.z;
+              }
+              continue;
+            }
+
+            // Gravity down sloped playfield + subtle rolling drag
+            b.vz += GRAVITY_Z * subDt;
+            b.vx *= (1 - 0.06 * subDt);
+            b.vz *= (1 - 0.06 * subDt);
+
+            // Clamp maximum velocity to guarantee zero tunneling
+            const spdSq = b.vx * b.vx + b.vz * b.vz;
+            if (spdSq > MAX_BALL_SPEED * MAX_BALL_SPEED) {
+              const inv = MAX_BALL_SPEED / Math.sqrt(spdSq);
+              b.vx *= inv;
+              b.vz *= inv;
+            }
+
+            b.x += b.vx * subDt;
+            b.z += b.vz * subDt;
+            b.y = BALL_R;
+
+            // Track whether ball has exited launch lane into main playfield
+            if (b.inLane && b.x < PLAY_RIGHT - 0.45) {
+              b.inLane = false;
+            }
+
+            // Plunger floor support inside launch lane
+            if (b.x > PLAY_RIGHT && b.z > 9.08 + plungerPull * 1.45) {
+              b.z = 9.08 + plungerPull * 1.45;
+              if (b.vz > 0) b.vz = 0;
+              b.vx *= 0.85;
+              b.inLane = true;
+            }
+
+            // Static Wall Segments
+            for (let w = 0; w < walls.length; w++) {
+              const seg = walls[w];
+              const hitSpd = collideBallSegment(b, seg.x1, seg.z1, seg.x2, seg.z2, seg.rest, 0, seg.oneWayDirX);
+              if (hitSpd && hitSpd > 7.5 && step === 0) playSfx("wall", hitSpd);
+            }
+
+            // Elevated Ramp Mouth Entry Check (requires clean fast upward shot!)
+            if (b.rampCd <= 0 && !b.inLane) {
+              const rdx = b.x - RAMP_MOUTH.x;
+              const rdz = b.z - RAMP_MOUTH.z;
+              if (rdx * rdx + rdz * rdz < 1.05 * 1.05 && b.vz < -9.0) {
+                b.onRamp = true;
+                b.rampT = 0.01;
+                b.rampSpeed = 0.56 + Math.min(0.26, Math.abs(b.vz) * 0.008);
+                rampShotsRun++;
+                rampCombo = Math.min(8, rampCombo + 1);
+                rampComboTimer = 9.5;
+                const pts = 2500 * rampCombo;
+                addScore(pts);
+                playSfx("ramp");
+                burstSparks(RAMP_MOUTH.x, 0.55, RAMP_MOUTH.z, 20, 9.5);
+                showToast(rampCombo > 1 ? ("NEON RAMP COMBO x" + rampCombo + "! +" + pts) : ("NEON RAMP SHOT! +2,500"), 1.65);
+                continue;
+              }
+            }
+
+            // 3 Glowing O-M-A Pop Bumpers
+            for (let k = 0; k < bumpers.length; k++) {
+              const bp = bumpers[k];
+              const dx = b.x - bp.x;
+              const dz = b.z - bp.z;
+              const distSq = dx * dx + dz * dz;
+              const minD = BALL_R + bp.r;
+              if (distSq < minD * minD && distSq > 1e-8) {
+                const dist = Math.sqrt(distSq);
+                const nx = dx / dist;
+                const nz = dz / dist;
+                b.x = bp.x + nx * (minD + 0.01);
+                b.z = bp.z + nz * (minD + 0.01);
+                const outSpd = Math.max(21.5, Math.hypot(b.vx, b.vz) * 1.08);
+                b.vx = nx * outSpd + (rand() - 0.5) * 1.4;
+                b.vz = nz * outSpd + (rand() - 0.5) * 1.4;
+                bp.kick = 1.0;
+                addScore(350);
+                playSfx("bumper", k);
+                burstSparks(bp.x + nx * bp.r, 0.55, bp.z + nz * bp.r, 14, 9.0);
+              }
+            }
+
+            // 7 Illuminated O-M-A-R-C-H-Y Drop Targets
+            for (let k = 0; k < dropTargets.length; k++) {
+              const dtg = dropTargets[k];
+              if (dtg.down) continue;
+              const hit = collideBallSegment(b, dtg.x1, dtg.z1, dtg.x2, dtg.z2, 0.85, 11.5, 0);
+              if (hit !== false) {
+                onDropTargetHit(dtg, b);
+              }
+            }
+
+            // 2 Bouncy Slingshot Kicker Edges (Hypotenuse A -> C)
+            for (let k = 0; k < slingshots.length; k++) {
+              const s = slingshots[k];
+              const hit = collideBallSegment(b, s.ax, s.az, s.cx, s.cz, 1.05, 20.5, 0);
+              if (hit !== false) {
+                s.kickFlash = 1.0;
+                addScore(250);
+                playSfx("slingshot");
+                burstSparks((s.ax + s.cx) * 0.5, 0.5, (s.az + s.cz) * 0.5, 12, 8.0);
+              }
+            }
+
+            // Flippers
+            collideBallFlipper(b, FLIP_L_PIVOT, leftFlipAng, leftFlipOmega);
+            collideBallFlipper(b, FLIP_R_PIVOT, rightFlipAng, rightFlipOmega);
+
+            // Top Rollover Sensors (I · II · III)
+            for (let k = 0; k < rollovers.length; k++) {
+              const ro = rollovers[k];
+              if (ro.cd <= 0 && Math.hypot(b.x - ro.x, b.z - ro.z) < 0.62) {
+                ro.cd = 0.65;
+                ro.lit = true;
+                addScore(500);
+                playSfx("rollover", k);
+                if (rollovers[0].lit && rollovers[1].lit && rollovers[2].lit) {
+                  for (let r = 0; r < 3; r++) rollovers[r].lit = false;
+                  if (multiplierIdx < MULT_VALUES.length - 1) {
+                    multiplierIdx++;
+                    addScore(2000);
+                    showToast("MULTIPLIER UP! " + MULT_VALUES[multiplierIdx] + "X", 1.7);
+                  } else {
+                    addScore(5000);
+                    showToast("MAX 8X BONUS! +5,000", 1.6);
+                  }
+                }
+              }
+            }
+
+            // Hard safety containment clamp inside cabinet walls
+            if (b.x < PLAY_LEFT + BALL_R) { b.x = PLAY_LEFT + BALL_R; if (b.vx < 0) b.vx = -b.vx * 0.6; }
+            if (b.x > PLUNGER_RIGHT - BALL_R) { b.x = PLUNGER_RIGHT - BALL_R; if (b.vx > 0) b.vx = -b.vx * 0.6; }
+            if (b.z < TOP_Z + BALL_R) { b.z = TOP_Z + BALL_R; if (b.vz < 0) b.vz = -b.vz * 0.6; }
+          }
+
+          // 4. Ball-to-Ball Elastic Collisions (3-Ball Multiball Clink!)
+          for (let i = 0; i < MAX_BALLS; i++) {
+            const a = balls[i];
+            if (!a.active || a.onRamp) continue;
+            for (let j = i + 1; j < MAX_BALLS; j++) {
+              const b = balls[j];
+              if (!b.active || b.onRamp) continue;
+              const dx = b.x - a.x;
+              const dz = b.z - a.z;
+              const distSq = dx * dx + dz * dz;
+              const minD = BALL_R * 2.0;
+              if (distSq < minD * minD && distSq > 1e-8) {
+                const dist = Math.sqrt(distSq);
+                const nx = dx / dist;
+                const nz = dz / dist;
+                const pen = (minD - dist) * 0.5 + 0.002;
+                a.x -= nx * pen; a.z -= nz * pen;
+                b.x += nx * pen; b.z += nz * pen;
+                const rvx = b.vx - a.vx;
+                const rvz = b.vz - a.vz;
+                const vn = rvx * nx + rvz * nz;
+                if (vn < 0) {
+                  const imp = -0.92 * vn;
+                  a.vx -= nx * imp; a.vz -= nz * imp;
+                  b.vx += nx * imp; b.vz += nz * imp;
+                  if (step === 0 && Math.abs(vn) > 3.5) {
+                    playSfx("wall", Math.abs(vn) * 1.6);
+                    burstSparks((a.x + b.x) * 0.5, 0.45, (a.z + b.z) * 0.5, 6, 6.0);
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // --- Per-Frame Post-Step Checks (Drain, Unstuck Failsafe, Cooldowns) ---
+        for (let k = 0; k < rollovers.length; k++) {
+          if (rollovers[k].cd > 0) rollovers[k].cd = Math.max(0, rollovers[k].cd - dt);
+        }
+
+        for (let i = 0; i < MAX_BALLS; i++) {
+          const b = balls[i];
+          if (!b.active) continue;
+
+          // Ball-Stuck Auto-Kick Failsafe (> 2.2s low speed outside plunger lane!)
+          if (!b.inLane && !b.onRamp && b.x < PLAY_RIGHT - 0.1) {
+            const spd = Math.hypot(b.vx, b.vz);
+            const cradledOnHeldFlipper = b.z > 7.6 && ((inLeft && b.x < PLAY_CX) || (inRight && b.x > PLAY_CX));
+            if (spd < 1.35 && !cradledOnHeldFlipper) {
+              b.stuckTimer += dt;
+              if (b.stuckTimer > 2.2) {
+                b.stuckTimer = 0;
+                b.vx = (PLAY_CX - b.x) * 2.4 + (rand() - 0.5) * 6.0;
+                b.vz = -18.5;
+                burstSparks(b.x, 0.55, b.z, 18, 9.5);
+                playSfx("unstuck");
+                showToast("UNSTUCK!", 1.2);
+              }
+            } else {
+              b.stuckTimer = Math.max(0, b.stuckTimer - dt * 2.5);
+            }
+          } else {
+            b.stuckTimer = 0;
+          }
+
+          // Center Drain Check (z > 11.45 outside plunger lane)
+          if (!b.onRamp && !b.inLane && b.z > 11.45 && b.x < PLAY_RIGHT) {
+            b.active = false;
+            b.mesh.visible = false;
+            b.trailMesh.visible = false;
+
+            if (activeBallCount() === 0) {
+              isTilted = false;
+              tiltWarnings = 0;
+              multiplierIdx = 0;
+              if (uiMode === "playing") {
+                ballsRemaining--;
+                if (ballsRemaining <= 0) {
+                  triggerGameOver();
+                  return;
+                } else {
+                  playSfx("drain");
+                  showToast("BALL DRAINED — " + ballsRemaining + " LEFT", 1.5);
+                  spawnBallInLane(0);
+                }
+              } else {
+                // Attract / Screensaver loops endlessly
+                spawnBallInLane(0);
+              }
+            } else {
+              playSfx("drain");
+              showToast("MULTIBALL CONTINUES!", 1.1);
+            }
+          }
+        }
+
+        if (toastTimer > 0) {
+          toastTimer -= dt;
+          if (toastTimer <= 0) toastBanner.classList.remove("visible");
+        }
+      }
+
+      // =========================================================================
+      // 3D SCENE VISUAL SYNC, ANIMATIONS & DYNAMIC CAMERAS
+      // =========================================================================
+      function updateSceneVisuals(dt) {
+        glassUniforms.uTime.value = elapsed;
+
+        // Subtle table nudge jolt visual
+        tableGroup.position.x = nudgeShakeX;
+        tableGroup.position.z = nudgeShakeZ;
+
+        // Multiball neon cabinet strobe / Tilt red warning flash
+        if (isTilted) {
+          const pulse = 0.5 + 0.5 * Math.sin(elapsed * 22);
+          neonTrimMat.emissive.set(currentPal.red);
+          neonTrimAltMat.emissive.set(currentPal.red);
+          neonTrimMat.emissiveIntensity = 0.8 + pulse * 2.0;
+          neonTrimAltMat.emissiveIntensity = 0.8 + pulse * 2.0;
+        } else if (multiballStrobe > 0 || activeBallCount() > 1) {
+          const s1 = 0.5 + 0.5 * Math.sin(elapsed * 18);
+          const s2 = 0.5 + 0.5 * Math.cos(elapsed * 18);
+          neonTrimMat.emissive.set(s1 > 0.5 ? currentPal.brightCyan : currentPal.brightYellow);
+          neonTrimAltMat.emissive.set(s2 > 0.5 ? currentPal.brightMagenta : currentPal.brightRed);
+          neonTrimMat.emissiveIntensity = 1.6 + s1 * 1.4;
+          neonTrimAltMat.emissiveIntensity = 1.6 + s2 * 1.4;
+        } else {
+          neonTrimMat.emissive.set(currentPal.brightCyan);
+          neonTrimAltMat.emissive.set(currentPal.brightRed);
+          neonTrimMat.emissiveIntensity = 1.35 + 0.25 * Math.sin(elapsed * 3.0);
+          neonTrimAltMat.emissiveIntensity = 1.25 + 0.25 * Math.cos(elapsed * 3.0);
+        }
+
+        // Ramp shimmer pulse
+        let ballOnRamp = false;
+        for (let i = 0; i < MAX_BALLS; i++) if (balls[i].active && balls[i].onRamp) ballOnRamp = true;
+        rampRailMat.emissiveIntensity = ballOnRamp ? (2.4 + 0.8 * Math.sin(elapsed * 32)) : (1.35 + 0.3 * Math.sin(elapsed * 4.0));
+
+        // Flipper 3D rotations (verified exact sign: rotY = -ang!)
+        leftFlipperVis.grp.rotation.y = -leftFlipAng;
+        rightFlipperVis.grp.rotation.y = -rightFlipAng;
+
+        // 3D Coiled Spring Plunger compression animation
+        const compress = 1.0 - plungerPull * 0.58;
+        springMesh.scale.z = Math.max(0.28, compress);
+        plungerRodGroup.position.z = 9.54 + plungerPull * 1.45;
+
+        // 3 Pop Bumpers spring kick & flash (+ drive single shared dynamic fxLight!)
+        let bestFlash = 0;
+        let flashX = PLAY_CX, flashY = 3.2, flashZ = -2.0;
+        let flashCol = currentPal.accent;
+
+        for (let i = 0; i < bumpers.length; i++) {
+          const bp = bumpers[i];
+          const bv = bumperVisuals[i];
+          if (bp.kick > 0) bp.kick = Math.max(0, bp.kick - dt * 7.5);
+          const k = bp.kick;
+          bv.cap.position.y = 0.98 + k * 0.24;
+          bv.cap.scale.set(1 + k * 0.14, 1, 1 + k * 0.14);
+          bv.skirt.position.y = 0.24 - k * 0.08;
+          bv.bodyMat.emissiveIntensity = 1.15 + k * 2.8;
+          bv.baseRingMat.emissiveIntensity = 1.3 + k * 2.5;
+          if (k > bestFlash) {
+            bestFlash = k;
+            flashX = bp.x; flashY = 2.0; flashZ = bp.z;
+            flashCol = bv.colorHex;
+          }
+        }
+
+        // 7 OMARCHY Drop Targets smooth physical drop & LED inserts
+        for (let i = 0; i < dropTargets.length; i++) {
+          const dtg = dropTargets[i];
+          const tv = targetVisuals[i];
+          const targetAnim = dtg.down ? 1.0 : 0.0;
+          dtg.dropAnim += (targetAnim - dtg.dropAnim) * Math.min(1, 16 * dt);
+          if (dtg.flash > 0) dtg.flash = Math.max(0, dtg.flash - dt * 3.5);
+          tv.mesh.position.y = 0.48 - dtg.dropAnim * 0.44;
+          tv.faceMat.emissiveIntensity = dtg.down ? 0.25 : (0.95 + dtg.flash * 1.8);
+          tv.ledMat.emissiveIntensity = dtg.down ? (1.8 + 0.4 * Math.sin(elapsed * 8 + i)) : 0.12;
+        }
+
+        // Slingshots flash
+        for (let i = 0; i < slingshots.length; i++) {
+          const s = slingshots[i];
+          const sv = slingVisuals[i];
+          if (s.kickFlash > 0) s.kickFlash = Math.max(0, s.kickFlash - dt * 8.0);
+          sv.slingMat.emissiveIntensity = 0.75 + s.kickFlash * 2.2;
+          sv.kickerMat.emissiveIntensity = 1.5 + s.kickFlash * 2.6;
+          if (s.kickFlash > bestFlash) {
+            bestFlash = s.kickFlash;
+            flashX = (s.ax + s.cx) * 0.5; flashY = 1.6; flashZ = (s.az + s.cz) * 0.5;
+            flashCol = sv.colorHex;
+          }
+        }
+
+        // Rollover & Multiplier Playfield LEDs
+        for (let i = 0; i < rollovers.length; i++) {
+          rolloverLedMats[i].emissiveIntensity = rollovers[i].lit ? 2.1 : 0.18;
+        }
+        for (let i = 0; i < multLedMats.length; i++) {
+          const lit = multiplierIdx >= (i + 1);
+          multLedMats[i].emissiveIntensity = lit ? (1.9 + 0.4 * Math.sin(elapsed * 7 + i)) : 0.10;
+        }
+
+        // Chrome Steel Pinballs + Spinning + Ribbon Motion Trails
+        let focusZSum = 0;
+        let focusCount = 0;
+        let leadBall = null;
+        for (let i = 0; i < MAX_BALLS; i++) {
+          const b = balls[i];
+          if (!b.active) continue;
+          if (!leadBall) leadBall = b;
+          b.mesh.position.set(b.x, b.y, b.z);
+          // Realistic rolling rotation
+          b.mesh.rotation.x += b.vz * dt * 2.1;
+          b.mesh.rotation.z -= b.vx * dt * 2.1;
+
+          // Update trail history
+          for (let k = TRAIL_LEN - 1; k > 0; k--) {
+            b.hist[k].x = b.hist[k - 1].x;
+            b.hist[k].y = b.hist[k - 1].y;
+            b.hist[k].z = b.hist[k - 1].z;
+          }
+          b.hist[0].x = b.x;
+          b.hist[0].y = b.y;
+          b.hist[0].z = b.z;
+
+          const arr = b.trailGeo.attributes.position.array;
+          for (let k = 0; k < TRAIL_LEN; k++) {
+            const p = b.hist[k];
+            const prev = b.hist[Math.max(0, k - 1)];
+            const next = b.hist[Math.min(TRAIL_LEN - 1, k + 1)];
+            let tx = next.x - prev.x;
+            let tz = next.z - prev.z;
+            const tl = Math.hypot(tx, tz) || 1;
+            const px = -tz / tl;
+            const pz = tx / tl;
+            const w = (1 - k / TRAIL_LEN) * 0.24;
+            const base = k * 6;
+            arr[base]     = p.x + px * w; arr[base + 1] = p.y; arr[base + 2] = p.z + pz * w;
+            arr[base + 3] = p.x - px * w; arr[base + 4] = p.y; arr[base + 5] = p.z - pz * w;
+          }
+          b.trailGeo.attributes.position.needsUpdate = true;
+          const spd = Math.hypot(b.vx, b.vz);
+          b.trailMat.opacity = (b.onRamp ? 0.65 : Math.min(0.55, spd * 0.022)) * (currentPal.isLight ? 0.55 : 1.0);
+
+          focusZSum += b.z;
+          focusCount++;
+        }
+
+        // Update single shared dynamic FX point light
+        if (bestFlash > 0.05) {
+          fxLight.position.set(flashX, flashY, flashZ);
+          fxLight.color.set(flashCol);
+          fxLight.intensity = 3.2 + bestFlash * 6.5;
+        } else if (leadBall) {
+          fxLight.position.set(leadBall.x, leadBall.y + 2.4, leadBall.z);
+          fxLight.color.set(currentPal.brightCyan);
+          fxLight.intensity = 2.6;
+        } else {
+          fxLight.position.set(PLAY_CX, 3.6, -2.5);
+          fxLight.color.set(currentPal.accent);
+          fxLight.intensity = 2.4;
+        }
+
+        // Update 3D Sparks
+        for (let i = 0; i < SPARK_COUNT; i++) {
+          if (sparkLife[i] > 0) {
+            sparkLife[i] -= dt;
+            sparkPos[i * 3]     += sparkVel[i * 3] * dt;
+            sparkPos[i * 3 + 1] += sparkVel[i * 3 + 1] * dt;
+            sparkPos[i * 3 + 2] += sparkVel[i * 3 + 2] * dt;
+            sparkVel[i * 3 + 1] -= 15.0 * dt;
+            if (sparkLife[i] <= 0 || sparkPos[i * 3 + 1] < 0) sparkPos[i * 3 + 1] = -999;
+          }
+        }
+        sparkGeo.attributes.position.needsUpdate = true;
+
+        // --- Dynamic Camera Rig (0: FOLLOW, 1: OVERHEAD, 2: LOW GLASS) ---
+        const avgZ = focusCount > 0 ? (focusZSum / focusCount) : 2.0;
+        const clampedTrack = Math.max(-7.5, Math.min(8.0, avgZ));
+        camTrackZ += (clampedTrack - camTrackZ) * Math.min(1, 3.6 * dt);
+
+        const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+        const widePad = aspect < 1.35 ? (1.35 - aspect) * 6.5 : 0;
+
+        if (camMode === 0) {
+          // Cabinet Follow Cam: subtle smooth tracking tilt following ball height while keeping flippers always in view
+          const t = (camTrackZ + 7.5) / 15.5; // 0 (top) .. 1 (bottom)
+          camera.fov += (46 - camera.fov) * Math.min(1, 6 * dt);
+          camera.position.set(
+            nudgeShakeX * 0.45,
+            19.8 - t * 1.4 + widePad * 0.65,
+            20.6 + t * 1.6 + widePad * 0.75
+          );
+          camera.lookAt(0, 0.3, -0.9 + t * 2.1);
+        } else if (camMode === 1) {
+          // Classic Overhead Arcade Cam
+          camera.fov += (44 - camera.fov) * Math.min(1, 6 * dt);
+          camera.position.set(nudgeShakeX * 0.3, 28.5 + widePad * 0.9, 10.2 + widePad * 0.4);
+          camera.lookAt(0, 0.0, 0.4);
+        } else {
+          // Low Dramatic Glass Cam
+          const t = (camTrackZ + 7.5) / 15.5;
+          camera.fov += (52 - camera.fov) * Math.min(1, 6 * dt);
+          camera.position.set(
+            nudgeShakeX * 0.6,
+            10.8 + widePad * 0.4,
+            22.4 + widePad * 0.6
+          );
+          camera.lookAt(0, 1.4, -4.6 + t * 3.4);
+        }
+        camera.updateProjectionMatrix();
+
+        // --- HUD Update ---
+        if (uiMode === "playing" || uiMode === "paused") {
+          hudScore.textContent = String(Math.floor(score));
+          hudBest.textContent = String(Math.max(Math.floor(score), Math.floor(savedScores.bestScore || 0)));
+          hudMult.textContent = MULT_VALUES[Math.min(MULT_VALUES.length - 1, multiplierIdx)] + "X";
+
+          for (let i = 0; i < dropTargets.length; i++) {
+            rackLeds[i].classList.toggle("lit", dropTargets[i].down);
+          }
+
+          const inLaneNow = hasBallInPlungerLane();
+          const activeNow = activeBallCount();
+          if (inLaneNow) {
+            plungerLabel.textContent = plungerPull > 0.02
+              ? ("SPRING PULL " + Math.round(plungerPull * 100) + "%")
+              : "PLUNGER READY (HOLD SPACE)";
+            plungerFill.style.width = Math.round(plungerPull * 100) + "%";
+            plungerFill.style.background = plungerPull > 0.8 ? "var(--red)" : (plungerPull > 0.45 ? "var(--yellow)" : "var(--cyan)");
+          } else if (activeNow > 1) {
+            plungerLabel.textContent = "OVERCLOCK MULTIBALL (" + activeNow + " BALLS!)";
+            plungerFill.style.width = "100%";
+            plungerFill.style.background = "var(--green)";
+          } else {
+            plungerLabel.textContent = rampCombo > 0 ? ("RAMP COMBO x" + rampCombo) : "BALL IN PLAY (SPACE = NUDGE)";
+            plungerFill.style.width = rampCombo > 0 ? Math.min(100, rampCombo * 20) + "%" : "0%";
+            plungerFill.style.background = "var(--accent)";
+          }
+
+          ballsLabel.textContent = activeNow > 1
+            ? ("MULTIBALL x" + activeNow + " • RESERVES " + ballsRemaining)
+            : ("BALL " + Math.max(1, 4 - ballsRemaining) + " / 3");
+          for (let i = 0; i < 3; i++) {
+            ballDots[i].classList.toggle("active", i < ballsRemaining);
+          }
+
+          tiltLabel.textContent = isTilted ? "TILT! FLIPPERS LOCKED" : "TILT SENSOR";
+          for (let i = 0; i < 3; i++) {
+            tiltPips[i].classList.toggle("warn", !isTilted && i < tiltWarnings);
+            tiltPips[i].classList.toggle("danger", isTilted);
+          }
+        }
+      }
+
+      // --- Resize Handling ---
+      window.addEventListener("resize", () => {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+        composer.setSize(w, h);
+        bloomPass.setSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
+      });
+
+      // --- Init & Main Loop ---
+      resetRunState();
+      syncUiChrome();
+
+      let lastTime = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.035, Math.max(0.001, (now - lastTime) * 0.001));
+        lastTime = now;
+
+        if (uiMode !== "paused" && uiMode !== "gameover") {
+          elapsed += dt;
+          stepSimulation(dt);
+        }
+        updateSceneVisuals(dt);
+        composer.render();
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    loadThreeSequential();
+  })();
+  </script>
+</body>
+</html>

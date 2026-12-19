@@ -1776,8 +1776,15 @@ return { createGame: createGame, loadSavedScores: loadSavedScores, setThemeName:
     });
 
     window.addEventListener("mousemove", (e) => {
-      if (uiMode === "playing" && gameState.manualMode && Game.setPointer && window.innerWidth > 0) {
-        Game.setPointer(gameState, Math.max(0, Math.min(1, e.clientX / window.innerWidth)));
+      if (uiMode === "playing" && gameState.manualMode && Game.setPointer && window.innerWidth > 0 && window.innerHeight > 0) {
+        Game.setPointer(gameState, Math.max(0, Math.min(1, e.clientX / window.innerWidth)), Math.max(0, Math.min(1, e.clientY / window.innerHeight)));
+      }
+    });
+    canvas.addEventListener("mousedown", (e) => {
+      if (uiMode === "playing" && gameState.manualMode && e.button === 0 && Game.setPointer) {
+        Game.setPointer(gameState, Math.max(0, Math.min(1, e.clientX / window.innerWidth)), Math.max(0, Math.min(1, e.clientY / window.innerHeight)));
+        Game.setInput(gameState, "primary", true);
+        setTimeout(() => Game.setInput(gameState, "primary", false), 70);
       }
     });
 

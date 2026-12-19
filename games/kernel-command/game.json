@@ -1,0 +1,20 @@
+{
+  "slug": "kernel-command",
+  "vibesSlug": "omarchy-kernel-command",
+  "title": "Kernel Command",
+  "subtitle": "NEON MISSILE COMMAND • DEFEND 6 OMARCHY DESKTOP NODES",
+  "description": "Defend HYPR, NVIM, BASH, ARCH, WAYL, and PIPE desktop nodes with chain-reaction interceptor shockwave domes and EMP pulses against Bug Meteors, Fork-Bomb MIRVs, and Clock Comets",
+  "inputProfile": "arcade",
+  "modules": [
+    {
+      "name": "Game",
+      "file": "engine/game.js",
+      "exports": [
+        "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
+        "setInput", "setPointer", "clearInputs", "triggerDropIn", "toggleManualMode",
+        "restartGame", "nextStage", "generateRandom", "jumpToStage"
+      ]
+    }
+  ],
+  "controlsHtml": "<span class=\"key\">WASD / ↑↓←→</span> or <span class=\"key\">MOUSE</span> Aim Reticle &nbsp; <span class=\"key\">SPACE</span> Fire Interceptor &nbsp; <span class=\"key\">SHIFT</span> EMP Dome Pulse<br><span class=\"key\">1-7</span> Wave &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
+}

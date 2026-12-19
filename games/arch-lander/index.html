@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arch-Lander</title>
+  <meta name="description" content="Pilot the sleek vector Arch-Lander across jagged neon lunar canyons and nail precision touchdowns on 1x, 2x, and 4x pads">
+  <style>
+    :root {
+      --background: #1a1b26;
+      --darker_background: #0e0e14;
+      --lighter_background: #24283b;
+      --foreground: #a9b1d6;
+      --bright_foreground: #c0caf5;
+      --accent: #7aa2f7;
+      --muted: #414868;
+      --green: #9ece6a;
+      --red: #f7768e;
+      --yellow: #e0af68;
+      --cyan: #449dab;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--darker_background);
+      color: var(--foreground);
+      font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: color-mix(in srgb, var(--darker_background) 64%, transparent);
+      backdrop-filter: blur(2px);
+      z-index: 10;
+    }
+    .overlay.hidden { display: none; }
+    .card {
+      width: min(580px, 92vw);
+      background: color-mix(in srgb, var(--darker_background) 95%, transparent);
+      border: 2px solid var(--accent);
+      padding: 24px 28px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--green);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-size: clamp(22px, 4vw, 30px);
+      letter-spacing: 0.08em;
+      color: var(--bright_foreground);
+      margin-bottom: 8px;
+    }
+    .tagline {
+      font-size: 13px;
+      color: var(--foreground);
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+    .stages {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .stage-btn {
+      background: var(--lighter_background);
+      color: var(--foreground);
+      border: 1px solid var(--muted);
+      padding: 5px 9px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .stage-btn:hover, .stage-btn.active {
+      border-color: var(--accent);
+      color: var(--bright_foreground);
+      background: color-mix(in srgb, var(--accent) 22%, var(--lighter_background));
+    }
+    .primary-btn {
+      display: inline-block;
+      background: var(--accent);
+      color: var(--darker_background);
+      border: none;
+      padding: 10px 26px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+    .primary-btn:hover { filter: brightness(1.1); }
+    .controls {
+      font-size: 11px;
+      color: var(--foreground);
+      line-height: 1.8;
+      margin-top: 4px;
+    }
+    .key {
+      display: inline-block;
+      padding: 1px 6px;
+      border: 1px solid var(--muted);
+      background: var(--lighter_background);
+      color: var(--bright_foreground);
+      font-weight: 700;
+      font-size: 10px;
+      margin: 0 2px;
+    }
+    .leave {
+      margin-top: 12px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .credits {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .credits strong {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .credits span {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .pause-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 16px 0 10px;
+    }
+    .sec-btn {
+      background: var(--lighter_background);
+      color: var(--bright_foreground);
+      border: 1px solid var(--muted);
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sec-btn:hover { border-color: var(--accent); }
+    .sec-btn.danger:hover { border-color: var(--red); color: var(--red); }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="titleOverlay" class="overlay">
+    <div class="card">
+      <div class="badge">LUNAR LANDER • PRECISION RETRO-THRUST + CANYON PADS</div>
+      <h1>ARCH-LANDER</h1>
+      <p class="tagline">Pilot the sleek vector Arch-Lander across jagged neon lunar canyons and nail precision touchdowns on 1x, 2x, and 4x pads</p>
+      
+      <button id="playBtn" class="primary-btn">PRESS SPACE TO PLAY</button>
+      <div class="controls"><span class="key">A/D</span> or <span class="key">←/→</span> Rotate &nbsp; <span class="key">W/↑</span> or <span class="key">SPACE</span> Thrust &nbsp; <span class="key">SHIFT</span> Stabilize<br><span class="key">R</span> Reset &nbsp; <span class="key">M</span> Sound &nbsp; <span class="key">TAB</span> Auto-AI &nbsp; <span class="key">ESC</span> Pause</div>
+      <p class="leave">Press <span class="key">ESC</span> to return to Game Vibes</p>
+      <p class="credits">Built by <strong>@cgranier</strong> with <span>Neon</span></p>
+    </div>
+  </div>
+
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="card">
+      <div class="badge" id="pauseLabel">PAUSED</div>
+      <h1>PAUSED</h1>
+      <div class="pause-actions">
+        <button id="resumeBtn" class="primary-btn" style="margin:0;">RESUME (ESC)</button>
+        <button id="restartBtn" class="sec-btn">RESTART (R)</button>
+        <button id="soundBtn" class="sec-btn">SOUND: ON (M)</button>
+        <button id="aiBtn" class="sec-btn">TOGGLE AUTO-AI (TAB)</button>
+        <button id="leaveBtn" class="sec-btn danger">BACK TO GAME VIBES (Q)</button>
+      </div>
+      <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
+      <p class="credits">Built by <strong>@cgranier</strong> with <span>Neon</span></p>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    "use strict";
+
+const Game = (function() {
+
+// =============================================================================
+// ARCH-LANDER — Retro Vector Lunar Lander across Neon Omarchy Canyons
+// =============================================================================
+
+var WORLD_HEIGHT = 292;
+var ARENA_W = 460;
+var ARENA_H = 256; // Playable space between top bar (22) and bottom bar (14)
+
+var GRAVITY = 38.0;          // Authentic lunar gravity (u/s^2) — readable, rewarding descent
+var THRUST_ACCEL = 122.0;    // Main retro thruster acceleration (u/s^2) — crisp 3.2x TWR saves
+var ROT_SPEED = 2.95;        // Smooth controllable RCS rotation speed (rad/s)
+var FUEL_BURN_MAIN = 9.5;    // Fuel/sec for main thruster
+var FUEL_BURN_STAB = 4.2;    // Fuel/sec for auto-level stabilizer
+var SAFE_ANGLE = 0.36;       // Max tilt radians (~20.6 deg) for safe touchdown
+var SAFE_VY = 44.0;          // Max downward vertical speed for safe touchdown
+var SAFE_VX = 32.0;          // Max horizontal speed for safe touchdown
+var LANDER_FOOT_Y = 9.2;     // Bottom of extended landing struts from center
+
+var OMARCHY_EMBLEM = [
+  "AAAAAAAAAAA","A.........A","A.AAAAAAA.A","A.A.....A.A","A.A.AAA.A.A",
+  "A...A.A...A","A.AAA.AAA.A","A.A.....A.A","A.AAAAAAA.A","A.........A","AAAAAAAAAAA"
+];
+
+var CANYON_NAMES = [
+  "MARE ARCHIUM", "HYPR CRATER", "WAYLAND RIDGE", "PACMAN BASIN",
+  "KERNEL CHASM", "DOTFILE CANYON", "AUR PLATEAU", "SYSTEMD TRENCH"
+];
+
+function clamp(v, lo, hi) {
+  return v < lo ? lo : (v > hi ? hi : v);
+}
+
+function normalizeAngle(a) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+function makeRng(seed) {
+  var s = (seed >>> 0) || 1337;
+  return function() {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function createGame(opts) {
+  opts = opts || {};
+  var manualMode = !!opts.manualMode;
+  var startStage = Math.max(1, (opts.initialStage || 0) + 1);
+  var seed = opts.initialSeed ? Number(opts.initialSeed) : 0;
+
+  var state = {
+    manualMode: manualMode,
+    showAttractHint: !manualMode,
+    time: 0,
+    stage: startStage,
+    seedCounter: seed > 0 ? seed : 104729,
+    canyonName: CANYON_NAMES[(startStage - 1) % CANYON_NAMES.length],
+    themeName: "",
+    themeToastTimer: 0,
+    dropInBannerTimer: 0,
+    stageBannerTimer: 1.5,
+    hitstopTimer: 0,
+    impactFlashTimer: 0,
+    impactFlashColor: "brightCyan",
+    shakeTime: 0,
+    shakeMag: 0,
+    phase: "playing", // "playing" | "landed" | "crashed" | "gameover"
+    phaseTimer: 0,
+    lastResultTitle: "",
+    lastResultSub: "",
+    score: 0,
+    bestScore: 0,
+    lives: 3,
+    landings: 0,
+    streak: 0,
+    newRecordEvent: null,
+    sfxQueue: [],
+    ship: {
+      x: ARENA_W * 0.22,
+      y: 34,
+      vx: 22,
+      vy: 4,
+      angle: 0,
+      fuel: 100,
+      maxFuel: 100,
+      thrusting: false,
+      stabilizing: false,
+      rcsTurn: 0,
+      legExt: 0.2,
+      lowFuelWarned: false,
+      thrustSfxCd: 0,
+      stabSfxCd: 0,
+      landedPadIdx: -1
+    },
+    aiTargetPad: 0,
+    terrain: [],
+    bgRidge: [],
+    pads: [],
+    stars: [],
+    particles: [],
+    shockwaves: [],
+    popups: [],
+    input: {
+      left: false,
+      right: false,
+      thrustUp: false,
+      thrustPrimary: false,
+      stabilize: false
+    }
+  };
+
+  for (var i = 0; i < 68; i++) {
+    state.stars.push({
+      x: (i * 83 + 17) % ARENA_W,
+      y: (i * 47 + 9) % (ARENA_H - 36),
+      size: (i % 7 === 0) ? 2 : 1,
+      depth: (i % 3 === 0) ? 0.14 : ((i % 3 === 1) ? 0.08 : 0.04),
+      phase: i * 0.85
+    });
+  }
+
+  buildStage(state, startStage, seed > 0 ? seed : (startStage * 7919 + 421));
+  return state;
+}
+
+function buildStage(state, stageNum, customSeed) {
+  state.stage = stageNum;
+  state.canyonName = CANYON_NAMES[(stageNum - 1) % CANYON_NAMES.length];
+  state.stageBannerTimer = 1.5;
+  state.phase = "playing";
+  state.phaseTimer = 0;
+  state.particles = [];
+  state.shockwaves = [];
+
+  var seed = customSeed || (stageNum * 7919 + state.seedCounter);
+  state.seedCounter = (state.seedCounter + 1013) >>> 0;
+  var rand = makeRng(seed);
+
+  // Three horizontal zones for the 3 landing pads (1x, 2x, 4x)
+  var mults = [1, 2, 4];
+  // Fisher-Yates shuffle so 4x pad moves around every stage
+  for (var m = mults.length - 1; m > 0; m--) {
+    var swapIdx = Math.floor(rand() * (m + 1));
+    var tmp = mults[m];
+    mults[m] = mults[swapIdx];
+    mults[swapIdx] = tmp;
+  }
+
+  var zones = [
+    { minX: 34, maxX: 146 },
+    { minX: 174, maxX: 286 },
+    { minX: 314, maxX: 426 }
+  ];
+
+  var pads = [];
+  for (var z = 0; z < 3; z++) {
+    var mult = mults[z];
+    var w = mult === 1
+      ? Math.max(48, Math.round(62 - (stageNum - 1) * 1.5))
+      : (mult === 2
+        ? Math.max(36, Math.round(46 - (stageNum - 1) * 1.2))
+        : Math.max(26, Math.round(34 - (stageNum - 1) * 0.8)));
+
+    var span = Math.max(4, (zones[z].maxX - zones[z].minX) - w);
+    var x1 = Math.round(zones[z].minX + rand() * span);
+    var x2 = x1 + w;
+
+    // 4x pad sits slightly deeper or on a dramatic shelf, always plenty of clearance
+    var padY = mult === 4
+      ? Math.round(176 + rand() * 54)
+      : Math.round(164 + rand() * 62);
+    padY = clamp(padY, 158, ARENA_H - 22);
+
+    var colorKey = mult === 1 ? "brightGreen" : (mult === 2 ? "brightCyan" : "brightYellow");
+    pads.push({
+      x1: x1,
+      x2: x2,
+      cx: (x1 + x2) * 0.5,
+      w: w,
+      y: padY,
+      mult: mult,
+      colorKey: colorKey,
+      label: mult + "x"
+    });
+  }
+  state.pads = pads;
+
+  // Build jagged neon lunar canyon terrain smoothly incorporating each flat pad
+  var pts = [];
+  var leftWallY = Math.round(92 + rand() * 34);
+  pts.push({ x: 0, y: leftWallY });
+
+  function addJaggedSegment(ax, ay, bx, by, peakBias) {
+    var dx = bx - ax;
+    if (dx <= 10) return;
+    var steps = Math.max(2, Math.min(7, Math.round(dx / 15)));
+    for (var k = 1; k < steps; k++) {
+      var t = k / steps;
+      var px = Math.round(ax + dx * t);
+      var base = ay + (by - ay) * t;
+      // Raise dramatic jagged ridges between pads, never blocking upper flight lane
+      var arch = Math.sin(t * Math.PI);
+      var ridgeLift = arch * (peakBias + rand() * 28);
+      var jag = (rand() - 0.5) * 26;
+      var py = clamp(Math.round(base - ridgeLift + jag), 96, ARENA_H - 12);
+      pts.push({ x: px, y: py });
+    }
+  }
+
+  // Left canyon wall down into pad 0 shoulder
+  var p0 = pads[0];
+  var p0LeftX = Math.max(10, p0.x1 - 7);
+  var p0LeftY = clamp(p0.y - Math.round(4 + rand() * 14), 106, ARENA_H - 16);
+  addJaggedSegment(0, leftWallY, p0LeftX, p0LeftY, 12);
+  pts.push({ x: p0LeftX, y: p0LeftY });
+  pts.push({ x: p0.x1, y: p0.y });
+  pts.push({ x: p0.x2, y: p0.y });
+
+  // Between pad 0 -> pad 1 -> pad 2
+  for (var pi = 0; pi < 2; pi++) {
+    var cur = pads[pi];
+    var nxt = pads[pi + 1];
+    var shR = Math.min(cur.x2 + 7, nxt.x1 - 12);
+    var shRY = clamp(cur.y - Math.round(4 + rand() * 16), 106, ARENA_H - 16);
+    var shL = Math.max(shR + 6, nxt.x1 - 7);
+    var shLY = clamp(nxt.y - Math.round(4 + rand() * 16), 106, ARENA_H - 16);
+
+    pts.push({ x: shR, y: shRY });
+    addJaggedSegment(shR, shRY, shL, shLY, 32 + Math.min(20, (stageNum - 1) * 3));
+    pts.push({ x: shL, y: shLY });
+    pts.push({ x: nxt.x1, y: nxt.y });
+    pts.push({ x: nxt.x2, y: nxt.y });
+  }
+
+  // Pad 2 shoulder up to right canyon wall
+  var p2 = pads[2];
+  var p2RightX = Math.min(ARENA_W - 10, p2.x2 + 7);
+  var p2RightY = clamp(p2.y - Math.round(4 + rand() * 14), 106, ARENA_H - 16);
+  var rightWallY = Math.round(92 + rand() * 34);
+  pts.push({ x: p2RightX, y: p2RightY });
+  addJaggedSegment(p2RightX, p2RightY, ARENA_W, rightWallY, 12);
+  pts.push({ x: ARENA_W, y: rightWallY });
+
+  state.terrain = pts;
+
+  // Distant parallax lunar ridge silhouette
+  var bgPts = [];
+  var bgSteps = 18;
+  for (var b = 0; b <= bgSteps; b++) {
+    var bx = Math.round((b / bgSteps) * ARENA_W);
+    var by = Math.round(138 + Math.sin(b * 0.9 + stageNum) * 26 + (rand() - 0.5) * 28);
+    bgPts.push({ x: bx, y: clamp(by, 82, 198) });
+  }
+  state.bgRidge = bgPts;
+
+  spawnShip(state, rand);
+}
+
+function spawnShip(state, rand) {
+  var r = rand || Math.random;
+  // Spawn high in the canyon sky with gentle orbital entry drift
+  var fromLeft = r() < 0.5;
+  var sh = state.ship;
+  sh.x = fromLeft ? (62 + r() * 75) : (ARENA_W - 62 - r() * 75);
+  sh.y = 28 + r() * 12;
+  sh.vx = fromLeft ? (10 + r() * 11) : -(10 + r() * 11);
+  sh.vy = 1 + r() * 4;
+  sh.angle = 0;
+  sh.fuel = 100;
+  sh.maxFuel = 100;
+  sh.thrusting = false;
+  sh.stabilizing = false;
+  sh.rcsTurn = 0;
+  sh.legExt = 0.2;
+  sh.lowFuelWarned = false;
+  sh.thrustSfxCd = 0;
+  sh.stabSfxCd = 0;
+  sh.landedPadIdx = -1;
+
+  state.phase = "playing";
+  state.phaseTimer = 0;
+  state.aiTargetPad = pickBestAiPad(state);
+}
+
+function pickBestAiPad(state) {
+  // Prioritize the highest multiplier (4x) pad if reachable with comfortable fuel
+  var sh = state.ship;
+  var bestIdx = 0;
+  var bestScore = -1e9;
+  for (var i = 0; i < state.pads.length; i++) {
+    var p = state.pads[i];
+    var dist = Math.abs(p.cx - sh.x);
+    // Strongly favor 4x, then 2x, with mild preference against extreme cross-canyon trips on low fuel
+    var val = p.mult * 140 - dist * 0.35;
+    if (val > bestScore) {
+      bestScore = val;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
+function getTerrainY(state, x) {
+  var pts = state.terrain;
+  if (!pts || pts.length === 0) return ARENA_H - 16;
+  if (x <= pts[0].x) return pts[0].y;
+  var last = pts.length - 1;
+  if (x >= pts[last].x) return pts[last].y;
+  for (var i = 0; i < last; i++) {
+    var a = pts[i];
+    var b = pts[i + 1];
+    if (x >= a.x && x <= b.x) {
+      var span = b.x - a.x;
+      if (span <= 0.0001) return a.y;
+      var t = (x - a.x) / span;
+      return a.y + (b.y - a.y) * t;
+    }
+  }
+  return pts[last].y;
+}
+
+function getHighestPeakBetween(state, x1, x2) {
+  var lo = Math.min(x1, x2);
+  var hi = Math.max(x1, x2);
+  var minY = ARENA_H;
+  var pts = state.terrain;
+  for (var i = 0; i < pts.length; i++) {
+    if (pts[i].x >= lo && pts[i].x <= hi) {
+      if (pts[i].y < minY) minY = pts[i].y;
+    }
+  }
+  minY = Math.min(minY, getTerrainY(state, lo), getTerrainY(state, hi));
+  return minY;
+}
+
+function loadSavedScores(state, obj) {
+  if (!state || !obj || typeof obj !== "object") return;
+  var best = Number(obj.bestScore || 0);
+  if (isFinite(best) && best > state.bestScore) state.bestScore = best;
+}
+
+function setThemeName(state, name, announce) {
+  if (!state) return;
+  var clean = String(name || "").replace(/^\s+|\s+$/g, "").replace(/[-_]+/g, " ").toUpperCase();
+  if (!clean) return;
+  var changed = state.themeName !== "" && state.themeName !== clean;
+  state.themeName = clean;
+  if (announce && changed) {
+    state.themeToastTimer = 1.8;
+    state.impactFlashTimer = 0.045;
+    state.impactFlashColor = "accent";
+  }
+}
+
+function emitSfx(state, name, extra) {
+  if (!state || !state.sfxQueue) return;
+  if (state.sfxQueue.length < 16) state.sfxQueue.push({ name: name, extra: extra || 0 });
+}
+
+function spawnBurst(state, x, y, colorKey, count, speedScale) {
+  var sc = speedScale || 1.0;
+  for (var i = 0; i < count; i++) {
+    var ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.65;
+    var spd = (24 + Math.random() * 98) * sc;
+    state.particles.push({
+      x: x,
+      y: y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 12,
+      life: 0.30 + Math.random() * 0.42,
+      maxLife: 0.72,
+      size: (i % 3 === 0) ? 2.5 : 1.8,
+      gravity: 34,
+      colorKey: colorKey
+    });
+  }
+}
+
+function spawnPopup(state, x, y, text, colorKey) {
+  state.popups.push({
+    x: clamp(x, 48, ARENA_W - 48),
+    y: clamp(y, 24, ARENA_H - 18),
+    vy: -18,
+    text: text,
+    colorKey: colorKey || "brightFg",
+    life: 1.35,
+    maxLife: 1.35
+  });
+}
+
+function spawnShockwave(state, x, y, maxR, colorKey) {
+  state.shockwaves.push({
+    x: x,
+    y: y,
+    r: 4,
+    maxR: maxR || 46,
+    life: 0.34,
+    maxLife: 0.34,
+    colorKey: colorKey || "brightCyan"
+  });
+}
+
+function clearInputs(state) {
+  if (!state || !state.input) return;
+  state.input.left = false;
+  state.input.right = false;
+  state.input.thrustUp = false;
+  state.input.thrustPrimary = false;
+  state.input.stabilize = false;
+}
+
+function triggerDropIn(state) {
+  if (!state || state.manualMode) return;
+  state.manualMode = true;
+  clearInputs(state);
+  state.dropInBannerTimer = 1.65;
+  state.stageBannerTimer = 0;
+  state.hitstopTimer = 0.05;
+  state.impactFlashTimer = 0.06;
+  state.impactFlashColor = "brightCyan";
+  // Give the dropping-in player a clean fuel top-up and gentle stabilization
+  if (state.phase === "playing") {
+    state.ship.fuel = Math.max(state.ship.fuel, 85);
+    state.ship.vy = Math.min(state.ship.vy, 12);
+    state.ship.angle *= 0.35;
+  }
+  spawnShockwave(state, state.ship.x, state.ship.y, 48, "brightCyan");
+  emitSfx(state, "dropin");
+}
+
+function toggleManualMode(state) {
+  if (!state) return;
+  if (!state.manualMode) {
+    triggerDropIn(state);
+    return;
+  }
+  state.manualMode = false;
+  clearInputs(state);
+  state.aiTargetPad = pickBestAiPad(state);
+  spawnPopup(state, state.ship.x, state.ship.y - 14, "AUTO-AI MODE", "accent");
+}
+
+function restartGame(state) {
+  state.score = 0;
+  state.lives = 3;
+  state.landings = 0;
+  state.streak = 0;
+  state.phase = "playing";
+  state.phaseTimer = 0;
+  buildStage(state, 1, 1 * 7919 + 421);
+}
+
+function nextStage(state) {
+  buildStage(state, state.stage + 1, 0);
+}
+
+function generateRandom(state, seed) {
+  var s = seed ? Number(seed) : ((Math.floor(state.time * 1000) + state.seedCounter * 17) >>> 0);
+  buildStage(state, state.stage + 1, s || 9973);
+}
+
+function jumpToStage(state, idx) {
+  var target = Math.max(1, (idx || 0) + 1);
+  buildStage(state, target, target * 7919 + 421);
+}
+
+function setInput(state, name, active) {
+  if (!state || !state.input) return;
+  if (name === "left") state.input.left = !!active;
+  else if (name === "right") state.input.right = !!active;
+  else if (name === "up" || name === "rotCW") state.input.thrustUp = !!active;
+  else if (name === "primary") state.input.thrustPrimary = !!active;
+  else if (name === "secondary" || name === "hold") state.input.stabilize = !!active;
+}
+
+// =============================================================================
+// SMART AUTO-AI (Smooth PD Controller for Screensaver Attract Mode)
+// =============================================================================
+function computeAi(state) {
+  var sh = state.ship;
+  var pad = state.pads[state.aiTargetPad] || state.pads[0];
+  if (!pad) return { turn: 0, thrust: false, stabilize: false };
+
+  var dx = pad.cx - sh.x;
+  var absDx = Math.abs(dx);
+  var alt = pad.y - (sh.y + LANDER_FOOT_Y);
+  var groundBelow = getTerrainY(state, sh.x) - (sh.y + LANDER_FOOT_Y);
+  var peakY = getHighestPeakBetween(state, sh.x, pad.cx);
+
+  // Desired horizontal velocity: smooth proportional ramp toward pad center
+  var maxHorizSpd = alt < 24 ? 14 : (absDx > 95 ? 52 : 34);
+  var desiredVx = clamp(dx * 0.68, -maxHorizSpd, maxHorizSpd);
+  if (absDx < 2.2) desiredVx = 0;
+
+  // Desired vertical profile: clear intermediate ridges safely, then glide softly onto pad
+  var desiredVy;
+  if (absDx > Math.max(10, pad.w * 0.34)) {
+    // Transit phase: stay cleanly above any intervening jagged peaks
+    var safeCruiseY = Math.min(peakY - 28, pad.y - Math.min(82, absDx * 0.42 + 24));
+    safeCruiseY = clamp(safeCruiseY, 26, pad.y - 26);
+    var yErr = safeCruiseY - sh.y;
+    desiredVy = clamp(yErr * 0.85, -28, 20);
+  } else {
+    // Final descent corridor directly over the pad!
+    if (alt > 60) desiredVy = 25;
+    else if (alt > 28) desiredVy = 17;
+    else if (alt > 10) desiredVy = 11;
+    else desiredVy = 7.5;
+  }
+
+  // Emergency terrain clearance guard when not yet aligned over target pad
+  if (absDx > pad.w * 0.42 && groundBelow < 26) {
+    desiredVy = Math.min(desiredVy, -18);
+  }
+
+  // PD acceleration commands
+  var axCmd = (desiredVx - sh.vx) * 2.55;
+  var ayCmd = (desiredVy - sh.vy) * 3.1 - GRAVITY;
+
+  // Tightly level out during final touchdown flare
+  var maxTilt = (alt < 18 && absDx < pad.w * 0.42) ? 0.14 : (alt < 36 ? 0.30 : 0.48);
+  var desiredAngle = 0;
+  if (alt < 12 && absDx < pad.w * 0.38 && Math.abs(sh.vx) < 10) {
+    desiredAngle = clamp(axCmd * 0.0022, -0.09, 0.09);
+  } else {
+    desiredAngle = clamp(Math.atan2(axCmd, Math.max(36, -ayCmd)), -maxTilt, maxTilt);
+  }
+
+  var angErr = normalizeAngle(desiredAngle - sh.angle);
+  var turn = 0;
+  if (angErr > 0.032) turn = 1;
+  else if (angErr < -0.032) turn = -1;
+
+  // Feather main retro thruster smoothly to track vertical & horizontal velocity
+  var cosA = Math.max(0.45, Math.cos(sh.angle));
+  var thrustNeeded = (-ayCmd) / cosA;
+  var alignedForPush = (Math.abs(angErr) < 0.36);
+
+  var thrust = false;
+  if (sh.fuel > 0) {
+    if (sh.vy > desiredVy + 2.2) {
+      thrust = true;
+    } else if (thrustNeeded > THRUST_ACCEL * 0.42 && alignedForPush && sh.vy > desiredVy - 4.5) {
+      thrust = true;
+    } else if (absDx > 24 && Math.abs(desiredVx - sh.vx) > 8 && Math.abs(angErr) < 0.22 && sh.vy > -18) {
+      thrust = true;
+    }
+    // Never climb wildly right before touchdown
+    if (alt < 16 && absDx < pad.w * 0.38 && sh.vy < 4.5) {
+      thrust = false;
+    }
+  }
+
+  // Precision stabilizer during final flare if angle or descent speed drifts
+  var stabilize = false;
+  if (alt < 16 && absDx < pad.w * 0.42 && (Math.abs(sh.angle) > 0.12 || sh.vy > 21)) {
+    stabilize = true;
+  }
+
+  return { turn: turn, thrust: thrust, stabilize: stabilize };
+}
+
+// =============================================================================
+// GAME SIMULATION STEP
+// =============================================================================
+function stepGame(state, rawDt) {
+  var dt = Math.min(rawDt, 0.05);
+  state.time += dt;
+  if (state.themeToastTimer > 0) state.themeToastTimer = Math.max(0, state.themeToastTimer - dt);
+  if (state.dropInBannerTimer > 0) state.dropInBannerTimer = Math.max(0, state.dropInBannerTimer - dt);
+  if (state.stageBannerTimer > 0) state.stageBannerTimer = Math.max(0, state.stageBannerTimer - dt);
+  if (state.impactFlashTimer > 0) state.impactFlashTimer = Math.max(0, state.impactFlashTimer - dt);
+  if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+
+  updateEffects(state, dt);
+  if (state.hitstopTimer > 0) {
+    state.hitstopTimer = Math.max(0, state.hitstopTimer - dt);
+    return;
+  }
+
+  if (state.phase === "landed") {
+    state.phaseTimer += dt;
+    state.ship.thrusting = false;
+    state.ship.stabilizing = false;
+    state.ship.rcsTurn = 0;
+    state.ship.legExt = Math.min(1, state.ship.legExt + dt * 4);
+    if (state.phaseTimer >= 1.65) {
+      buildStage(state, state.stage + 1, 0);
+    }
+    return;
+  }
+
+  if (state.phase === "crashed") {
+    state.phaseTimer += dt;
+    if (state.phaseTimer >= 1.45) {
+      spawnShip(state);
+    }
+    return;
+  }
+
+  if (state.phase === "gameover") {
+    state.phaseTimer += dt;
+    if (state.phaseTimer >= 2.2) {
+      restartGame(state);
+    }
+    return;
+  }
+
+  var sh = state.ship;
+  if (sh.thrustSfxCd > 0) sh.thrustSfxCd = Math.max(0, sh.thrustSfxCd - dt);
+  if (sh.stabSfxCd > 0) sh.stabSfxCd = Math.max(0, sh.stabSfxCd - dt);
+
+  var turn = 0;
+  var thrust = false;
+  var stabilize = false;
+
+  if (state.manualMode) {
+    if (state.input.left) turn -= 1;
+    if (state.input.right) turn += 1;
+    thrust = !!(state.input.thrustUp || state.input.thrustPrimary);
+    stabilize = !!state.input.stabilize;
+  } else {
+    var ai = computeAi(state);
+    turn = ai.turn;
+    thrust = ai.thrust;
+    stabilize = ai.stabilize;
+  }
+
+  // Rotation with crisp RCS feel
+  sh.rcsTurn = turn;
+  if (turn !== 0) {
+    sh.angle = normalizeAngle(sh.angle + turn * ROT_SPEED * dt);
+    // Tiny directional RCS puff particles
+    if (Math.random() < 0.45) {
+      var side = turn > 0 ? -1 : 1;
+      var cosR = Math.cos(sh.angle), sinR = Math.sin(sh.angle);
+      var lx = side * 4.5, ly = -5.5;
+      var px = sh.x + lx * cosR - ly * sinR;
+      var py = sh.y + lx * sinR + ly * cosR;
+      state.particles.push({
+        x: px,
+        y: py,
+        vx: sh.vx + side * cosR * 36 + (Math.random() - 0.5) * 10,
+        vy: sh.vy + side * sinR * 36 + (Math.random() - 0.5) * 10,
+        life: 0.14,
+        maxLife: 0.14,
+        size: 1.4,
+        gravity: 0,
+        colorKey: "brightCyan"
+      });
+    }
+  }
+
+  // Precision Auto-Level / Hover Stabilizer burst (Shift)
+  sh.stabilizing = stabilize;
+  if (stabilize) {
+    // Always damp tilt swiftly toward upright (gyro stabilization)
+    var levelStep = Math.min(Math.abs(sh.angle), 6.2 * dt);
+    sh.angle -= (sh.angle > 0 ? levelStep : -levelStep);
+
+    // If fuel remains, cushion vertical descent & gently trim horizontal drift
+    if (sh.fuel > 0) {
+      sh.fuel = Math.max(0, sh.fuel - FUEL_BURN_STAB * dt);
+      if (sh.vy > 10) {
+        sh.vy -= Math.min(sh.vy - 10, 96 * dt);
+      }
+      sh.vx *= Math.pow(0.935, dt * 60);
+      if (sh.stabSfxCd <= 0) {
+        emitSfx(state, "dash");
+        sh.stabSfxCd = 0.36;
+      }
+      if (Math.random() < 0.65) {
+        state.particles.push({
+          x: sh.x + (Math.random() - 0.5) * 10,
+          y: sh.y + 6,
+          vx: sh.vx * 0.25 + (Math.random() - 0.5) * 28,
+          vy: 42 + Math.random() * 25,
+          life: 0.18,
+          maxLife: 0.18,
+          size: 1.6,
+          gravity: 0,
+          colorKey: "brightCyan"
+        });
+      }
+    }
+  }
+
+  // Lunar gravity
+  sh.vy += GRAVITY * dt;
+
+  // Main Retro Thruster
+  var activeThrust = thrust && sh.fuel > 0;
+  sh.thrusting = activeThrust;
+  if (activeThrust) {
+    sh.fuel = Math.max(0, sh.fuel - FUEL_BURN_MAIN * dt);
+    sh.vx += Math.sin(sh.angle) * THRUST_ACCEL * dt;
+    sh.vy -= Math.cos(sh.angle) * THRUST_ACCEL * dt;
+
+    if (sh.thrustSfxCd <= 0) {
+      emitSfx(state, "swim");
+      sh.thrustSfxCd = 0.24;
+    }
+
+    // Exhaust plume particles
+    var cosT = Math.cos(sh.angle), sinT = Math.sin(sh.angle);
+    var ex = sh.x - sinT * 7.2;
+    var ey = sh.y + cosT * 7.2;
+    for (var p = 0; p < 2; p++) {
+      var spread = (Math.random() - 0.5) * 26;
+      state.particles.push({
+        x: ex + (Math.random() - 0.5) * 2.5,
+        y: ey + (Math.random() - 0.5) * 2.5,
+        vx: sh.vx * 0.2 - sinT * (78 + Math.random() * 44) + cosT * spread,
+        vy: sh.vy * 0.2 + cosT * (78 + Math.random() * 44) + sinT * spread,
+        life: 0.16 + Math.random() * 0.16,
+        maxLife: 0.32,
+        size: (p === 0) ? 2.1 : 1.5,
+        gravity: 12,
+        colorKey: (p === 0) ? "brightYellow" : "orange"
+      });
+    }
+
+    // Lunar regolith dust kick-up when hovering close to ground
+    var gDist = getTerrainY(state, sh.x) - (sh.y + LANDER_FOOT_Y);
+    if (gDist < 34 && gDist > 0 && Math.random() < 0.6) {
+      var gy = getTerrainY(state, sh.x);
+      var dir = Math.random() < 0.5 ? -1 : 1;
+      state.particles.push({
+        x: sh.x + (Math.random() - 0.5) * 10,
+        y: gy - 1,
+        vx: dir * (28 + Math.random() * 42),
+        vy: -(8 + Math.random() * 20),
+        life: 0.25 + Math.random() * 0.2,
+        maxLife: 0.45,
+        size: 1.5,
+        gravity: 38,
+        colorKey: "fg"
+      });
+    }
+  }
+
+  // Low fuel warning cue (once per ship)
+  if (!sh.lowFuelWarned && sh.fuel <= 20 && sh.fuel > 0) {
+    sh.lowFuelWarned = true;
+    emitSfx(state, "clock");
+    spawnPopup(state, sh.x, sh.y - 14, "LOW FUEL!", "brightYellow");
+  }
+
+  // Subtle velocity caps, micro-RCS drift damping & canyon wall soft bounce
+  sh.vx *= Math.pow(0.996, dt * 60);
+  sh.vx = clamp(sh.vx, -135, 135);
+  sh.vy = clamp(sh.vy, -110, 145);
+
+  sh.x += sh.vx * dt;
+  sh.y += sh.vy * dt;
+
+  if (sh.x < 11) {
+    sh.x = 11;
+    sh.vx = Math.abs(sh.vx) * 0.42;
+  } else if (sh.x > ARENA_W - 11) {
+    sh.x = ARENA_W - 11;
+    sh.vx = -Math.abs(sh.vx) * 0.42;
+  }
+  if (sh.y < 11) {
+    sh.y = 11;
+    sh.vy = Math.max(sh.vy, 6);
+  }
+
+  // Smooth retractable landing struts deploy automatically as altitude drops
+  var localAlt = getTerrainY(state, sh.x) - (sh.y + LANDER_FOOT_Y);
+  var targetLeg = (localAlt < 88 || sh.vy > 22) ? 1.0 : 0.14;
+  sh.legExt += (targetLeg - sh.legExt) * Math.min(1, dt * 6.5);
+
+  // Terrain & Landing Pad collision check
+  checkLanderCollision(state);
+}
+
+function checkLanderCollision(state) {
+  var sh = state.ship;
+  var cosA = Math.cos(sh.angle);
+  var sinA = Math.sin(sh.angle);
+  var footLy = 4.5 + 4.7 * sh.legExt;
+
+  var contacts = [
+    { lx: -7.2, ly: footLy, isFoot: true },
+    { lx:  7.2, ly: footLy, isFoot: true },
+    { lx:  0.0, ly: footLy, isFoot: true },
+    { lx:  0.0, ly: -9.2,   isFoot: false },
+    { lx: -7.0, ly:  4.0,   isFoot: false },
+    { lx:  7.0, ly:  4.0,   isFoot: false }
+  ];
+
+  var hitTerrain = false;
+  for (var i = 0; i < contacts.length; i++) {
+    var c = contacts[i];
+    var wx = sh.x + c.lx * cosA - c.ly * sinA;
+    var wy = sh.y + c.lx * sinA + c.ly * cosA;
+    if (wy >= getTerrainY(state, wx)) {
+      hitTerrain = true;
+      break;
+    }
+  }
+  if (!hitTerrain) return;
+
+  // Check if lander touched down on one of the 3 flat pads
+  var padIdx = -1;
+  var leftFootX = sh.x - 7.2 * cosA - footLy * sinA;
+  var rightFootX = sh.x + 7.2 * cosA - footLy * sinA;
+  var minFootX = Math.min(leftFootX, rightFootX);
+  var maxFootX = Math.max(leftFootX, rightFootX);
+
+  for (var p = 0; p < state.pads.length; p++) {
+    var pad = state.pads[p];
+    if (sh.x >= pad.x1 + 1 && sh.x <= pad.x2 - 1 && minFootX >= pad.x1 - 4.5 && maxFootX <= pad.x2 + 4.5) {
+      padIdx = p;
+      break;
+    }
+  }
+
+  if (padIdx >= 0) {
+    var landedPad = state.pads[padIdx];
+    var angleOk = Math.abs(sh.angle) < SAFE_ANGLE;
+    var vyOk = sh.vy < SAFE_VY;
+    var vxOk = Math.abs(sh.vx) < SAFE_VX;
+
+    if (angleOk && vyOk && vxOk) {
+      completeTouchdown(state, padIdx, landedPad);
+      return;
+    }
+    var reason = !angleOk ? "TILTED IMPACT!" : (!vyOk ? "DESCENT TOO FAST!" : "DRIFT TOO FAST!");
+    crashShip(state, reason);
+    return;
+  }
+
+  crashShip(state, "TERRAIN IMPACT!");
+}
+
+function completeTouchdown(state, padIdx, pad) {
+  var sh = state.ship;
+  sh.y = pad.y - LANDER_FOOT_Y;
+  sh.vx = 0;
+  sh.vy = 0;
+  sh.angle = 0;
+  sh.legExt = 1.0;
+  sh.thrusting = false;
+  sh.stabilizing = false;
+  sh.rcsTurn = 0;
+  sh.landedPadIdx = padIdx;
+
+  var fuelBonus = Math.round(sh.fuel * 3);
+  var basePts = 500 * pad.mult;
+  var totalPts = basePts + fuelBonus;
+
+  state.score += totalPts;
+  state.landings++;
+  state.streak++;
+  state.phase = "landed";
+  state.phaseTimer = 0;
+  state.lastResultTitle = "TOUCHDOWN! +" + totalPts;
+  state.lastResultSub = pad.mult + "X PAD (" + basePts + ")  •  FUEL BONUS +" + fuelBonus;
+
+  state.hitstopTimer = 0.04;
+  state.impactFlashTimer = 0.07;
+  state.impactFlashColor = pad.colorKey;
+
+  spawnShockwave(state, sh.x, pad.y, 58, pad.colorKey);
+  spawnBurst(state, sh.x, pad.y - 2, pad.colorKey, 20, 0.95);
+  spawnBurst(state, sh.x, pad.y - 2, "brightFg", 10, 0.65);
+  spawnPopup(state, sh.x, sh.y - 16, "TOUCHDOWN! +" + totalPts, pad.colorKey);
+
+  emitSfx(state, pad.mult >= 4 ? "levelup" : "victory");
+
+  if (state.score > state.bestScore) {
+    state.bestScore = state.score;
+    state.newRecordEvent = { bestScore: state.bestScore };
+  }
+}
+
+function crashShip(state, reason) {
+  var sh = state.ship;
+  state.lives--;
+  state.streak = 0;
+  state.hitstopTimer = 0.06;
+  state.impactFlashTimer = 0.09;
+  state.impactFlashColor = "brightRed";
+  state.shakeMag = 5.2;
+  state.shakeTime = 0.32;
+  sh.thrusting = false;
+  sh.stabilizing = false;
+  sh.rcsTurn = 0;
+
+  spawnShockwave(state, sh.x, sh.y, 52, "brightRed");
+  spawnBurst(state, sh.x, sh.y, "brightRed", 22, 1.15);
+  spawnBurst(state, sh.x, sh.y, "brightYellow", 16, 0.9);
+  spawnBurst(state, sh.x, sh.y, "orange", 12, 0.7);
+  spawnPopup(state, sh.x, sh.y - 12, "HARD IMPACT!", "brightRed");
+
+  state.lastResultTitle = "HARD IMPACT!";
+  state.lastResultSub = reason || "HULL BREACH";
+
+  if (state.lives > 0) {
+    state.phase = "crashed";
+    state.phaseTimer = 0;
+    emitSfx(state, "hurt");
+  } else {
+    state.phase = "gameover";
+    state.phaseTimer = 0;
+    emitSfx(state, "gameover");
+  }
+}
+
+function updateEffects(state, dt) {
+  for (var i = state.particles.length - 1; i >= 0; i--) {
+    var p = state.particles[i];
+    p.life -= dt;
+    if (p.life <= 0) {
+      state.particles.splice(i, 1);
+      continue;
+    }
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (p.gravity) p.vy += p.gravity * dt;
+  }
+  for (var s = state.shockwaves.length - 1; s >= 0; s--) {
+    var sw = state.shockwaves[s];
+    sw.life -= dt;
+    if (sw.life <= 0) {
+      state.shockwaves.splice(s, 1);
+      continue;
+    }
+    sw.r = sw.maxR * (1 - sw.life / sw.maxLife);
+  }
+  for (var j = state.popups.length - 1; j >= 0; j--) {
+    var pop = state.popups[j];
+    pop.life -= dt;
+    if (pop.life <= 0) {
+      state.popups.splice(j, 1);
+      continue;
+    }
+    pop.y += pop.vy * dt;
+  }
+}
+
+// =============================================================================
+// RENDERING
+// =============================================================================
+function palColor(pal, key) {
+  switch (key) {
+    case "accent": return pal.accent;
+    case "brightRed": return pal.brightRed;
+    case "red": return pal.red;
+    case "brightYellow": return pal.brightYellow;
+    case "yellow": return pal.yellow;
+    case "orange": return pal.orange || pal.brightYellow;
+    case "brightGreen": return pal.brightGreen;
+    case "green": return pal.green;
+    case "brightCyan": return pal.brightCyan;
+    case "cyan": return pal.cyan;
+    case "brightMagenta": return pal.brightMagenta;
+    case "magenta": return pal.magenta;
+    case "fg": return pal.fg;
+    case "muted": return pal.muted;
+    default: return pal.brightFg;
+  }
+}
+
+function renderGame(ctx, width, height, state, pal) {
+  if (width <= 0 || height <= 0) return;
+  var scale = height / WORLD_HEIGHT;
+  var viewW = width / scale;
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = pal.darkerBg;
+  ctx.fillRect(0, 0, width, height);
+  ctx.scale(scale, scale);
+
+  var shakeX = state.shakeTime > 0 ? (Math.random() - 0.5) * state.shakeMag * 2 : 0;
+  var shakeY = state.shakeTime > 0 ? (Math.random() - 0.5) * state.shakeMag * 2 : 0;
+  var ox = Math.round((viewW - ARENA_W) * 0.5 + shakeX);
+  var oy = Math.round(22 + shakeY);
+
+  // Arena clip region
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ox, oy, ARENA_W, ARENA_H);
+  ctx.clip();
+
+  // Deep lunar sky backdrop
+  ctx.fillStyle = pal.darkerBg;
+  ctx.fillRect(ox, oy, ARENA_W, ARENA_H);
+
+  // Subtle impact flash wash
+  if (state.impactFlashTimer > 0) {
+    ctx.fillStyle = palColor(pal, state.impactFlashColor);
+    ctx.globalAlpha = Math.min(0.22, state.impactFlashTimer * 2.5);
+    ctx.fillRect(ox, oy, ARENA_W, ARENA_H);
+    ctx.globalAlpha = 1;
+  }
+
+  // Starry parallax sky
+  var sh = state.ship;
+  var pxShift = (sh.x - ARENA_W * 0.5);
+  var pyShift = (sh.y - ARENA_H * 0.4);
+  for (var s = 0; s < state.stars.length; s++) {
+    var st = state.stars[s];
+    var sx = ((st.x - pxShift * st.depth) % ARENA_W + ARENA_W) % ARENA_W;
+    var sy = ((st.y - pyShift * st.depth * 0.5) % (ARENA_H - 24) + (ARENA_H - 24)) % (ARENA_H - 24);
+    var twinkle = 0.5 + 0.5 * Math.sin(state.time * 2.4 + st.phase);
+    ctx.globalAlpha = pal.isLight ? (0.28 + 0.25 * twinkle) : (0.25 + 0.60 * twinkle);
+    ctx.fillStyle = (s % 6 === 0) ? pal.accent : ((s % 9 === 0) ? pal.brightCyan : pal.fg);
+    ctx.fillRect(Math.round(ox + sx), Math.round(oy + sy), st.size, st.size);
+  }
+  ctx.globalAlpha = 1;
+
+  // Subtle Omarchy O-Maze Emblem Watermark in upper lunar sky
+  var wmX = ox + ARENA_W * 0.5 - pxShift * 0.03;
+  var wmY = oy + 76 - pyShift * 0.02;
+  var cell = 5;
+  var wmW = 11 * cell;
+  ctx.fillStyle = pal.accent;
+  ctx.globalAlpha = pal.isLight ? 0.12 : 0.09;
+  for (var wr = 0; wr < OMARCHY_EMBLEM.length; wr++) {
+    for (var wc = 0; wc < OMARCHY_EMBLEM[wr].length; wc++) {
+      if (OMARCHY_EMBLEM[wr].charAt(wc) === "A") {
+        ctx.fillRect(Math.round(wmX - wmW * 0.5 + wc * cell), Math.round(wmY - wmW * 0.5 + wr * cell), cell - 1, cell - 1);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // Distant parallax lunar mountain ridge
+  if (state.bgRidge && state.bgRidge.length > 1) {
+    var ridgeShift = -pxShift * 0.06;
+    ctx.beginPath();
+    ctx.moveTo(ox - 20, oy + ARENA_H);
+    for (var b = 0; b < state.bgRidge.length; b++) {
+      ctx.lineTo(ox + state.bgRidge[b].x + ridgeShift, oy + state.bgRidge[b].y);
+    }
+    ctx.lineTo(ox + ARENA_W + 20, oy + ARENA_H);
+    ctx.closePath();
+    ctx.fillStyle = pal.isLight ? pal.lightBg : pal.darkBg;
+    ctx.globalAlpha = pal.isLight ? 0.55 : 0.72;
+    ctx.fill();
+    ctx.strokeStyle = pal.muted;
+    ctx.globalAlpha = pal.isLight ? 0.35 : 0.32;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // Main jagged neon lunar canyon terrain
+  if (state.terrain && state.terrain.length > 1) {
+    ctx.beginPath();
+    ctx.moveTo(ox + state.terrain[0].x, oy + ARENA_H + 2);
+    for (var ti = 0; ti < state.terrain.length; ti++) {
+      ctx.lineTo(ox + state.terrain[ti].x, oy + state.terrain[ti].y);
+    }
+    ctx.lineTo(ox + ARENA_W, oy + ARENA_H + 2);
+    ctx.closePath();
+
+    // Solid canyon body fill
+    ctx.fillStyle = pal.isLight ? pal.selection : pal.bg;
+    ctx.fill();
+
+    // Subtle internal topographic contour lines for crisp retro depth
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = pal.muted;
+    ctx.globalAlpha = pal.isLight ? 0.25 : 0.22;
+    ctx.lineWidth = 1;
+    for (var gy = 118; gy < ARENA_H; gy += 14) {
+      ctx.beginPath();
+      ctx.moveTo(ox, oy + gy);
+      ctx.lineTo(ox + ARENA_W, oy + gy);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Soft neon outer glow along jagged canyon ridge
+    ctx.beginPath();
+    ctx.moveTo(ox + state.terrain[0].x, oy + state.terrain[0].y);
+    for (var tj = 1; tj < state.terrain.length; tj++) {
+      ctx.lineTo(ox + state.terrain[tj].x, oy + state.terrain[tj].y);
+    }
+    ctx.strokeStyle = pal.isLight ? pal.magenta : pal.brightMagenta;
+    ctx.globalAlpha = pal.isLight ? 0.25 : 0.30;
+    ctx.lineWidth = 4.2;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+
+    // Crisp primary vector canyon silhouette line
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+
+  // 3 Glowing Landing Pads (1x green, 2x cyan, 4x yellow)
+  for (var pi = 0; pi < state.pads.length; pi++) {
+    var pad = state.pads[pi];
+    var pCol = palColor(pal, pad.colorKey);
+    var pulse = 0.55 + 0.45 * Math.sin(state.time * (4.2 + pad.mult * 1.1) + pi);
+    var isTarget = (!state.manualMode && state.aiTargetPad === pi && state.phase === "playing");
+    var isLandedHere = (state.phase === "landed" && sh.landedPadIdx === pi);
+
+    // Subtle vertical landing guide cone
+    ctx.fillStyle = pCol;
+    ctx.globalAlpha = isLandedHere ? 0.20 : ((isTarget ? 0.10 : 0.05) + 0.04 * pulse);
+    ctx.fillRect(Math.round(ox + pad.x1 + 2), Math.round(oy + pad.y - 26), Math.round(pad.w - 4), 26);
+
+    // Pad base deck
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = pal.darkerBg;
+    ctx.fillRect(Math.round(ox + pad.x1), Math.round(oy + pad.y), Math.round(pad.w), 5);
+
+    // Glowing pad deck top strip
+    ctx.fillStyle = pCol;
+    ctx.fillRect(Math.round(ox + pad.x1), Math.round(oy + pad.y - 1), Math.round(pad.w), 2.5);
+
+    // Hazard tick marks underneath pad
+    ctx.globalAlpha = 0.65;
+    for (var tx = pad.x1 + 4; tx < pad.x2 - 4; tx += 6) {
+      ctx.fillRect(Math.round(ox + tx), Math.round(oy + pad.y + 3), 3, 1.5);
+    }
+
+    // Glowing corner beacon lights
+    ctx.globalAlpha = 0.45 + 0.55 * pulse;
+    ctx.fillStyle = pCol;
+    ctx.fillRect(Math.round(ox + pad.x1 - 1), Math.round(oy + pad.y - 4), 2.5, 4);
+    ctx.fillRect(Math.round(ox + pad.x2 - 1.5), Math.round(oy + pad.y - 4), 2.5, 4);
+
+    // Beacon halo dots
+    ctx.globalAlpha = 0.30 * pulse;
+    ctx.beginPath();
+    ctx.arc(ox + pad.x1, oy + pad.y - 3, 4.5, 0, Math.PI * 2);
+    ctx.arc(ox + pad.x2, oy + pad.y - 3, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Multiplier label cleanly below pad
+    ctx.globalAlpha = 1;
+    ctx.font = "bold 7.5px monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = pCol;
+    ctx.fillText(pad.label, Math.round(ox + pad.cx), Math.round(oy + pad.y + 13));
+  }
+  ctx.textAlign = "left";
+
+  // Subtle vertical alignment crosshair line beneath lander when descending over a pad
+  if (state.phase === "playing") {
+    var gY = getTerrainY(state, sh.x);
+    var distG = gY - (sh.y + LANDER_FOOT_Y);
+    if (distG > 4 && distG < 90) {
+      var safeAll = Math.abs(sh.angle) < SAFE_ANGLE && sh.vy < SAFE_VY && Math.abs(sh.vx) < SAFE_VX;
+      ctx.strokeStyle = safeAll ? pal.brightGreen : pal.brightYellow;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (var dy = Math.round(sh.y + LANDER_FOOT_Y + 3); dy < gY - 2; dy += 6) {
+        ctx.moveTo(Math.round(ox + sh.x), oy + dy);
+        ctx.lineTo(Math.round(ox + sh.x), oy + Math.min(gY - 2, dy + 3));
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // Shockwaves & Particles
+  for (var swi = 0; swi < state.shockwaves.length; swi++) {
+    var sw = state.shockwaves[swi];
+    ctx.globalAlpha = (sw.life / sw.maxLife) * 0.85;
+    ctx.strokeStyle = palColor(pal, sw.colorKey);
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(ox + sw.x, oy + sw.y, sw.r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  for (var pti = 0; pti < state.particles.length; pti++) {
+    var pt = state.particles[pti];
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = palColor(pal, pt.colorKey);
+    var ps = pt.size || 2;
+    ctx.fillRect(Math.round(ox + pt.x - ps * 0.5), Math.round(oy + pt.y - ps * 0.5), ps, ps);
+  }
+  ctx.globalAlpha = 1;
+
+  // Render the sleek retro vector Arch-Lander module
+  if (state.phase === "playing" || state.phase === "landed") {
+    drawArchLander(ctx, ox + sh.x, oy + sh.y, sh, state.time, pal);
+  }
+
+  // Floating Popups
+  for (var pj = 0; pj < state.popups.length; pj++) {
+    var pop = state.popups[pj];
+    ctx.globalAlpha = Math.min(1, (pop.life / pop.maxLife) * 1.45);
+    ctx.font = "bold 7.5px monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = palColor(pal, pop.colorKey);
+    ctx.fillText(pop.text, Math.round(ox + pop.x), Math.round(oy + pop.y));
+  }
+  ctx.textAlign = "left";
+  ctx.globalAlpha = 1;
+
+  // In-Arena Flight Telemetry HUD (Fuel Bar + VY/VX Speed Readouts + Altitude)
+  drawFlightTelemetry(ctx, ox, oy, state, pal);
+
+  ctx.restore(); // end arena clip
+
+  // Arena vector border
+  ctx.strokeStyle = pal.muted;
+  ctx.globalAlpha = 0.40;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(ox + 0.5, oy + 0.5, ARENA_W - 1, ARENA_H - 1);
+  ctx.globalAlpha = 1;
+
+  // Top Bar
+  ctx.fillStyle = pal.darkerBg;
+  ctx.fillRect(0, 0, viewW, 22);
+  ctx.fillStyle = pal.brightCyan;
+  ctx.fillRect(0, 21, viewW, 1);
+
+  // Omarchy pixel emblem in top-left
+  ctx.fillStyle = pal.accent;
+  for (var er = 0; er < OMARCHY_EMBLEM.length; er++) {
+    for (var ec = 0; ec < OMARCHY_EMBLEM[er].length; ec++) {
+      if (OMARCHY_EMBLEM[er].charAt(ec) === "A") ctx.fillRect(8 + ec, 5 + er, 1, 1);
+    }
+  }
+  ctx.font = "bold 9px monospace";
+  ctx.fillStyle = pal.brightFg;
+  ctx.fillText("ARCH-LANDER", 24, 14);
+
+  ctx.textAlign = "center";
+  ctx.font = "bold 8px monospace";
+  ctx.fillStyle = pal.brightGreen;
+  ctx.fillText("SECTOR " + state.stage + "  •  SHIPS " + state.lives + "  •  LANDED " + state.landings, viewW * 0.5, 14);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = pal.brightYellow;
+  ctx.fillText("SCORE " + state.score, viewW - 8, 14);
+  ctx.textAlign = "left";
+
+  // Banners (non-overlapping stacking rules)
+  if (state.dropInBannerTimer > 0) {
+    drawBanner(
+      ctx, viewW, 56, 242, 38,
+      "PLAYER 1 JOINED!",
+      "A/D ROTATE • W/SPACE THRUST • SHIFT STABILIZE",
+      pal.brightCyan, pal, Math.min(1, state.dropInBannerTimer * 1.6),
+      "Built by @cgranier with Neon"
+    );
+  } else if (state.phase === "gameover") {
+    drawBanner(
+      ctx, viewW, 106, 214, 40,
+      "MISSION TERMINATED",
+      "SCORE " + state.score + "  •  RELAUNCHING...",
+      pal.brightRed, pal, 1
+    );
+  } else if (state.phase === "landed") {
+    drawBanner(
+      ctx, viewW, 56, 216, 36,
+      state.lastResultTitle || "TOUCHDOWN!",
+      state.lastResultSub || "NEXT CANYON SECTOR...",
+      pal.brightGreen, pal, Math.min(1, state.phaseTimer * 4.5)
+    );
+  } else if (state.phase === "crashed") {
+    drawBanner(
+      ctx, viewW, 56, 200, 36,
+      state.lastResultTitle || "HARD IMPACT!",
+      state.lastResultSub + "  •  SHIPS LEFT: " + state.lives,
+      pal.brightRed, pal, Math.min(1, state.phaseTimer * 4.5)
+    );
+  } else if (state.stageBannerTimer > 0) {
+    drawBanner(
+      ctx, viewW, 56, 194, 34,
+      "CANYON SECTOR " + state.stage,
+      state.canyonName + "  •  1X / 2X / 4X PADS",
+      pal.brightCyan, pal, Math.min(1, state.stageBannerTimer * 1.6)
+    );
+  }
+
+  if (state.themeToastTimer > 0) {
+    var hasTopBanner = (state.stageBannerTimer > 0 || state.phase === "landed" || state.phase === "crashed");
+    var toastY = state.dropInBannerTimer > 0 ? 108 : (hasTopBanner ? 96 : 56);
+    drawBanner(
+      ctx, viewW, toastY, 168, 22,
+      "THEME: " + state.themeName,
+      "",
+      pal.accent, pal, Math.min(1, state.themeToastTimer * 1.6)
+    );
+  }
+
+  // Bottom Hint Bar
+  ctx.fillStyle = pal.darkerBg;
+  ctx.fillRect(0, WORLD_HEIGHT - 14, viewW, 14);
+  ctx.font = "bold 7px monospace";
+  ctx.textAlign = "center";
+  if (state.manualMode) {
+    ctx.fillStyle = pal.fg;
+    ctx.fillText("[A/D] ROTATE  [W/SPACE] THRUST  [SHIFT] STABILIZE  [M] SOUND  [R] RESET  [TAB] AI  [ESC] QUIT", viewW * 0.5, WORLD_HEIGHT - 4);
+  } else if (state.showAttractHint) {
+    ctx.fillStyle = pal.fg;
+    ctx.globalAlpha = 0.70 + 0.30 * Math.sin(state.time * 3.0);
+    ctx.fillText("PRESS SPACE TO PLAY  •  MOVE MOUSE OR ESC TO EXIT", viewW * 0.5, WORLD_HEIGHT - 4);
+    ctx.globalAlpha = 0.72;
+    ctx.textAlign = "right";
+    ctx.font = "6px monospace";
+    ctx.fillStyle = pal.fg;
+    ctx.fillText("@cgranier • Neon", viewW - 8, WORLD_HEIGHT - 4);
+    ctx.globalAlpha = 1;
+  }
+  ctx.textAlign = "left";
+  ctx.restore();
+}
+
+function drawArchLander(ctx, x, y, sh, time, pal) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(sh.angle);
+
+  // Hover Stabilizer aura ring when active
+  if (sh.stabilizing) {
+    ctx.strokeStyle = pal.brightCyan;
+    ctx.globalAlpha = 0.45 + 0.30 * Math.sin(time * 28);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // Main Thruster Flame (multi-layered orange/yellow/white)
+  if (sh.thrusting) {
+    var flicker = 8 + Math.random() * 8;
+    // Outer orange/yellow cone
+    ctx.fillStyle = pal.orange || pal.brightYellow;
+    ctx.beginPath();
+    ctx.moveTo(-3.2, 5.2);
+    ctx.lineTo(0, 6.2 + flicker);
+    ctx.lineTo(3.2, 5.2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner bright core
+    ctx.fillStyle = pal.brightYellow;
+    ctx.beginPath();
+    ctx.moveTo(-1.8, 5.2);
+    ctx.lineTo(0, 5.2 + flicker * 0.65);
+    ctx.lineTo(1.8, 5.2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = pal.brightFg;
+    ctx.fillRect(-1, 5, 2, 2.5);
+  }
+
+  // Directional RCS jet flares on nose/shoulders
+  if (sh.rcsTurn !== 0) {
+    ctx.strokeStyle = pal.brightCyan;
+    ctx.lineWidth = 1.3;
+    var side = sh.rcsTurn > 0 ? -1 : 1;
+    ctx.beginPath();
+    ctx.moveTo(side * 3.8, -4.5);
+    ctx.lineTo(side * (8.5 + Math.random() * 3.5), -5.0);
+    ctx.stroke();
+  }
+
+  // Retractable Landing Legs + Footpads
+  var ext = sh.legExt;
+  if (ext > 0.05) {
+    var footY = 4.5 + 4.7 * ext;
+    var footX = 6.2 + 1.8 * ext;
+    ctx.strokeStyle = pal.brightFg;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    // Left primary strut + cross brace
+    ctx.moveTo(-4.8, 2.6);
+    ctx.lineTo(-footX, footY);
+    ctx.moveTo(-2.8, 4.2);
+    ctx.lineTo(-footX * 0.82, footY * 0.78);
+    // Right primary strut + cross brace
+    ctx.moveTo(4.8, 2.6);
+    ctx.lineTo(footX, footY);
+    ctx.moveTo(2.8, 4.2);
+    ctx.lineTo(footX * 0.82, footY * 0.78);
+    ctx.stroke();
+
+    // Horizontal shock-absorber footpads
+    ctx.strokeStyle = pal.brightCyan;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-footX - 2.1, footY);
+    ctx.lineTo(-footX + 1.9, footY);
+    ctx.moveTo(footX - 1.9, footY);
+    ctx.lineTo(footX + 2.1, footY);
+    ctx.stroke();
+  }
+
+  // Engine Bell Nozzle
+  ctx.fillStyle = pal.muted;
+  ctx.strokeStyle = pal.fg;
+  ctx.lineWidth = 1.0;
+  ctx.beginPath();
+  ctx.moveTo(-2.2, 2.8);
+  ctx.lineTo(-3.2, 5.4);
+  ctx.lineTo(3.2, 5.4);
+  ctx.lineTo(2.2, 2.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Triangular Arch-Inspired Hull (iconic sleek A-frame delta silhouette!)
+  ctx.fillStyle = pal.isLight ? pal.darkerBg : pal.bg;
+  ctx.strokeStyle = sh.stabilizing ? pal.brightGreen : pal.brightCyan;
+  ctx.lineWidth = 1.7;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(0, -9.5);
+  ctx.lineTo(7.4, 4.5);
+  ctx.lineTo(3.4, 4.5);
+  ctx.lineTo(0, -1.2);
+  ctx.lineTo(-3.4, 4.5);
+  ctx.lineTo(-7.4, 4.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Glowing Cockpit Canopy Core
+  ctx.fillStyle = pal.accent;
+  ctx.beginPath();
+  ctx.moveTo(0, -6.2);
+  ctx.lineTo(2.0, -2.5);
+  ctx.lineTo(-2.0, -2.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawFlightTelemetry(ctx, ox, oy, state, pal) {
+  var sh = state.ship;
+  var fuelPct = Math.round((sh.fuel / sh.maxFuel) * 100);
+  var vyVal = Math.round(sh.vy);
+  var vxVal = Math.round(sh.vx);
+  var altVal = Math.max(0, Math.round(getTerrainY(state, sh.x) - (sh.y + LANDER_FOOT_Y)));
+  var degVal = Math.round(sh.angle * (180 / Math.PI));
+
+  var vySafe = sh.vy < SAFE_VY;
+  var vxSafe = Math.abs(sh.vx) < SAFE_VX;
+  var angSafe = Math.abs(sh.angle) < SAFE_ANGLE;
+
+  // Left HUD panel: Fuel Gauge
+  var fx = ox + 7;
+  var fy = oy + 6;
+  ctx.fillStyle = pal.darkerBg;
+  ctx.globalAlpha = pal.isLight ? 0.88 : 0.78;
+  ctx.fillRect(fx, fy, 88, 22);
+  ctx.strokeStyle = pal.muted;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(fx + 0.5, fy + 0.5, 87, 21);
+  ctx.globalAlpha = 1;
+
+  var fuelCol = fuelPct > 40 ? pal.brightCyan : (fuelPct > 20 ? pal.brightYellow : pal.brightRed);
+  ctx.font = "bold 6.5px monospace";
+  ctx.fillStyle = pal.fg;
+  ctx.fillText("FUEL", fx + 4, fy + 8.5);
+  ctx.textAlign = "right";
+  ctx.fillStyle = fuelCol;
+  ctx.fillText(fuelPct + "%", fx + 84, fy + 8.5);
+  ctx.textAlign = "left";
+
+  // Fuel bar track + fill
+  ctx.fillStyle = pal.bg;
+  ctx.fillRect(fx + 4, fy + 12, 80, 5);
+  var barW = Math.round(80 * (sh.fuel / sh.maxFuel));
+  if (barW > 0) {
+    if (fuelPct <= 20) ctx.globalAlpha = 0.55 + 0.45 * Math.sin(state.time * 14);
+    ctx.fillStyle = fuelCol;
+    ctx.fillRect(fx + 4, fy + 12, barW, 5);
+    ctx.globalAlpha = 1;
+  }
+
+  // Right HUD panel: VY / VX / ALT / TILT telemetry
+  var tx = ox + ARENA_W - 107;
+  var ty = oy + 6;
+  ctx.fillStyle = pal.darkerBg;
+  ctx.globalAlpha = pal.isLight ? 0.88 : 0.78;
+  ctx.fillRect(tx, ty, 100, 28);
+  ctx.strokeStyle = pal.muted;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(tx + 0.5, ty + 0.5, 99, 27);
+  ctx.globalAlpha = 1;
+
+  ctx.font = "bold 6.5px monospace";
+  // VY readout (green safe, red too fast)
+  ctx.fillStyle = pal.fg;
+  ctx.fillText("VY", tx + 4, ty + 10);
+  ctx.fillStyle = vySafe ? pal.brightGreen : pal.brightRed;
+  ctx.fillText((vyVal >= 0 ? "+" : "") + vyVal, tx + 18, ty + 10);
+
+  // VX readout (green safe, red too fast)
+  ctx.fillStyle = pal.fg;
+  ctx.fillText("VX", tx + 52, ty + 10);
+  ctx.fillStyle = vxSafe ? pal.brightGreen : pal.brightRed;
+  ctx.fillText((vxVal >= 0 ? "+" : "") + vxVal, tx + 66, ty + 10);
+
+  // ALT readout
+  ctx.fillStyle = pal.fg;
+  ctx.fillText("ALT", tx + 4, ty + 22);
+  ctx.fillStyle = pal.brightCyan;
+  ctx.fillText(String(altVal), tx + 22, ty + 22);
+
+  // Angle / Tilt readout
+  ctx.fillStyle = pal.fg;
+  ctx.fillText("ANG", tx + 52, ty + 22);
+  ctx.fillStyle = angSafe ? pal.brightGreen : pal.brightRed;
+  ctx.fillText((degVal >= 0 ? "+" : "") + degVal + "°", tx + 70, ty + 22);
+}
+
+function drawBanner(ctx, viewW, by, bw, bh, title, sub, borderCol, pal, alpha, credit) {
+  var bx = Math.round((viewW - bw) * 0.5);
+  var h = credit ? Math.max(bh, 47) : bh;
+  ctx.globalAlpha = alpha * 0.94;
+  ctx.fillStyle = pal.darkerBg;
+  ctx.fillRect(bx, by, bw, h);
+  ctx.strokeStyle = borderCol;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(bx + 1, by + 1, bw - 2, h - 2);
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = "center";
+  ctx.font = "bold 10px monospace";
+  ctx.fillStyle = borderCol;
+  ctx.fillText(title, bx + bw * 0.5, sub ? (by + 16) : (by + h * 0.5 + 3.5));
+  if (sub) {
+    ctx.font = "bold 6.5px monospace";
+    ctx.fillStyle = pal.brightFg;
+    ctx.fillText(sub, bx + bw * 0.5, by + 29);
+  }
+  if (credit) {
+    ctx.font = "6.5px monospace";
+    ctx.fillStyle = pal.fg;
+    ctx.globalAlpha = alpha * 0.82;
+    ctx.fillText(credit, bx + bw * 0.5, by + 41);
+    ctx.globalAlpha = alpha;
+  }
+  ctx.textAlign = "left";
+  ctx.globalAlpha = 1;
+}
+return { createGame: createGame, loadSavedScores: loadSavedScores, setThemeName: setThemeName, stepGame: stepGame, renderGame: renderGame, setInput: setInput, clearInputs: clearInputs, triggerDropIn: triggerDropIn, toggleManualMode: toggleManualMode, restartGame: restartGame, nextStage: nextStage, generateRandom: generateRandom, jumpToStage: jumpToStage };
+})();
+
+    const NAME = "omarchy-arch-lander";
+
+    function launchParam(name) {
+      return new URLSearchParams(location.hash.slice(1)).get(name);
+    }
+
+    function hexLuminance(hex) {
+      const s = String(hex || "").replace("#", "");
+      if (s.length !== 6) return 0.1;
+      return 0.2126 * (parseInt(s.slice(0, 2), 16) / 255)
+           + 0.7152 * (parseInt(s.slice(2, 4), 16) / 255)
+           + 0.0722 * (parseInt(s.slice(4, 6), 16) / 255);
+    }
+
+    function mixHex(hexA, hexB, t) {
+      const a = String(hexA || "#000000").replace("#", "");
+      const b = String(hexB || "#ffffff").replace("#", "");
+      if (a.length !== 6 || b.length !== 6) return hexA;
+      const r = Math.round(parseInt(a.slice(0, 2), 16) * (1 - t) + parseInt(b.slice(0, 2), 16) * t);
+      const g = Math.round(parseInt(a.slice(2, 4), 16) * (1 - t) + parseInt(b.slice(2, 4), 16) * t);
+      const bl = Math.round(parseInt(a.slice(4, 6), 16) * (1 - t) + parseInt(b.slice(4, 6), 16) * t);
+      const p2 = n => (n < 16 ? "0" : "") + Math.max(0, Math.min(255, n)).toString(16);
+      return "#" + p2(r) + p2(g) + p2(bl);
+    }
+
+    function validHex(v) {
+      return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : "";
+    }
+
+    function buildPaletteFromRaw(raw) {
+      raw = raw || {};
+      const bg = validHex(raw.background) || validHex(raw.color0) || "#1a1b26";
+      const fg = validHex(raw.foreground) || validHex(raw.color7) || "#a9b1d6";
+      const modeVal = (raw.mode === "light" || raw.mode === "dark")
+        ? raw.mode
+        : ((raw.theme_type === "light" || raw.theme_type === "dark") ? raw.theme_type : (hexLuminance(bg) > 0.55 ? "light" : "dark"));
+      const isLight = modeVal === "light";
+
+      const red = validHex(raw.red) || validHex(raw.color1) || "#f7768e";
+      const yellow = validHex(raw.yellow) || validHex(raw.color3) || "#e0af68";
+      const green = validHex(raw.green) || validHex(raw.color2) || "#9ece6a";
+      const cyan = validHex(raw.cyan) || validHex(raw.color6) || "#449dab";
+      const accent = validHex(raw.accent) || validHex(raw.blue) || validHex(raw.color4) || "#7aa2f7";
+      const magenta = validHex(raw.magenta) || validHex(raw.purple) || validHex(raw.color5) || "#ad8ee6";
+
+      const pal = {
+        isLight, bg,
+        darkBg: validHex(raw.dark_background) || validHex(raw.dark_bg) || mixHex(bg, "#000000", isLight ? 0.04 : 0.22),
+        darkerBg: validHex(raw.darker_background) || validHex(raw.darker_bg) || mixHex(bg, "#000000", isLight ? 0.08 : 0.40),
+        lightBg: validHex(raw.lighter_background) || mixHex(bg, fg, isLight ? 0.08 : 0.12),
+        selection: validHex(raw.selection) || validHex(raw.selection_background) || mixHex(bg, fg, 0.14),
+        muted: validHex(raw.muted) || validHex(raw.color8) || mixHex(bg, fg, 0.35),
+        fg,
+        darkFg: validHex(raw.dark_foreground) || mixHex(fg, bg, 0.40),
+        brightFg: validHex(raw.bright_foreground) || validHex(raw.color15) || mixHex(fg, isLight ? "#000000" : "#ffffff", 0.25),
+        accent, red,
+        brightRed: validHex(raw.bright_red) || validHex(raw.color9) || red,
+        yellow,
+        brightYellow: validHex(raw.bright_yellow) || validHex(raw.color11) || yellow,
+        orange: validHex(raw.orange) || mixHex(red, yellow, 0.5),
+        green,
+        brightGreen: validHex(raw.bright_green) || validHex(raw.color10) || green,
+        cyan,
+        brightCyan: validHex(raw.bright_cyan) || validHex(raw.color14) || cyan,
+        blue: validHex(raw.blue) || validHex(raw.color4) || accent,
+        magenta,
+        brightMagenta: validHex(raw.bright_magenta) || validHex(raw.color13) || magenta,
+      };
+
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty("--background", pal.bg);
+      rootStyle.setProperty("--darker_background", pal.darkerBg);
+      rootStyle.setProperty("--lighter_background", pal.lightBg);
+      rootStyle.setProperty("--foreground", pal.fg);
+      rootStyle.setProperty("--bright_foreground", pal.brightFg);
+      rootStyle.setProperty("--accent", pal.accent);
+      rootStyle.setProperty("--muted", pal.muted);
+      rootStyle.setProperty("--green", pal.green);
+      rootStyle.setProperty("--red", pal.red);
+      rootStyle.setProperty("--yellow", pal.yellow);
+      rootStyle.setProperty("--cyan", pal.cyan);
+      return pal;
+    }
+
+    function buildPaletteFromHash() {
+      let raw = {};
+      try { raw = JSON.parse(launchParam("palette") || "{}"); } catch { raw = {}; }
+      return buildPaletteFromRaw(raw);
+    }
+
+    const saved = {
+      get(key, fallback) {
+        try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; }
+        catch { return fallback; }
+      },
+      set(key, value) {
+        try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {}
+      },
+    };
+
+    // Synthesized 8-bit Web Audio chiptune SFX + 16-bar looping BGM sequencer
+    let audioCtx = null;
+    let soundEnabled = saved.get("sound", true);
+    let bgmTimer = null;
+    let bgmStep = 0;
+
+    function midiFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+    const BGM_STYLE = "synth";
+    const BGM_TRACKS = {
+      blocks: {
+        bpm: 138, lead: "square", bass: "triangle",
+        chords: [
+          [57,[0,3,7]], [57,[0,3,7]], [53,[0,4,7]], [55,[0,4,7]],
+          [60,[0,4,7]], [55,[0,4,7]], [57,[0,3,7]], [52,[0,4,7]],
+          [53,[0,4,7]], [55,[0,4,7]], [60,[0,4,7]], [57,[0,3,7]],
+          [50,[0,3,7]], [53,[0,4,7]], [52,[0,4,7]], [52,[0,4,7]],
+        ],
+        melody: [
+          [[0,76,4],[4,72,2],[6,74,2],[8,76,3],[11,79,3],[14,76,2]],
+          [[0,74,4],[4,72,2],[6,71,2],[8,69,6],[14,72,2]],
+          [[0,77,4],[4,76,2],[6,74,2],[8,72,4],[12,74,4]],
+          [[0,79,4],[4,77,2],[6,76,2],[8,74,6],[14,71,2]],
+          [[0,72,3],[3,76,3],[6,79,2],[8,84,4],[12,83,2],[14,79,2]],
+          [[0,79,4],[4,77,2],[6,74,2],[8,71,4],[12,74,4]],
+          [[0,76,3],[3,72,3],[6,69,2],[8,72,4],[12,76,4]],
+          [[0,76,4],[4,74,2],[6,71,2],[8,76,6],[14,79,2]],
+          [[0,81,4],[4,79,2],[6,77,2],[8,76,4],[12,77,4]],
+          [[0,79,4],[4,77,2],[6,74,2],[8,79,6],[14,81,2]],
+          [[0,84,4],[4,83,2],[6,79,2],[8,76,4],[12,79,4]],
+          [[0,81,3],[3,79,3],[6,76,2],[8,72,6],[14,74,2]],
+          [[0,74,3],[3,77,3],[6,81,2],[8,79,4],[12,77,4]],
+          [[0,77,4],[4,76,2],[6,74,2],[8,72,4],[12,76,4]],
+          [[0,76,3],[3,79,3],[6,80,2],[8,83,4],[12,80,4]],
+          [[0,83,2],[2,80,2],[4,76,2],[6,71,2],[8,76,4],[12,74,2],[14,71,2]],
+        ]
+      },
+      platformer: {
+        bpm: 148, lead: "square", bass: "triangle",
+        chords: [
+          [60,[0,4,7]], [55,[0,4,7]], [57,[0,3,7]], [53,[0,4,7]],
+          [60,[0,4,7]], [53,[0,4,7]], [55,[0,4,7]], [55,[0,4,7]],
+          [57,[0,3,7]], [53,[0,4,7]], [60,[0,4,7]], [55,[0,4,7]],
+          [50,[0,3,7]], [53,[0,4,7]], [55,[0,4,7]], [60,[0,4,7]],
+        ],
+        melody: [
+          [[0,72,2],[2,76,2],[4,79,4],[8,84,4],[12,79,4]],
+          [[0,83,3],[3,79,3],[6,74,2],[8,79,6],[14,76,2]],
+          [[0,76,2],[2,79,2],[4,81,4],[8,84,3],[11,81,3],[14,79,2]],
+          [[0,77,4],[4,76,2],[6,72,2],[8,77,4],[12,81,4]],
+          [[0,84,4],[4,79,2],[6,76,2],[8,72,4],[12,76,4]],
+          [[0,77,2],[2,81,2],[4,84,4],[8,81,4],[12,77,4]],
+          [[0,79,4],[4,83,2],[6,86,2],[8,83,4],[12,79,4]],
+          [[0,79,2],[2,81,2],[4,83,4],[8,86,4],[12,83,4]],
+          [[0,81,4],[4,84,2],[6,88,2],[8,84,4],[12,81,4]],
+          [[0,81,2],[2,77,2],[4,72,4],[8,77,4],[12,81,4]],
+          [[0,84,4],[4,88,2],[6,84,2],[8,79,4],[12,76,4]],
+          [[0,79,3],[3,83,3],[6,86,2],[8,83,6],[14,79,2]],
+          [[0,74,2],[2,77,2],[4,81,4],[8,86,4],[12,81,4]],
+          [[0,81,2],[2,77,2],[4,79,4],[8,81,4],[12,84,4]],
+          [[0,86,4],[4,83,2],[6,79,2],[8,83,4],[12,86,4]],
+          [[0,88,4],[4,84,4],[8,79,4],[12,84,4]],
+        ]
+      },
+      arcade: {
+        bpm: 144, lead: "square", bass: "sawtooth",
+        chords: [
+          [52,[0,3,7]], [52,[0,3,7]], [55,[0,4,7]], [57,[0,3,7]],
+          [52,[0,3,7]], [59,[0,3,7]], [57,[0,3,7]], [59,[0,4,7]],
+          [48,[0,4,7]], [50,[0,4,7]], [52,[0,3,7]], [55,[0,4,7]],
+          [48,[0,4,7]], [50,[0,4,7]], [59,[0,4,7]], [52,[0,3,7]],
+        ],
+        melody: [
+          [[0,76,2],[2,79,2],[4,83,2],[6,79,2],[8,76,4],[12,74,4]],
+          [[0,76,2],[2,79,2],[4,83,4],[8,86,4],[12,83,4]],
+          [[0,79,2],[2,83,2],[4,86,4],[8,83,4],[12,79,4]],
+          [[0,81,3],[3,79,3],[6,76,2],[8,81,4],[12,79,4]],
+          [[0,76,2],[2,74,2],[4,71,4],[8,76,4],[12,79,4]],
+          [[0,83,4],[4,79,2],[6,78,2],[8,74,4],[12,78,4]],
+          [[0,76,2],[2,79,2],[4,81,4],[8,79,4],[12,76,4]],
+          [[0,78,4],[4,79,2],[6,83,2],[8,87,6],[14,83,2]],
+          [[0,84,3],[3,79,3],[6,76,2],[8,84,4],[12,83,4]],
+          [[0,86,3],[3,81,3],[6,78,2],[8,86,4],[12,83,4]],
+          [[0,88,4],[4,86,2],[6,83,2],[8,79,4],[12,76,4]],
+          [[0,79,2],[2,83,2],[4,86,4],[8,88,4],[12,86,4]],
+          [[0,84,2],[2,83,2],[4,79,4],[8,84,4],[12,79,4]],
+          [[0,81,2],[2,83,2],[4,86,4],[8,81,4],[12,78,4]],
+          [[0,83,3],[3,87,3],[6,91,2],[8,87,4],[12,83,4]],
+          [[0,88,4],[4,83,2],[6,79,2],[8,76,6],[14,79,2]],
+        ]
+      },
+      synth: {
+        bpm: 126, lead: "sawtooth", bass: "sawtooth",
+        chords: [
+          [50,[0,3,7]], [50,[0,3,7]], [46,[0,4,7]], [48,[0,4,7]],
+          [53,[0,4,7]], [48,[0,4,7]], [50,[0,3,7]], [45,[0,4,7]],
+          [46,[0,4,7]], [48,[0,4,7]], [50,[0,3,7]], [53,[0,4,7]],
+          [46,[0,4,7]], [48,[0,4,7]], [45,[0,4,7]], [50,[0,3,7]],
+        ],
+        melody: [
+          [[0,74,6],[6,77,2],[8,81,4],[12,79,4]],
+          [[0,77,4],[4,74,4],[8,72,6],[14,74,2]],
+          [[0,70,6],[6,74,2],[8,77,4],[12,74,4]],
+          [[0,72,4],[4,76,4],[8,79,6],[14,76,2]],
+          [[0,77,6],[6,81,2],[8,84,4],[12,81,4]],
+          [[0,79,4],[4,76,4],[8,72,4],[12,76,4]],
+          [[0,74,6],[6,72,2],[8,69,4],[12,74,4]],
+          [[0,73,4],[4,76,4],[8,81,6],[14,79,2]],
+          [[0,82,6],[6,81,2],[8,77,4],[12,74,4]],
+          [[0,79,6],[6,76,2],[8,72,4],[12,76,4]],
+          [[0,81,6],[6,77,2],[8,74,4],[12,77,4]],
+          [[0,84,4],[4,81,4],[8,77,4],[12,81,4]],
+          [[0,82,4],[4,77,4],[8,74,4],[12,77,4]],
+          [[0,79,4],[4,76,4],[8,79,4],[12,84,4]],
+          [[0,81,4],[4,76,4],[8,73,4],[12,76,4]],
+          [[0,74,8],[8,81,4],[12,77,4]],
+        ]
+      }
+    };
+    const ACTIVE_BGM = BGM_TRACKS[BGM_STYLE] || BGM_TRACKS.blocks;
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function stepBgm() {
+      if (!soundEnabled || uiMode !== "playing" || !gameState.manualMode) return;
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const stepSec = 60 / ACTIVE_BGM.bpm / 4;
+      const bar = Math.floor(bgmStep / 16) % 16;
+      const s = bgmStep % 16;
+      const [root, triad] = ACTIVE_BGM.chords[bar];
+
+      for (const [off, midi, len] of ACTIVE_BGM.melody[bar]) {
+        if (off === s) beep(midiFreq(midi), midiFreq(midi), len * stepSec * 0.9, ACTIVE_BGM.lead, 0.032);
+      }
+      if (s % 2 === 0) {
+        const e = s >> 1;
+        const bassMidi = root - 12 + (e === 6 ? triad[2] : (e % 2 === 1 ? 12 : 0));
+        beep(midiFreq(bassMidi), midiFreq(bassMidi), stepSec * 1.7, ACTIVE_BGM.bass, ACTIVE_BGM.bass === "sawtooth" ? 0.030 : 0.052);
+        const arpMidi = root + triad[e % 3] + (e % 4 === 3 ? 12 : 0);
+        beep(midiFreq(arpMidi), midiFreq(arpMidi), stepSec * 1.1, "square", 0.014);
+      }
+      if (s === 0 || s === 8 || (BGM_STYLE !== "synth" && s === 10)) beep(140, 42, 0.065, "triangle", 0.058);
+      if (s === 4 || s === 12) beep(220, 110, 0.055, "sawtooth", 0.024);
+      bgmStep = (bgmStep + 1) % 256;
+    }
+
+    function syncBgmLoop() {
+      const want = soundEnabled && uiMode === "playing" && gameState.manualMode;
+      if (want && !bgmTimer) {
+        bgmTimer = setInterval(stepBgm, Math.round((60 / ACTIVE_BGM.bpm / 4) * 1000));
+      } else if (!want && bgmTimer) {
+        clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+    }
+
+    function beep(f0, f1, dur, type, vol, delay) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t0 = ctx.currentTime + (delay || 0);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type || "square";
+      osc.frequency.setValueAtTime(Math.max(30, f0), t0);
+      if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
+      gain.gain.setValueAtTime(vol || 0.06, t0);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.01);
+    }
+
+    function playSfx(evt) {
+      if (!soundEnabled || uiMode !== "playing") return;
+      const comboMult = Math.pow(1.09, Math.min(8, Math.max(0, evt.extra || 0)));
+      switch (evt.name) {
+        case "move":    beep(240, 260, 0.025, "triangle", 0.035); break;
+        case "rotate":  beep(360, 480, 0.045, "square", 0.045); break;
+        case "hold":    beep(310, 420, 0.06, "triangle", 0.05); break;
+        case "drop":    beep(190, 82, 0.075, "sawtooth", 0.065); break;
+        case "lock":    beep(130, 95, 0.035, "triangle", 0.04); break;
+        case "clear1":  beep(440 * comboMult, 660 * comboMult, 0.09, "square", 0.065); break;
+        case "clear2":
+          beep(440 * comboMult, 587 * comboMult, 0.08, "square", 0.07);
+          beep(587 * comboMult, 880 * comboMult, 0.10, "square", 0.07, 0.06);
+          break;
+        case "clear3":
+          beep(523 * comboMult, 659 * comboMult, 0.08, "square", 0.075);
+          beep(659 * comboMult, 784 * comboMult, 0.08, "square", 0.075, 0.06);
+          beep(784 * comboMult, 1046 * comboMult, 0.12, "square", 0.08, 0.12);
+          break;
+        case "tetris":
+        case "tspin":
+          beep(523, 523, 0.07, "square", 0.085, 0.00);
+          beep(659, 659, 0.07, "square", 0.085, 0.06);
+          beep(784, 784, 0.07, "square", 0.085, 0.12);
+          beep(1046, 1318, 0.20, "square", 0.095, 0.18);
+          break;
+        case "levelup":
+          beep(440, 440, 0.07, "triangle", 0.075, 0.00);
+          beep(554, 554, 0.07, "triangle", 0.075, 0.07);
+          beep(659, 880, 0.15, "triangle", 0.085, 0.14);
+          break;
+        case "dropin":
+          beep(523, 523, 0.07, "square", 0.07, 0.00);
+          beep(659, 659, 0.07, "square", 0.07, 0.07);
+          beep(784, 784, 0.11, "square", 0.08, 0.14);
+          break;
+        case "gameover":
+          beep(330, 180, 0.16, "sawtooth", 0.08, 0.00);
+          beep(180, 75, 0.28, "sawtooth", 0.085, 0.14);
+          break;
+        case "jump":       beep(240, 520, 0.09, "square", 0.07); break;
+        case "doublejump": beep(420, 780, 0.10, "square", 0.07); break;
+        case "swim":       beep(210, 340, 0.08, "triangle", 0.07); break;
+        case "dash":       beep(520, 140, 0.11, "sawtooth", 0.06); break;
+        case "spring":     beep(220, 880, 0.16, "square", 0.08); break;
+        case "pkg": {
+          const pitch = 660 + ((evt.extra || 0) % 6) * 55;
+          beep(pitch, pitch * 1.35, 0.07, "square", 0.06);
+          break;
+        }
+        case "stomp": {
+          const mult = Math.pow(1.12, Math.min(6, evt.extra || 1));
+          beep(300 * mult, 140, 0.07, "square", 0.08);
+          beep(440 * mult, 680 * mult, 0.08, "square", 0.06, 0.04);
+          break;
+        }
+        case "clock":
+          beep(1040, 1040, 0.06, "triangle", 0.08);
+          beep(1320, 1320, 0.08, "triangle", 0.07, 0.05);
+          break;
+        case "bosshit":
+          beep(150, 55, 0.16, "sawtooth", 0.10);
+          beep(640, 960, 0.11, "square", 0.08, 0.05);
+          break;
+        case "bossko":
+          beep(180, 40, 0.35, "sawtooth", 0.11);
+          beep(523, 523, 0.09, "square", 0.08, 0.10);
+          beep(659, 659, 0.09, "square", 0.08, 0.19);
+          beep(784, 784, 0.09, "square", 0.08, 0.28);
+          beep(1046, 1046, 0.22, "square", 0.09, 0.37);
+          break;
+        case "victory":
+          beep(523, 523, 0.08, "square", 0.08, 0.00);
+          beep(659, 659, 0.08, "square", 0.08, 0.08);
+          beep(784, 784, 0.08, "square", 0.08, 0.16);
+          beep(1046, 1046, 0.22, "square", 0.09, 0.24);
+          break;
+        case "hurt":
+          beep(220, 85, 0.14, "sawtooth", 0.08);
+          break;
+      }
+    }
+
+    const INPUT_PROFILE = "arcade";
+    const STAGE_LABELS = [];
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const titleOverlay = document.getElementById("titleOverlay");
+    const pauseOverlay = document.getElementById("pauseOverlay");
+    const pauseLabel = document.getElementById("pauseLabel");
+    const stagePicker = document.getElementById("stagePicker");
+    const soundBtn = document.getElementById("soundBtn");
+
+    let pal = buildPaletteFromHash();
+    window.addEventListener("hashchange", () => { pal = buildPaletteFromHash(); });
+    window.addEventListener("vibes:palette", (e) => { if (e && e.detail) pal = buildPaletteFromRaw(e.detail); });
+    window.addEventListener("message", (e) => {
+      if (e && e.data && e.data.type === "vibes:palette" && e.data.palette) {
+        pal = buildPaletteFromRaw(e.data.palette);
+      }
+    });
+
+    const seedParam = launchParam("seed");
+    const initialSeed = seedParam !== null ? (Number(seedParam) || 42) : 0;
+    const gameState = INPUT_PROFILE === "platformer"
+      ? Game.createGame(false, initialSeed ? -1 : 0, initialSeed > 0, initialSeed)
+      : Game.createGame({ manualMode: false, initialSeed });
+    gameState.showAttractHint = false;
+    Game.loadSavedScores(gameState, saved.get("scores", {}));
+
+    let uiMode = "title";
+    let selectedStage = initialSeed ? -1 : 0;
+
+    function doRestart() {
+      if (Game.restartGame) Game.restartGame(gameState);
+      else if (Game.restartStage) Game.restartStage(gameState);
+    }
+    function doRandom(seed) {
+      if (Game.generateRandom) Game.generateRandom(gameState, seed || 0);
+      else if (Game.generateRandomStage) Game.generateRandomStage(gameState, seed || 0);
+    }
+    function doClearInputs() {
+      if (Game.clearInputs) Game.clearInputs(gameState);
+      else {
+        Game.setInput(gameState, "left", false);
+        Game.setInput(gameState, "right", false);
+        Game.setInput(gameState, "jump", false);
+      }
+    }
+
+    function renderStageButtons() {
+      if (!stagePicker || STAGE_LABELS.length === 0) return;
+      stagePicker.innerHTML = "";
+      for (const s of STAGE_LABELS) {
+        const btn = document.createElement("button");
+        btn.className = "stage-btn" + (selectedStage === s.idx ? " active" : "");
+        btn.textContent = s.label;
+        btn.onclick = () => {
+          selectedStage = s.idx;
+          renderStageButtons();
+          if (s.idx < 0) doRandom(initialSeed || 0);
+          else if (Game.jumpToStage) Game.jumpToStage(gameState, s.idx);
+        };
+        stagePicker.appendChild(btn);
+      }
+    }
+    renderStageButtons();
+
+    function updateSoundLabel() {
+      soundBtn.textContent = "SOUND: " + (soundEnabled ? "ON (M)" : "OFF (M)");
+      syncBgmLoop();
+    }
+    updateSoundLabel();
+
+    function leaveToGameVibes() {
+      if (launchParam("cabinet") === "1" && window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: "arcade:back" }, "*"); return; } catch {}
+      }
+      if (history.length > 1) history.back();
+      else window.close();
+    }
+
+    function startPlaying() {
+      ensureAudio();
+      uiMode = "playing";
+      titleOverlay.classList.add("hidden");
+      pauseOverlay.classList.add("hidden");
+      gameState.showAttractHint = true;
+      if (STAGE_LABELS.length > 0) {
+        if (selectedStage < 0) doRandom(initialSeed || 0);
+        else if (Game.jumpToStage) Game.jumpToStage(gameState, selectedStage);
+      } else {
+        doRestart();
+      }
+      Game.triggerDropIn(gameState);
+      bgmStep = 0;
+      syncBgmLoop();
+    }
+
+    function formatPauseLabel() {
+      if (gameState.level && typeof gameState.level === "object" && gameState.level.code) {
+        return gameState.level.code + "  " + gameState.level.name;
+      }
+      const parts = ["SCORE " + (gameState.score || 0)];
+      if (gameState.lines !== undefined) parts.push("LINES " + gameState.lines);
+      else if (gameState.wave !== undefined) parts.push("WAVE " + gameState.wave);
+      else if (gameState.snake) parts.push("LENGTH " + gameState.snake.length);
+      else if (gameState.ringsCleared !== undefined) parts.push("RINGS " + gameState.ringsCleared);
+      else if (gameState.stageName) parts.push("STAGE " + ((gameState.stageIdx || 0) + 1));
+      else if (typeof gameState.level === "number") parts.push("LEVEL " + gameState.level);
+      else if (gameState.ballsLeft !== undefined) parts.push("BALLS " + gameState.ballsLeft);
+      return parts.join("  •  ");
+    }
+
+    function setPaused(paused) {
+      if (uiMode === "title") return;
+      uiMode = paused ? "paused" : "playing";
+      pauseOverlay.classList.toggle("hidden", !paused);
+      if (paused) {
+        pauseLabel.textContent = formatPauseLabel();
+        doClearInputs();
+      }
+      syncBgmLoop();
+    }
+
+    document.getElementById("playBtn").onclick = startPlaying;
+    document.getElementById("resumeBtn").onclick = () => setPaused(false);
+    document.getElementById("restartBtn").onclick = () => { doRestart(); setPaused(false); };
+    soundBtn.onclick = () => {
+      soundEnabled = !soundEnabled;
+      saved.set("sound", soundEnabled);
+      updateSoundLabel();
+    };
+    document.getElementById("aiBtn").onclick = () => { Game.toggleManualMode(gameState); setPaused(false); syncBgmLoop(); };
+    document.getElementById("leaveBtn").onclick = leaveToGameVibes;
+
+    window.addEventListener("keydown", (e) => {
+      const code = e.code;
+
+      if (uiMode === "title") {
+        if (code === "Escape" || code === "KeyQ") { e.preventDefault(); leaveToGameVibes(); }
+        else if (code === "Space" || code === "Enter") { e.preventDefault(); startPlaying(); }
+        else if (STAGE_LABELS.length > 0 && code >= "Digit1" && code <= "Digit7") {
+          e.preventDefault();
+          selectedStage = Number(code.slice(5)) - 1;
+          renderStageButtons();
+          if (Game.jumpToStage) Game.jumpToStage(gameState, selectedStage);
+        } else if (STAGE_LABELS.length > 0 && code === "KeyG") {
+          e.preventDefault();
+          selectedStage = -1;
+          renderStageButtons();
+          doRandom(0);
+        }
+        return;
+      }
+
+      if (uiMode === "paused") {
+        if (code === "Escape" || code === "KeyP" || code === "Space") { e.preventDefault(); setPaused(false); }
+        else if (code === "KeyQ") { e.preventDefault(); leaveToGameVibes(); }
+        else if (code === "KeyR") { e.preventDefault(); doRestart(); setPaused(false); }
+        else if (code === "KeyG") { e.preventDefault(); doRandom(0); setPaused(false); }
+        else if (code === "KeyM") { e.preventDefault(); soundEnabled = !soundEnabled; saved.set("sound", soundEnabled); updateSoundLabel(); }
+        else if (code === "Tab") { e.preventDefault(); Game.toggleManualMode(gameState); setPaused(false); syncBgmLoop(); }
+        return;
+      }
+
+      if (code === "Escape" || code === "KeyP") { e.preventDefault(); setPaused(true); return; }
+      if (code === "KeyM") { e.preventDefault(); soundEnabled = !soundEnabled; saved.set("sound", soundEnabled); updateSoundLabel(); return; }
+      if (code === "Tab") { e.preventDefault(); Game.toggleManualMode(gameState); syncBgmLoop(); return; }
+      if (code === "KeyR") { e.preventDefault(); doRestart(); return; }
+      if (code === "KeyG") { e.preventDefault(); doRandom(0); return; }
+      if (code === "KeyN") {
+        e.preventDefault();
+        if (gameState.stageIndex !== undefined) {
+          if (gameState.stageIndex < 0) doRandom(0);
+          else if (Game.jumpToStage) Game.jumpToStage(gameState, gameState.stageIndex + 1);
+        } else if (Game.nextStage) {
+          Game.nextStage(gameState);
+        }
+        return;
+      }
+      if (code === "KeyI") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "invertY", true); return; }
+      if (code >= "Digit1" && code <= "Digit9") { e.preventDefault(); if (Game.jumpToStage) Game.jumpToStage(gameState, Number(code.slice(5)) - 1); return; }
+
+      if (!gameState.manualMode && (code === "Space" || code === "Enter" || code === "ArrowLeft" || code === "ArrowRight" || code === "KeyA" || code === "KeyD" || code === "KeyW" || code === "ArrowUp")) {
+        Game.triggerDropIn(gameState);
+        syncBgmLoop();
+      }
+
+      if (INPUT_PROFILE === "platformer") {
+        if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); Game.setInput(gameState, "left", true); }
+        if (code === "ArrowRight" || code === "KeyD") { e.preventDefault(); Game.setInput(gameState, "right", true); }
+        if (code === "Space" || code === "ArrowUp" || code === "KeyW") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "jump", true); }
+        if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyK" || code === "KeyX") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "dash", true); }
+      } else if (INPUT_PROFILE === "arcade") {
+        if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); Game.setInput(gameState, "left", true); }
+        else if (code === "ArrowRight" || code === "KeyD") { e.preventDefault(); Game.setInput(gameState, "right", true); }
+        else if (code === "ArrowDown" || code === "KeyS") { e.preventDefault(); Game.setInput(gameState, "down", true); }
+        else if (code === "ArrowUp" || code === "KeyW") { e.preventDefault(); Game.setInput(gameState, "up", true); }
+        else if (code === "Space") { e.preventDefault(); Game.setInput(gameState, "primary", true); }
+        else if (code === "ShiftLeft") { e.preventDefault(); if (!e.repeat) { Game.setInput(gameState, "secondary", true); Game.setInput(gameState, "leftShift", true); } }
+        else if (code === "ShiftRight") { e.preventDefault(); if (!e.repeat) { Game.setInput(gameState, "secondary", true); Game.setInput(gameState, "rightShift", true); } }
+        else if (code === "KeyZ") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "leftShift", true); }
+        else if (code === "Slash") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "rightShift", true); }
+        else if (code === "KeyK" || code === "KeyX") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "secondary", true); }
+      } else {
+        if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "left", true); }
+        else if (code === "ArrowRight" || code === "KeyD") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "right", true); }
+        else if (code === "ArrowDown" || code === "KeyS") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "down", true); }
+        else if (code === "ArrowUp" || code === "KeyW" || code === "KeyX") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "rotCW", true); }
+        else if (code === "KeyZ" || code === "ControlLeft" || code === "ControlRight") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "rotCCW", true); }
+        else if (code === "Space") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "primary", true); }
+        else if (code === "KeyC" || code === "ShiftLeft" || code === "ShiftRight") { e.preventDefault(); if (!e.repeat) Game.setInput(gameState, "hold", true); }
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const code = e.code;
+      if (INPUT_PROFILE === "platformer") {
+        if (code === "ArrowLeft" || code === "KeyA") Game.setInput(gameState, "left", false);
+        if (code === "ArrowRight" || code === "KeyD") Game.setInput(gameState, "right", false);
+        if (code === "Space" || code === "ArrowUp" || code === "KeyW") Game.setInput(gameState, "jump", false);
+      } else if (INPUT_PROFILE === "arcade") {
+        if (code === "ArrowLeft" || code === "KeyA") Game.setInput(gameState, "left", false);
+        if (code === "ArrowRight" || code === "KeyD") Game.setInput(gameState, "right", false);
+        if (code === "ArrowDown" || code === "KeyS") Game.setInput(gameState, "down", false);
+        if (code === "ArrowUp" || code === "KeyW") Game.setInput(gameState, "up", false);
+        if (code === "Space") Game.setInput(gameState, "primary", false);
+        if (code === "ShiftLeft") { Game.setInput(gameState, "secondary", false); Game.setInput(gameState, "leftShift", false); }
+        if (code === "ShiftRight") { Game.setInput(gameState, "secondary", false); Game.setInput(gameState, "rightShift", false); }
+        if (code === "KeyZ") Game.setInput(gameState, "leftShift", false);
+        if (code === "Slash") Game.setInput(gameState, "rightShift", false);
+        if (code === "KeyK" || code === "KeyX") Game.setInput(gameState, "secondary", false);
+      } else {
+        if (code === "ArrowLeft" || code === "KeyA") Game.setInput(gameState, "left", false);
+        if (code === "ArrowRight" || code === "KeyD") Game.setInput(gameState, "right", false);
+        if (code === "ArrowDown" || code === "KeyS") Game.setInput(gameState, "down", false);
+        if (code === "ArrowUp" || code === "KeyW" || code === "KeyX") Game.setInput(gameState, "rotCW", false);
+        if (code === "KeyZ" || code === "ControlLeft" || code === "ControlRight") Game.setInput(gameState, "rotCCW", false);
+        if (code === "Space") Game.setInput(gameState, "primary", false);
+        if (code === "KeyC" || code === "ShiftLeft" || code === "ShiftRight") Game.setInput(gameState, "hold", false);
+      }
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (uiMode === "playing" && gameState.manualMode && Game.setPointer && window.innerWidth > 0 && window.innerHeight > 0) {
+        Game.setPointer(gameState, Math.max(0, Math.min(1, e.clientX / window.innerWidth)), Math.max(0, Math.min(1, e.clientY / window.innerHeight)));
+      }
+    });
+    canvas.addEventListener("mousedown", (e) => {
+      if (uiMode === "playing" && gameState.manualMode && e.button === 0 && Game.setPointer) {
+        Game.setPointer(gameState, Math.max(0, Math.min(1, e.clientX / window.innerWidth)), Math.max(0, Math.min(1, e.clientY / window.innerHeight)));
+        Game.setInput(gameState, "primary", true);
+        setTimeout(() => Game.setInput(gameState, "primary", false), 70);
+      }
+    });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+      canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    let lastTs = performance.now();
+    function frame(ts) {
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+
+      if (uiMode !== "paused") {
+        Game.stepGame(gameState, dt);
+        if (gameState.sfxQueue && gameState.sfxQueue.length > 0) {
+          while (gameState.sfxQueue.length > 0) playSfx(gameState.sfxQueue.shift());
+        }
+        if (gameState.newRecordEvent) {
+          const rec = gameState.newRecordEvent;
+          gameState.newRecordEvent = null;
+          const cur = saved.get("scores", {});
+          if (rec && typeof rec === "object" && rec.code !== undefined && rec.time !== undefined) {
+            cur[rec.code] = rec.time;
+            saved.set("scores", cur);
+          } else if (rec && typeof rec === "object") {
+            saved.set("scores", Object.assign({}, cur, rec));
+          }
+        }
+      }
+
+      Game.renderGame(ctx, canvas.width, canvas.height, gameState, pal);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>

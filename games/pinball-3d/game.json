@@ -1,0 +1,9 @@
+{
+  "slug": "pinball-3d",
+  "vibesSlug": "omarchy-pinball-3d",
+  "title": "3D Mechanical Pinball",
+  "subtitle": "3D WEBGL LIT CABINET • O-M-A BUMPERS + 3-BALL MULTIBALL",
+  "description": "Launch chrome steel balls through a lit 3D arcade pinball cabinet, clear all 7 OMARCHY drop targets for 3-Ball Overclock Multiball, and chain elevated glass ramp combos",
+  "customHtml": true,
+  "controlsHtml": "<span class=\"key\">L-SHIFT / A / ← / Z</span> Left Flipper &nbsp; <span class=\"key\">R-SHIFT / D / → / /</span> Right Flipper &nbsp; <span class=\"key\">SPACE / ↓</span> Plunger &amp; Nudge<br><span class=\"key\">C</span> Camera &nbsp; <span class=\"key\">V</span> CRT FX &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">ESC</span> Pause"
+}

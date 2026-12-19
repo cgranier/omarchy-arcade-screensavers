@@ -1,0 +1,9 @@
+{
+  "slug": "flight-sim-3d",
+  "vibesSlug": "omarchy-flight-sim-3d",
+  "title": "Omarchy Flight Sim 3D",
+  "subtitle": "3D WEBGL + GLSL CANYON RUN • DELTA JET SCREENSAVER",
+  "description": "Pilot a 3D delta-wing fighter through glowing procedural canyons, thread O-Maze warp rings, blast recon drones & cruisers, or watch Autopilot AI",
+  "customHtml": true,
+  "controlsHtml": "<span class=\"key\">WASD</span> or <span class=\"key\">Arrows</span> Bank &amp; Pitch &nbsp; <span class=\"key\">SPACE</span> Vulcan Cannon &nbsp; <span class=\"key\">SHIFT</span> Afterburner / Barrel Roll &nbsp; <span class=\"key\">I</span> Invert-Y<br><span class=\"key\">C</span> Chase/Cockpit &nbsp; <span class=\"key\">V</span> CRT FX &nbsp; <span class=\"key\">TAB</span> Autopilot AI &nbsp; <span class=\"key\">M</span> Mute &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">ESC</span> Pause &nbsp; <span class=\"key\">Q</span> Exit"
+}

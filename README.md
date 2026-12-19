@@ -1,21 +1,27 @@
 # Omarchy Arcade Screensavers
 
-A **10-game collection of theme-adaptive, playable retro arcade screensavers & 3D WebGL showcase** for [Omarchy](https://omarchy.org) (Arch Linux + Hyprland + Quickshell) featuring **Arcade Drop-In Mode**, **4 original 8-bit chiptune soundtracks + 25 SFX**, an **automatic idle rotator** for the 9 QML screensavers, and an **Omarchy Game Vibes 10-Game Arcade Cabinet Hub** headlined by **Tokyo-Night Drift 3D**.
+A **16-game collection of theme-adaptive, playable arcade screensavers & 3D WebGL showcases** for [Omarchy](https://omarchy.org) (Arch Linux + Hyprland + Quickshell) featuring **Arcade Drop-In Mode**, **4 original 8-bit chiptune soundtracks + 25 SFX + procedural Web Audio 3D synths**, an **automatic idle rotator across all 16 games (12 QML + 4 WebGL 3D)**, and an **Omarchy Game Vibes 16-Game Arcade Cabinet Hub** with a Trophy Shelf, 3-letter arcade initials, Top-5 leaderboards, and Daily Seed challenges.
 
-## The Arcade Lineup (9 Wayland Screensavers + 3D WebGL Showcase)
+## The Arcade Lineup (4 Real-Time 3D Showcases + 12 Retro Classics)
 
 | Game | Slug | Host / Soundtrack | Description |
 | --- | --- | --- | --- |
-| **Tokyo-Night Drift 3D** *(Featured 3D Showcase)* | `tokyo-drift-3d` | WebGL + GLSL + *128 BPM Darkwave Web Audio* | Real-time Three.js 3D rainy highway drift racer & Auto-AI cyber-highway screensaver with custom GLSL wet-asphalt rain ripples, O-Maze horizon hologram sun, `UnrealBloomPass`, Nitro boost, camera modes, and optional CRT scanlines. |
-| **Hypr-Blocks** | `hypr-blocks` | QML + Game Vibes • *Hypr-Pulse* (138 BPM NES) | Tiling-WM Tetris where falling pieces are mini Hyprland windows (`ghostty`, `nvim`, `btop`, `lazygit`, `quickshell`, `omarchy`, `hypr`) with SRS wall kicks, T-spins, Hold, laser clears, workspace pills, and Auto-AI. |
-| **Omarchy Platformer** | `platformer` | QML + Game Vibes • *Omarchy Run* (146 BPM NES) | Speedrun across the Omarchy O-Maze logo & wordmark across 7 biomes (Skyline, Citadel, Sky-Islands, Chrono-Beetle Boss, Underwater, Space, Caverns) + procedural stage generator. |
-| **O-Maze Runner** | `o-maze` | QML + Game Vibes • *Arcade Pulse* (144 BPM) | Pac-Maze built from symmetrical Omarchy O-Maze corridors with 4 classic-AI daemon ghosts (`SEGFAULT`, `OOM`, `XORG`, `DKMS`), `ROOT ACCESS` power orbs, and BFS survival AI. |
-| **Kernel Defenders** | `kernel-defenders` | QML + Game Vibes • *Arcade Pulse* (144 BPM) | Space Invaders / Galaga waves of dive-bombing bugs & clocks attacking destructible `O M A R C H Y` pixel bunkers, package weapon drops, and the Coredump Mothership boss. |
-| **Kernel Flight** | `kernel-flight` | QML + Game Vibes • *Synth Vector* (132 BPM OutRun) | 2.5D retro vector/pixel flight simulator over a synthwave horizon & Omarchy O-Maze sun — thread O-Maze Warp Rings, blast Bug Drones, and pull barrel rolls across 4 sectors. |
-| **Omarchy Breakout** | `omarchy-breakout` | QML + Game Vibes • *Arcade Pulse* (144 BPM) | Shatter giant pixel-art O-Maze, `OMARCHY` wordmark, and Arch Fortress brick mosaics with Multiball x3, Wide Paddle, Fireball, and Laser capsules. |
-| **Wayland Drift** | `wayland-drift` | QML + Game Vibes • *Synth Vector* (132 BPM OutRun) | Sleek glowing vector-line Asteroids with Newtonian thrust & hyperspace warp around a pulsing Omarchy O-Maze core, blasting splitting `X11`/`BLOAT` rocks and Clock UFOs. |
-| **Symlink Snake** | `symlink-snake` | QML + Game Vibes • *Hypr-Pulse* (138 BPM NES) | Smoothly interpolated neon cyber-snake collecting Arch packages & golden Clock Boosts, driven by a flood-fill survival Auto-AI. |
-| **Omarchy Pinball** | `omarchy-pinball` | QML + Game Vibes • *Arcade Pulse* (144 BPM) | Retro neon pixel pinball table with O-Maze pop bumpers, slingshots, and 7 `O M A R C H Y` drop targets that trigger **Overclock 3-Ball Multiball**. |
+| **Tokyo-Night Drift 3D** *(3D Showcase)* | `tokyo-drift-3d` | WebGL + GLSL + *128 BPM Darkwave* | Rainy Tokyo expressway with custom GLSL wet-asphalt rain ripples, 3D neon skyline, sculpted JDM coupe, Nitro drifts & Auto-AI screensaver. |
+| **Omarchy Flight Sim 3D** *(3D Showcase)* | `flight-sim-3d` | WebGL + GLSL + *Procedural Synth* | Real 3D procedural canyon terrain, GLSL water reflections, cloud decks, Chase + Glass Cockpit HUD cam, O-Maze warp rings & Canyon Cruiser boss. |
+| **3D Mechanical Pinball** *(3D Showcase)* | `pinball-3d` | WebGL + GLSL + *Procedural Synth* | Lit 3D glass arcade cabinet with chrome steel balls, coiled spring plunger, glowing O-M-A pop bumpers, elevated glass ramp, TILT & 3-ball multiball. |
+| **3D Orbital Station** *(3D Showcase)* | `orbital-station-3d` | WebGL + GLSL + *Procedural Synth* | Procedural GLSL planet with night city lights & Fresnel atmosphere beneath a rotating O-Maze orbital ring station; Drop-In launches your shuttle. |
+| **Hypr-Blocks** | `hypr-blocks` | QML + Game Vibes • *Hypr-Pulse* | Tiling-WM Tetris where falling pieces are mini Hyprland windows (`ghostty`, `nvim`, `btop`, `lazygit`, `quickshell`, `omarchy`, `hypr`) with SRS kicks, T-spins, Hold & Auto-AI. |
+| **Omarchy Platformer** | `platformer` | QML + Game Vibes • *Omarchy Run* | Speedrun across the Omarchy O-Maze logo & wordmark across 7 biomes + procedural stage generator. |
+| **O-Maze Runner** | `o-maze` | QML + Game Vibes • *Arcade Pulse* | Pac-Maze built from symmetrical Omarchy O-Maze corridors with 4 classic-AI daemon ghosts (`SEGFAULT`, `OOM`, `XORG`, `DKMS`) & corner-cutting turns. |
+| **Kernel Defenders** | `kernel-defenders` | QML + Game Vibes • *Arcade Pulse* | Space Invaders / Galaga waves attacking destructible `O M A R C H Y` pixel bunkers, weapon drops & the Coredump Mothership boss. |
+| **Kernel Flight** | `kernel-flight` | QML + Game Vibes • *Synth Vector* | 2.5D retro vector flight sim over a synthwave horizon & Omarchy O-Maze sun with warp rings, Invert-Y & Sector Cruiser bosses. |
+| **Omarchy Breakout** | `omarchy-breakout` | QML + Game Vibes • *Arcade Pulse* | Shatter pixel-art O-Maze & `OMARCHY` mosaics with multiball, fireball, lasers & optional mouse paddle steering. |
+| **Wayland Drift** | `wayland-drift` | QML + Game Vibes • *Synth Vector* | Zero-G vector Asteroids with seamless screen wrapping, hyperspace warp & Clock UFO powerups. |
+| **Symlink Snake** | `symlink-snake` | QML + Game Vibes • *Hypr-Pulse* | Smoothly interpolated neon cyber-snake with paired `ln -s` teleport portals & 4 progressive filesystem stages. |
+| **Omarchy Pinball** | `omarchy-pinball` | QML + Game Vibes • *Arcade Pulse* | Retro pixel pinball with spring plunger, L/R Shift flippers, TILT, O-Maze bumpers & 3-ball multiball. |
+| **Arch-Lander** | `arch-lander` | QML + Game Vibes • *Synth Vector* | Precision lunar thruster landing on glowing `1x`/`2x`/`4x` multiplier pads across jagged neon canyons with hover stabilizer & PD Auto-AI. |
+| **Kernel Command** | `kernel-command` | QML + Game Vibes • *Arcade Pulse* | Defend 6 Omarchy desktop nodes (`HYPR`, `NVIM`, `BASH`, `ARCH`, `WAYL`, `PIPE`) with chain-reaction interceptor domes & EMP pulse (mouse + WASD). |
+| **Wayland Racer** | `wayland-racer` | QML + Game Vibes • *Synth Vector* | Classic 2.5D OutRun pixel highway with rolling hills, sweeping curves, checkpoints, palm/neon scenery & Turbo Overdrive. |
 
 ## Gallery
 
@@ -47,25 +53,26 @@ A **10-game collection of theme-adaptive, playable retro arcade screensavers & 3
 - **Arcade Drop-In Mode**: 100% silent in idle Attract Mode; press **`Space`** or **`Enter`** mid-screensaver to take over as **Player 1** (`PLAYER 1 JOINED!`) with soundtrack & SFX kicking in immediately.
 - **Locked 60fps HiDPI Rendering**: GPU-upscaled `2×` native pixel-art buffer (`smooth: false`) inside a native fullscreen `xdg_toplevel` Wayland window — zero keyboard lag, instant single-`Esc` dismissal.
 - **Native Audio + Game Vibes**: 48kHz stereo PipeWire-native `QtMultimedia` soundtracks & SFX + offline single-file HTML5/WebGL/Web Audio builds for **Omarchy Game Vibes**.
-- **Idle Rotator**: `--set-default` rotates randomly across the 9 QML-backed arcade screensavers on every idle trigger.
+- **Idle Rotator**: `--set-default` rotates randomly across all **16** installed arcade screensavers (12 QML classics + 4 WebGL 3D showcases) on every idle trigger.
+- **Arcade Cabinet Deluxe**: Built-in **Trophy Shelf (`[T]`)** with 16 unlockable achievements, editable **3-letter arcade initials (`AAA`)**, **Top-5 Leaderboards**, **Daily Seed (`[Y]`)**, and live **Theme Preview Switcher**.
 
 ## Install
 
-### Option A — Omarchy Game Vibes Only (10-Game Arcade Cabinet Hub)
+### Option A — Omarchy Game Vibes Only (16-Game Arcade Cabinet Hub)
 Install directly through stock Omarchy Game Vibes with one command:
 ```bash
 omarchy games vibes install https://github.com/cgranier/omarchy-arcade-screensavers
 ```
 
-### Option B — Full Pack (9 Wayland Screensavers + Idle Rotator + Native Audio + All 10 Game Vibes Tiles)
+### Option B — Full Pack (All 16 Screensavers + Idle Rotator + Native Audio + Individual Game Vibes Tiles)
 ```bash
 curl -fsSL https://raw.githubusercontent.com/cgranier/omarchy-arcade-screensavers/main/install.sh | bash -s -- --set-default
 ```
 
 Or from a local clone:
 ```bash
-./install.sh                # Install CLI + 9 QML screensavers + all 10 Game Vibes editions (incl. three.min.js)
-./install.sh --set-default  # Also wire the 9-game arcade rotator as your default Omarchy screensaver
+./install.sh                # Install CLI + all 16 screensavers + Game Vibes editions (incl. three.min.js)
+./install.sh --set-default  # Also wire the 16-game arcade rotator as your default Omarchy screensaver
 ```
 
 Revert cleanly anytime:
@@ -76,16 +83,17 @@ Revert cleanly anytime:
 ## CLI Usage
 
 ```bash
-omarchy-arcade-screensaver force                        # Launch a random QML screensaver from the 9 classics
-omarchy-arcade-screensaver --list                       # List all installed QML screensavers
-omarchy-arcade-screensaver --game kernel-flight force   # Launch a specific screensaver
-omarchy-arcade-screensaver --game omarchy-pinball --play
+omarchy-arcade-screensaver force                        # Launch a random game from all 16 (QML + 3D WebGL)
+omarchy-arcade-screensaver --list                       # List all 16 installed screensavers
+omarchy-arcade-screensaver --game tokyo-drift-3d force  # Launch a 3D WebGL screensaver directly
+omarchy-arcade-screensaver --game flight-sim-3d --play  # Jump straight into 3D Flight Sim
+omarchy-arcade-screensaver --game wayland-racer --play  # Jump straight into Wayland Racer
 omarchy-arcade-screensaver --game hypr-blocks --demo-themes
 ```
 
 ## Global & Showcase Controls
 
-- **Arcade Cabinet Hub**: `WASD` / `Arrows` Browse · `Enter` / `0-9` Launch (`0` = Tokyo-Night Drift 3D, `1-9` = Classics) · `R` Random · `Esc` / `Q` Exit
+- **Arcade Cabinet Hub**: `WASD` / `Arrows` Browse · `Enter` Launch · `T` Trophy Shelf & Initials · `Y` Daily Seed · `R` Random · `Esc` / `Q` Exit
 - **Attract Mode**: `Space` / `Enter` = Drop-In as Player 1 · Mouse move / `Esc` / any other key = Exit
-- **Play / Drop-In (Classics)**: `WASD` / `Arrows` Move/Steer · `Space` Primary Action (Drop / Fire / Jump / Boost / Nudge) · `Shift` / `C` Secondary Action (Hold / Dash / Warp / Barrel Roll) · `M` Mute/Unmute · `Tab` Auto-AI · `R` Reset · `Esc` / `Q` Quit
-- **Tokyo-Night Drift 3D (`tokyo-drift-3d`)**: `A/D` or `←/→` Steer · `W/↑` Throttle · `S/↓/Shift` Drift · `Space` Nitro · `C` Camera (`Chase` / `Low Bumper` / `Cinematic Drift`) · `V` CRT FX · `Tab` Auto-AI · `M` Sound · `R` Reset · `Esc` Pause
+- **Play / Drop-In (Classics)**: `WASD` / `Arrows` Move/Steer · `Space` Primary Action · `Shift` / `C` Secondary Action · `M` Mute/Unmute · `Tab` Auto-AI · `R` Reset · `Esc` / `Q` Quit
+- **3D Showcases**: `A/D` `W/S` or `Arrows` Control · `Shift` Drift/Roll/Boost · `Space` Nitro/Fire/Plunger · `C` Camera · `V` CRT FX · `Tab` Auto-AI · `M` Mute · `R` Reset · `Esc` Pause · `Q` Exit

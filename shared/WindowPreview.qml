@@ -538,19 +538,31 @@ Window {
       property real anchorX: 0
       property real anchorY: 0
 
-      onPressed: {
+      onPressed: function(mouse) {
         if (previewWin.screensaverMode && !previewWin.playerJoined) {
           previewWin.requestScreensaverDismiss()
         } else {
           keyRoot.forceActiveFocus()
+          if (previewWin.gameCanvas && previewWin.gameCanvas.gameState && previewWin.gameCanvas.gameState.manualMode && previewWin.gameCanvas.engine && previewWin.gameCanvas.engine.setPointer) {
+            if (width > 0 && height > 0) {
+              previewWin.gameCanvas.setPointer(Math.max(0, Math.min(1, mouse.x / width)), Math.max(0, Math.min(1, mouse.y / height)))
+            }
+            previewWin.gameCanvas.setInput("primary", true)
+          }
+        }
+      }
+
+      onReleased: {
+        if (previewWin.gameCanvas && previewWin.gameCanvas.gameState && previewWin.gameCanvas.gameState.manualMode && previewWin.gameCanvas.engine && previewWin.gameCanvas.engine.setPointer) {
+          previewWin.gameCanvas.setInput("primary", false)
         }
       }
 
       onWheel: previewWin.requestScreensaverDismiss()
 
       onPositionChanged: function(mouse) {
-        if (previewWin.gameCanvas && previewWin.gameCanvas.gameState && previewWin.gameCanvas.gameState.manualMode && width > 0) {
-          previewWin.gameCanvas.setPointer(Math.max(0, Math.min(1, mouse.x / width)))
+        if (previewWin.gameCanvas && previewWin.gameCanvas.gameState && previewWin.gameCanvas.gameState.manualMode && width > 0 && height > 0) {
+          previewWin.gameCanvas.setPointer(Math.max(0, Math.min(1, mouse.x / width)), Math.max(0, Math.min(1, mouse.y / height)))
         }
         if (!previewWin.screensaverMode || previewWin.playerJoined || !previewWin.dismissArmed) return
         if (!hasAnchor) {

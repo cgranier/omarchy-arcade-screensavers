@@ -31,11 +31,16 @@ seed_num=""
 stage_num=""
 
 discover_games() {
-  local d
-  for d in "$APP_DIR"/games/*/CanvasHost.qml; do
-    [[ -f "$d" ]] || continue
-    basename "$(dirname "$d")"
-  done | sort
+  local d slug
+  for d in "$APP_DIR"/games/*; do
+    [[ -d "$d" ]] || continue
+    slug="$(basename "$d")"
+    if [[ -f "$d/CanvasHost.qml" ]]; then
+      echo "$slug"
+    elif [[ -f "$d/index.html" && -f "$d/game.json" ]] && grep -q '"customHtml"[[:space:]]*:[[:space:]]*true' "$d/game.json"; then
+      echo "$slug"
+    fi
+  done | sort -u
 }
 
 usage() {
@@ -123,7 +128,13 @@ fi
 
 game_dir="$APP_DIR/games/$game_slug"
 game_qml="$game_dir/CanvasHost.qml"
-if [[ ! -f "$game_qml" ]]; then
+game_html="$game_dir/index.html"
+is_webgl_game=false
+if [[ -f "$game_qml" ]]; then
+  is_webgl_game=false
+elif [[ -f "$game_html" && -f "$game_dir/game.json" ]] && grep -q '"customHtml"[[:space:]]*:[[:space:]]*true' "$game_dir/game.json"; then
+  is_webgl_game=true
+else
   echo "Unknown game '$game_slug'. Available: ${available_games[*]}" >&2
   exit 1
 fi
@@ -153,6 +164,20 @@ export QML_DISABLE_DISK_CACHE=1
 if [[ "$debug_keys" == "false" ]]; then
   export QT_LOGGING_RULES="qt.multimedia.*=false"
   export QT_FFMPEG_DECODING_HW_DEVICE_TYPES=""
+fi
+
+if [[ "$is_webgl_game" == "true" ]]; then
+  webgl_args=(
+    "$APP_DIR/shared/launch-webgl.py"
+    "--app-dir" "$APP_DIR"
+    "--game" "$game_slug"
+    "--theme-file" "$theme_file"
+  )
+  [[ "$play_mode" == "true" ]] && webgl_args+=("--play")
+  [[ "$windowed" == "true" ]] && webgl_args+=("--windowed")
+  [[ "$demo_themes" == "true" ]] && webgl_args+=("--demo-themes")
+  [[ -n "$seed_num" ]] && webgl_args+=("--seed" "$seed_num")
+  exec python3 "${webgl_args[@]}"
 fi
 
 qml_args=(
