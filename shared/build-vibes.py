@@ -43,6 +43,13 @@ def build_game(slug: str) -> pathlib.Path:
         raise FileNotFoundError(f"Missing {meta_path}")
 
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    if meta.get("customHtml"):
+        out_path = game_dir / "index.html"
+        if not out_path.is_file():
+            raise FileNotFoundError(f"Missing custom HTML {out_path}")
+        print(f"Verified custom HTML {out_path} ({out_path.stat().st_size:,} bytes)")
+        return out_path
+
     vibes_slug = meta.get("vibesSlug", slug)
     title = meta["title"]
     subtitle = meta.get("subtitle", "OMARCHY ARCADE")

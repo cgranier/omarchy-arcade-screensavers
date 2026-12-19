@@ -1,0 +1,9 @@
+{
+  "slug": "tokyo-drift-3d",
+  "vibesSlug": "omarchy-tokyo-drift-3d",
+  "title": "Tokyo-Night Drift 3D",
+  "subtitle": "3D WEBGL + GLSL EXPRESSWAY • RAINY DRIFT SCREENSAVER",
+  "description": "Carve rainy neon highway S-curves in 3D, chain slip-angle drifts for Nitro, and dodge cyber-traffic or watch Auto-AI",
+  "customHtml": true,
+  "controlsHtml": "<span class=\"key\">A/D</span> or <span class=\"key\">←/→</span> Steer &nbsp; <span class=\"key\">W/↑</span> Gas &nbsp; <span class=\"key\">S/↓</span> Brake &nbsp; <span class=\"key\">SHIFT</span> Drift &nbsp; <span class=\"key\">SPACE</span> Nitro<br><span class=\"key\">C</span> Camera &nbsp; <span class=\"key\">V</span> CRT FX &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">ESC</span> Pause"
+}

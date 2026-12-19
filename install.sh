@@ -67,6 +67,10 @@ python3 "$SCRIPT_DIR/shared/build-vibes.py" --all
 
 mkdir -p "$INSTALL_DIR/shared/audio/sfx" "$INSTALL_DIR/games" "$BIN_DIR" "$APPS_DIR" "$VIBES_ROOT"
 
+if [[ -f "$SCRIPT_DIR/shared/three.min.js" ]]; then
+  install -m 0644 "$SCRIPT_DIR/shared/three.min.js" "$VIBES_ROOT/three.min.js"
+fi
+
 install -m 0644 "$SCRIPT_DIR/shared/ArcadeCanvas.qml" "$INSTALL_DIR/shared/ArcadeCanvas.qml"
 install -m 0644 "$SCRIPT_DIR/shared/ArcadeAudio.qml" "$INSTALL_DIR/shared/ArcadeAudio.qml"
 install -m 0644 "$SCRIPT_DIR/shared/WindowPreview.qml" "$INSTALL_DIR/shared/WindowPreview.qml"
@@ -82,16 +86,13 @@ install -m 0755 "$SCRIPT_DIR/launch.sh" "$INSTALL_DIR/launch.sh"
 ln -sf "$INSTALL_DIR/launch.sh" "$BIN_DIR/omarchy-arcade-screensaver"
 
 for gdir in "$SCRIPT_DIR"/games/*; do
-  [[ -f "$gdir/CanvasHost.qml" ]] || continue
+  [[ -d "$gdir" && -f "$gdir/game.json" ]] || continue
+  has_qml=false
+  [[ -f "$gdir/CanvasHost.qml" ]] && has_qml=true
+  has_html=false
+  [[ -f "$gdir/index.html" ]] && has_html=true
+  [[ "$has_qml" == "true" || "$has_html" == "true" ]] || continue
   slug="$(basename "$gdir")"
-  dest="$INSTALL_DIR/games/$slug"
-  mkdir -p "$dest/engine"
-  install -m 0644 "$gdir/CanvasHost.qml" "$dest/CanvasHost.qml"
-  install -m 0644 "$gdir/game.json" "$dest/game.json"
-  for js in "$gdir"/engine/*.js; do
-    [[ -f "$js" ]] || continue
-    install -m 0644 "$js" "$dest/engine/$(basename "$js")"
-  done
 
   IFS=$'\t' read -r vibes_slug game_title game_desc < <(
     python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("vibesSlug",""), d.get("title",""), d.get("description",""), sep="\t")' "$gdir/game.json"
@@ -102,7 +103,17 @@ for gdir in "$SCRIPT_DIR"/games/*; do
   [[ -f "$gdir/index.html" ]] && install -m 0644 "$gdir/index.html" "$vibes_dir/index.html"
   [[ -f "$gdir/icon.svg" ]] && install -m 0644 "$gdir/icon.svg" "$vibes_dir/icon.svg"
 
-  cat > "$APPS_DIR/${vibes_slug}.desktop" <<EOF
+  if [[ "$has_qml" == "true" ]]; then
+    dest="$INSTALL_DIR/games/$slug"
+    mkdir -p "$dest/engine"
+    install -m 0644 "$gdir/CanvasHost.qml" "$dest/CanvasHost.qml"
+    install -m 0644 "$gdir/game.json" "$dest/game.json"
+    for js in "$gdir"/engine/*.js; do
+      [[ -f "$js" ]] || continue
+      install -m 0644 "$js" "$dest/engine/$(basename "$js")"
+    done
+
+    cat > "$APPS_DIR/${vibes_slug}.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$game_title
@@ -112,7 +123,10 @@ Icon=$vibes_dir/icon.svg
 Terminal=false
 Categories=Game;ArcadeGame;
 EOF
-  echo "Installed $slug -> $dest (Game Vibes -> $vibes_dir)"
+    echo "Installed $slug -> $dest (Game Vibes -> $vibes_dir)"
+  else
+    echo "Installed $slug (Game Vibes -> $vibes_dir)"
+  fi
 done
 
 echo "CLI ready: omarchy-arcade-screensaver [--game <slug|random>] [--list] [force|--play|--windowed|--demo-themes]"

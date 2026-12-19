@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Omarchy Arcade Cabinet</title>
-  <meta name="description" content="9 theme-adaptive retro arcade games for Omarchy Game Vibes">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <meta name="description" content="10 theme-adaptive retro arcade games &amp; 3D WebGL showcase for Omarchy Game Vibes">
   <style>
     :root {
       --background: #1a1b26;
@@ -33,39 +34,43 @@
       height: 100%;
       display: flex;
       flex-direction: column;
-      padding: clamp(14px, 2.5vh, 28px) clamp(16px, 3vw, 40px);
+      padding: clamp(10px, 1.8vh, 20px) clamp(16px, 2.8vw, 36px);
       background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 12%, var(--background)), var(--darker_background) 78%);
     }
     .hub.hidden { display: none; }
+    #hub:focus { outline: none; }
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding-bottom: 14px;
+      padding-bottom: 10px;
       border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-      margin-bottom: clamp(12px, 2vh, 22px);
+      margin-bottom: clamp(8px, 1.4vh, 14px);
+      flex-shrink: 0;
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 12px;
+      min-width: 0;
     }
     .brand img {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
       border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      flex-shrink: 0;
     }
     .brand h1 {
-      font-size: clamp(16px, 2.3vw, 24px);
+      font-size: clamp(16px, 2.1vw, 22px);
       letter-spacing: 0.08em;
       color: var(--bright_foreground);
     }
     .brand p {
       font-size: 11px;
       color: var(--green);
-      letter-spacing: 0.1em;
+      letter-spacing: 0.09em;
       text-transform: uppercase;
       margin-top: 2px;
     }
@@ -73,6 +78,22 @@
       display: flex;
       gap: 8px;
       align-items: center;
+      flex-shrink: 0;
+    }
+    .theme-select {
+      background: var(--lighter_background);
+      color: var(--bright_foreground);
+      border: 1px solid var(--muted);
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      outline: none;
+    }
+    .theme-select:hover, .theme-select:focus {
+      border-color: var(--accent);
     }
     .btn {
       background: var(--lighter_background);
@@ -98,18 +119,19 @@
       min-height: 0;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      grid-template-rows: repeat(3, minmax(0, 1fr));
-      gap: clamp(10px, 1.5vw, 18px);
+      grid-template-rows: auto repeat(3, minmax(0, 1fr));
+      gap: clamp(8px, 1.2vh, 12px) clamp(10px, 1.4vw, 16px);
     }
     @media (max-width: 780px) {
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; overflow-y: auto; }
     }
     .card {
       position: relative;
+      min-height: 0;
       display: flex;
       align-items: center;
-      gap: 14px;
-      padding: clamp(10px, 1.4vw, 16px);
+      gap: 12px;
+      padding: clamp(8px, 1.1vw, 13px);
       background: color-mix(in srgb, var(--background) 88%, transparent);
       border: 2px solid color-mix(in srgb, var(--muted) 60%, transparent);
       cursor: pointer;
@@ -117,18 +139,28 @@
       transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
       overflow: hidden;
     }
+    .card.featured {
+      grid-column: 1 / -1;
+      padding: clamp(8px, 1.1vh, 11px) clamp(12px, 1.5vw, 18px);
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--muted));
+      background: linear-gradient(95deg, color-mix(in srgb, var(--accent) 14%, var(--background)), color-mix(in srgb, var(--cyan) 9%, var(--background)));
+    }
     .card:hover, .card.selected {
       border-color: var(--accent);
-      background: color-mix(in srgb, var(--accent) 14%, var(--background));
+      background: color-mix(in srgb, var(--accent) 16%, var(--background));
       transform: translateY(-2px);
       box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
     }
     .card img {
-      width: clamp(50px, 6.2vw, 72px);
-      height: clamp(50px, 6.2vw, 72px);
+      width: clamp(46px, 5.4vw, 64px);
+      height: clamp(46px, 5.4vw, 64px);
       flex-shrink: 0;
-      border-radius: 14px;
+      border-radius: 13px;
       border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+    .card.featured img {
+      width: clamp(48px, 5.4vw, 60px);
+      height: clamp(48px, 5.4vw, 60px);
     }
     .card-meta {
       min-width: 0;
@@ -139,7 +171,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
     .tag {
       font-size: 9.5px;
@@ -147,7 +179,30 @@
       letter-spacing: 0.1em;
       color: var(--cyan);
       text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+    .card.featured .tag {
+      color: var(--yellow);
+    }
+    .card-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .score-pill {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      background: color-mix(in srgb, var(--green) 16%, var(--lighter_background));
+      border: 1px solid color-mix(in srgb, var(--green) 55%, var(--muted));
+      color: var(--green);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .score-pill.empty { display: none; }
     .num {
       font-size: 10px;
       font-weight: 800;
@@ -161,34 +216,41 @@
       color: var(--bright_foreground);
     }
     .card h2 {
-      font-size: clamp(13px, 1.45vw, 16px);
+      font-size: clamp(13px, 1.35vw, 15.5px);
       color: var(--bright_foreground);
       letter-spacing: 0.03em;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .card.featured h2 {
+      font-size: clamp(14px, 1.55vw, 17px);
+    }
     .card p {
-      font-size: clamp(10px, 1vw, 11.5px);
+      font-size: clamp(10px, 0.95vw, 11.2px);
       color: var(--foreground);
       opacity: 0.85;
-      line-height: 1.35;
+      line-height: 1.32;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+    }
+    .card.featured p {
+      -webkit-line-clamp: 1;
     }
     footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding-top: 12px;
-      margin-top: clamp(10px, 1.6vh, 18px);
+      padding-top: 9px;
+      margin-top: clamp(8px, 1.2vh, 14px);
       border-top: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
       font-size: 11px;
       color: var(--foreground);
+      flex-shrink: 0;
     }
     .key {
       display: inline-block;
@@ -245,10 +307,18 @@
         <img src="./icon.svg" alt="Omarchy Arcade">
         <div>
           <h1>OMARCHY ARCADE CABINET</h1>
-          <p>9 Theme-Adaptive Retro Arcade Classics</p>
+          <p>10 Theme-Adaptive Arcade Classics + 3D Showcase</p>
         </div>
       </div>
       <div class="header-actions">
+        <select id="themeSelect" class="theme-select" aria-label="Theme preview">
+          <option value="">Theme: Live/Default</option>
+          <option value="tokyo-night">Tokyo Night</option>
+          <option value="catppuccin-latte">Catppuccin Latte (Light)</option>
+          <option value="gruvbox">Gruvbox</option>
+          <option value="everforest">Everforest</option>
+          <option value="rose-pine">Rose Pine</option>
+        </select>
         <button class="btn" id="randomBtn" type="button">RANDOM [R]</button>
         <button class="btn primary" id="playSelectedBtn" type="button">PLAY [ENTER]</button>
       </div>
@@ -259,7 +329,7 @@
     <footer>
       <div>
         <span class="key">WASD / ARROWS</span> Browse &nbsp;
-        <span class="key">ENTER / 1-9</span> Play &nbsp;
+        <span class="key">ENTER / 0-9</span> Play &nbsp;
         <span class="key">R</span> Random &nbsp;
         <span class="key">ESC</span> Exit
       </div>
@@ -274,19 +344,106 @@
 
   <script>
   (() => {
+    const FEATURED_GAME = {
+      slug: "tokyo-drift-3d",
+      vibesSlug: "omarchy-tokyo-drift-3d",
+      title: "Tokyo-Night Drift 3D",
+      tag: "Featured 3D • WebGL + GLSL",
+      desc: "Carve rainy neon highway S-curves in 3D, chain slip-angle drifts for Nitro, and dodge cyber-traffic or watch Auto-AI."
+    };
+
     const GAMES = [
-      { slug: "platformer",       title: "Omarchy Platformer", tag: "Platformer", desc: "Leap across the Omarchy logo, stomp bugs, beat the install clock across 7 worlds + random seeds." },
-      { slug: "hypr-blocks",      title: "Hypr-Blocks",        tag: "Puzzle",     desc: "Hyprland tiling-window Tetris with SRS wall kicks, T-spins, hold queue, and Overclock combos." },
-      { slug: "o-maze",           title: "O-Maze Runner",      tag: "Maze",       desc: "Chomp packages through neon Omarchy corridors, grab Root Access orbs, and patch daemon ghosts." },
-      { slug: "kernel-defenders", title: "Kernel Defenders",   tag: "Shooter",    desc: "Galaga-style bug waves, destructible OMARCHY bunkers, dash dodges, and Coredump Mothership bosses." },
-      { slug: "kernel-flight",    title: "Kernel Flight",      tag: "3D Flight",  desc: "Synthwave 2.5D vector jet over scrolling horizons with O-Maze warp rings and Sector Cruiser bosses." },
-      { slug: "omarchy-breakout", title: "Omarchy Breakout",   tag: "Arkanoid",   desc: "Shatter Omarchy brick mosaics with multiball, fireball, laser capsules, and mouse/keyboard control." },
-      { slug: "wayland-drift",    title: "Wayland Drift",      tag: "Vector",     desc: "Zero-G vector asteroids with seamless screen wrap, hyperspace warp, and Clock UFO powerups." },
-      { slug: "symlink-snake",    title: "Symlink Snake",      tag: "Arcade",     desc: "Smooth cyber-snake with paired ln -s teleport portals and 4 progressive filesystem stages." },
-      { slug: "omarchy-pinball",  title: "Omarchy Pinball",    tag: "Pinball",    desc: "Neon pinball with spring plunger, L/R Shift flippers, TILT, O-M-A bumpers, and 3-ball multiball." }
+      { slug: "platformer",       vibesSlug: "omarchy-platformer",       title: "Omarchy Platformer", tag: "Platformer", desc: "Leap across the Omarchy logo, stomp bugs, beat the install clock across 7 worlds + random seeds." },
+      { slug: "hypr-blocks",      vibesSlug: "omarchy-hypr-blocks",      title: "Hypr-Blocks",        tag: "Puzzle",     desc: "Hyprland tiling-window Tetris with SRS wall kicks, T-spins, hold queue, and Overclock combos." },
+      { slug: "o-maze",           vibesSlug: "omarchy-o-maze",           title: "O-Maze Runner",      tag: "Maze",       desc: "Chomp packages through neon Omarchy corridors, grab Root Access orbs, and patch daemon ghosts." },
+      { slug: "kernel-defenders", vibesSlug: "omarchy-kernel-defenders", title: "Kernel Defenders",   tag: "Shooter",    desc: "Galaga-style bug waves, destructible OMARCHY bunkers, dash dodges, and Coredump Mothership bosses." },
+      { slug: "kernel-flight",    vibesSlug: "omarchy-kernel-flight",    title: "Kernel Flight",      tag: "3D Flight",  desc: "Synthwave 2.5D vector jet over scrolling horizons with O-Maze warp rings and Sector Cruiser bosses." },
+      { slug: "omarchy-breakout", vibesSlug: "omarchy-breakout",         title: "Omarchy Breakout",   tag: "Arkanoid",   desc: "Shatter Omarchy brick mosaics with multiball, fireball, laser capsules, and mouse/keyboard control." },
+      { slug: "wayland-drift",    vibesSlug: "omarchy-wayland-drift",    title: "Wayland Drift",      tag: "Vector",     desc: "Zero-G vector asteroids with seamless screen wrap, hyperspace warp, and Clock UFO powerups." },
+      { slug: "symlink-snake",    vibesSlug: "omarchy-symlink-snake",    title: "Symlink Snake",      tag: "Arcade",     desc: "Smooth cyber-snake with paired ln -s teleport portals and 4 progressive filesystem stages." },
+      { slug: "omarchy-pinball",  vibesSlug: "omarchy-pinball",          title: "Omarchy Pinball",    tag: "Pinball",    desc: "Neon pinball with spring plunger, L/R Shift flippers, TILT, O-M-A bumpers, and 3-ball multiball." }
     ];
 
+    const THEME_PRESETS = {
+      "tokyo-night": {
+        mode: "dark",
+        background: "#1a1b26",
+        darker_background: "#0e0e14",
+        lighter_background: "#24283b",
+        foreground: "#a9b1d6",
+        bright_foreground: "#c0caf5",
+        accent: "#7aa2f7",
+        muted: "#414868",
+        green: "#9ece6a",
+        red: "#f7768e",
+        yellow: "#e0af68",
+        cyan: "#449dab",
+        magenta: "#bb9af7"
+      },
+      "catppuccin-latte": {
+        mode: "light",
+        background: "#eff1f5",
+        darker_background: "#dce0e8",
+        lighter_background: "#e6e9ef",
+        foreground: "#4c4f69",
+        bright_foreground: "#1e1e2e",
+        accent: "#1e66f5",
+        muted: "#9ca0b0",
+        green: "#40a02b",
+        red: "#d20f39",
+        yellow: "#df8e1d",
+        cyan: "#179299",
+        magenta: "#8839ef"
+      },
+      "gruvbox": {
+        mode: "dark",
+        background: "#282828",
+        darker_background: "#1d2021",
+        lighter_background: "#3c3836",
+        foreground: "#ebdbb2",
+        bright_foreground: "#fbf1c7",
+        accent: "#83a598",
+        muted: "#665c54",
+        green: "#b8bb26",
+        red: "#fb4934",
+        yellow: "#fabd2f",
+        cyan: "#8ec07c",
+        magenta: "#d3869b"
+      },
+      "everforest": {
+        mode: "dark",
+        background: "#2d353b",
+        darker_background: "#232a2e",
+        lighter_background: "#343f44",
+        foreground: "#d3c6aa",
+        bright_foreground: "#e6dec9",
+        accent: "#a7c080",
+        muted: "#56635f",
+        green: "#a7c080",
+        red: "#e67e80",
+        yellow: "#dbbc7f",
+        cyan: "#83c092",
+        magenta: "#d699b6"
+      },
+      "rose-pine": {
+        mode: "dark",
+        background: "#191724",
+        darker_background: "#111019",
+        lighter_background: "#26233a",
+        foreground: "#e0def4",
+        bright_foreground: "#f4f2ff",
+        accent: "#c4a7e7",
+        muted: "#6e6a86",
+        green: "#9ccfd8",
+        red: "#eb6f92",
+        yellow: "#f6c177",
+        cyan: "#31748f",
+        magenta: "#ebbcba"
+      }
+    };
+
     let rawPalette = {};
+    let initialPalette = {};
     function launchParam(name) {
       const h = new URLSearchParams(location.hash.replace(/^#/, "")).get(name);
       if (h !== null) return h;
@@ -312,7 +469,7 @@
     }
 
     function applyPalette(raw) {
-      rawPalette = raw || {};
+      rawPalette = raw && typeof raw === "object" ? Object.assign({}, raw) : {};
       const bg = validHex(rawPalette.background) || validHex(rawPalette.color0) || "#1a1b26";
       const fg = validHex(rawPalette.foreground) || validHex(rawPalette.color7) || "#a9b1d6";
       const isLight = (rawPalette.mode || rawPalette.theme_type) === "light" || (!(rawPalette.mode || rawPalette.theme_type) && hexLuminance(bg) > 0.55);
@@ -338,59 +495,136 @@
     function readHashPalette() {
       let parsed = {};
       try { parsed = JSON.parse(launchParam("palette") || "{}"); } catch { parsed = {}; }
-      applyPalette(parsed);
+      initialPalette = parsed && typeof parsed === "object" ? Object.assign({}, parsed) : {};
+      if (themeSelectEl) themeSelectEl.value = "";
+      applyPalette(initialPalette);
     }
 
     const hubEl = document.getElementById("hub");
     const gridEl = document.getElementById("grid");
     const stageEl = document.getElementById("stage");
     const gameFrame = document.getElementById("gameFrame");
-    let selected = 0;
+    const themeSelectEl = document.getElementById("themeSelect");
+    let selected = -1;
+    let lastTopCol = 0;
     let activeSlug = "";
 
     readHashPalette();
     window.addEventListener("hashchange", readHashPalette);
-    window.addEventListener("vibes:palette", (e) => { if (e && e.detail) applyPalette(e.detail); });
+    window.addEventListener("vibes:palette", (e) => {
+      if (e && e.detail && typeof e.detail === "object") {
+        initialPalette = Object.assign({}, e.detail);
+        themeSelectEl.value = "";
+        applyPalette(initialPalette);
+      }
+    });
+
+    themeSelectEl.addEventListener("change", () => {
+      const val = themeSelectEl.value;
+      if (!val) {
+        applyPalette(initialPalette);
+      } else if (THEME_PRESETS[val]) {
+        applyPalette(THEME_PRESETS[val]);
+      }
+      themeSelectEl.blur();
+    });
+
+    function readBestScoreLabel(vibesSlug) {
+      if (!vibesSlug) return "";
+      try {
+        const raw = localStorage.getItem(`omarchy-game:${vibesSlug}:scores`);
+        if (!raw) return "";
+        const obj = JSON.parse(raw);
+        if (!obj || typeof obj !== "object") return "";
+        const best = Number(obj.bestScore);
+        if (Number.isFinite(best) && best > 0) {
+          return `BEST ${Math.floor(best)}`;
+        }
+        let minTime = Infinity;
+        for (const [k, v] of Object.entries(obj)) {
+          if (k === "bestScore" || k === "bestDrift" || k === "maxSpeed") continue;
+          const t = Number(v);
+          if (Number.isFinite(t) && t > 0 && t < minTime) minTime = t;
+        }
+        if (Number.isFinite(minTime) && minTime < Infinity) {
+          return `BEST ${minTime.toFixed(1)}s`;
+        }
+      } catch {}
+      return "";
+    }
+
+    function createCardElement(g, idx, keyLabel, isFeatured) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.dataset.idx = String(idx);
+      card.dataset.vibesSlug = g.vibesSlug;
+      card.className = "card" + (isFeatured ? " featured" : "") + (idx === selected ? " selected" : "");
+      const scoreText = readBestScoreLabel(g.vibesSlug);
+      card.innerHTML = `
+        <img src="./games/${g.slug}/icon.svg" alt="${g.title}">
+        <div class="card-meta">
+          <div class="card-top">
+            <span class="tag">${g.tag}</span>
+            <div class="card-badges">
+              <span class="score-pill${scoreText ? "" : " empty"}">${scoreText}</span>
+              <span class="num">${keyLabel}</span>
+            </div>
+          </div>
+          <h2>${g.title}</h2>
+          <p>${g.desc}</p>
+        </div>
+      `;
+      card.onmouseenter = () => {
+        selected = idx;
+        if (idx >= 0) lastTopCol = idx % 3;
+        updateSelection();
+      };
+      card.onclick = () => launchGame(idx);
+      return card;
+    }
 
     function renderGrid() {
       gridEl.innerHTML = "";
+      gridEl.appendChild(createCardElement(FEATURED_GAME, -1, "0", true));
       GAMES.forEach((g, i) => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "card" + (i === selected ? " selected" : "");
-        card.innerHTML = `
-          <img src="./games/${g.slug}/icon.svg" alt="${g.title}">
-          <div class="card-meta">
-            <div class="card-top">
-              <span class="tag">${g.tag}</span>
-              <span class="num">${i + 1}</span>
-            </div>
-            <h2>${g.title}</h2>
-            <p>${g.desc}</p>
-          </div>
-        `;
-        card.onmouseenter = () => { selected = i; updateSelection(); };
-        card.onclick = () => launchGame(i);
-        gridEl.appendChild(card);
+        gridEl.appendChild(createCardElement(g, i, String(i + 1), false));
+      });
+    }
+
+    function refreshScoreBadges() {
+      const cards = gridEl.querySelectorAll(".card");
+      cards.forEach((card) => {
+        const pill = card.querySelector(".score-pill");
+        if (!pill) return;
+        const label = readBestScoreLabel(card.dataset.vibesSlug);
+        pill.textContent = label;
+        pill.classList.toggle("empty", !label);
       });
     }
 
     function updateSelection() {
       const cards = gridEl.querySelectorAll(".card");
-      cards.forEach((el, idx) => el.classList.toggle("selected", idx === selected));
+      cards.forEach((el) => el.classList.toggle("selected", Number(el.dataset.idx) === selected));
+    }
+
+    function getGameByIdx(idx) {
+      return idx === -1 ? FEATURED_GAME : GAMES[idx];
     }
 
     function launchGame(idx) {
-      const g = GAMES[idx];
+      const g = getGameByIdx(idx);
       if (!g) return;
       selected = idx;
+      if (idx >= 0) lastTopCol = idx % 3;
       activeSlug = g.slug;
-      const hash = Object.keys(rawPalette).length
-        ? ("#palette=" + encodeURIComponent(JSON.stringify(rawPalette)))
-        : location.hash;
+      const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
+      hashParams.set("cabinet", "1");
+      if (Object.keys(rawPalette).length) {
+        hashParams.set("palette", JSON.stringify(rawPalette));
+      }
       hubEl.classList.add("hidden");
       stageEl.classList.add("active");
-      gameFrame.src = `./games/${g.slug}/index.html?cabinet=1${hash}`;
+      gameFrame.src = `./games/${g.slug}/index.html?cabinet=1#${hashParams.toString()}`;
       gameFrame.onload = () => {
         try {
           gameFrame.contentWindow.focus();
@@ -403,32 +637,104 @@
 
     function backToHub() {
       activeSlug = "";
+      gameFrame.onload = null;
+      if (typeof gameFrame.blur === "function") gameFrame.blur();
+      if (document.activeElement && typeof document.activeElement.blur === "function") {
+        document.activeElement.blur();
+      }
       gameFrame.src = "about:blank";
       stageEl.classList.remove("active");
       hubEl.classList.remove("hidden");
+      refreshScoreBadges();
       updateSelection();
+      hubEl.setAttribute("tabindex", "-1");
+      hubEl.focus({ preventScroll: true });
       window.focus();
+    }
+
+    function randomIdx() {
+      const total = GAMES.length + 1;
+      return Math.floor(Math.random() * total) - 1;
     }
 
     document.getElementById("backBtn").onclick = backToHub;
     document.getElementById("playSelectedBtn").onclick = () => launchGame(selected);
-    document.getElementById("randomBtn").onclick = () => launchGame(Math.floor(Math.random() * GAMES.length));
+    document.getElementById("randomBtn").onclick = () => launchGame(randomIdx());
 
     window.addEventListener("message", (e) => {
-      if (e && e.data && e.data.type === "arcade:back") backToHub();
+      if (!e || !e.data) return;
+      if (e.data.type === "arcade:back") {
+        backToHub();
+      } else if (e.data.type === "vibes:palette" && e.data.palette && typeof e.data.palette === "object") {
+        initialPalette = Object.assign({}, e.data.palette);
+        themeSelectEl.value = "";
+        applyPalette(initialPalette);
+      }
     });
+
+    window.addEventListener("storage", refreshScoreBadges);
 
     window.addEventListener("keydown", (e) => {
       if (activeSlug) return;
+      if (document.activeElement === themeSelectEl) {
+        if (e.code === "Escape") {
+          e.preventDefault();
+          themeSelectEl.blur();
+        }
+        return;
+      }
       const code = e.code;
-      if (code === "ArrowRight" || code === "KeyD") { e.preventDefault(); selected = (selected + 1) % GAMES.length; updateSelection(); }
-      else if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); selected = (selected - 1 + GAMES.length) % GAMES.length; updateSelection(); }
-      else if (code === "ArrowDown" || code === "KeyS") { e.preventDefault(); selected = (selected + 3) % GAMES.length; updateSelection(); }
-      else if (code === "ArrowUp" || code === "KeyW") { e.preventDefault(); selected = (selected - 3 + GAMES.length) % GAMES.length; updateSelection(); }
-      else if (code === "Enter" || code === "Space") { e.preventDefault(); launchGame(selected); }
-      else if (code === "KeyR") { e.preventDefault(); launchGame(Math.floor(Math.random() * GAMES.length)); }
-      else if (code >= "Digit1" && code <= "Digit9") { e.preventDefault(); launchGame(Number(code.slice(5)) - 1); }
-      else if (code === "Escape" || code === "KeyQ") {
+      if (code === "ArrowRight" || code === "KeyD") {
+        e.preventDefault();
+        if (selected >= 0) {
+          selected = (selected + 1) % GAMES.length;
+          lastTopCol = selected % 3;
+        }
+        updateSelection();
+      } else if (code === "ArrowLeft" || code === "KeyA") {
+        e.preventDefault();
+        if (selected >= 0) {
+          selected = (selected - 1 + GAMES.length) % GAMES.length;
+          lastTopCol = selected % 3;
+        }
+        updateSelection();
+      } else if (code === "ArrowDown" || code === "KeyS") {
+        e.preventDefault();
+        if (selected === -1) {
+          selected = lastTopCol;
+        } else if (selected >= 6) {
+          lastTopCol = selected % 3;
+          selected = -1;
+        } else {
+          selected += 3;
+          lastTopCol = selected % 3;
+        }
+        updateSelection();
+      } else if (code === "ArrowUp" || code === "KeyW") {
+        e.preventDefault();
+        if (selected === -1) {
+          selected = 6 + lastTopCol;
+        } else if (selected <= 2) {
+          lastTopCol = selected % 3;
+          selected = -1;
+        } else {
+          selected -= 3;
+          lastTopCol = selected % 3;
+        }
+        updateSelection();
+      } else if (code === "Enter" || code === "Space") {
+        e.preventDefault();
+        launchGame(selected);
+      } else if (code === "KeyR") {
+        e.preventDefault();
+        launchGame(randomIdx());
+      } else if (code === "Digit0") {
+        e.preventDefault();
+        launchGame(-1);
+      } else if (code >= "Digit1" && code <= "Digit9") {
+        e.preventDefault();
+        launchGame(Number(code.slice(5)) - 1);
+      } else if (code === "Escape" || code === "KeyQ") {
         e.preventDefault();
         if (history.length > 1) history.back();
         else window.close();

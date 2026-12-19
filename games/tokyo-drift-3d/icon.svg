@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect width="256" height="256" rx="56" fill="#0e1018"/>
+  <!-- Horizon O-Maze Gantry -->
+  <path d="M46 150V66H210V150" fill="none" stroke="#0db9d7" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="108" y="42" width="40" height="40" rx="6" fill="#0e1018" stroke="#0db9d7" stroke-width="7"/>
+  <rect x="120" y="54" width="16" height="16" rx="2" fill="none" stroke="#f7768e" stroke-width="5"/>
+  <!-- Perspective Wet Highway -->
+  <polygon points="104,116 152,116 228,224 28,224" fill="#c0caf5" opacity="0.08"/>
+  <path d="M104 116L28 224M152 116L228 224" stroke="#0db9d7" stroke-width="7" stroke-linecap="round"/>
+  <path d="M128 122V138M128 150V172" stroke="#c0caf5" stroke-width="6" stroke-linecap="round"/>
+  <!-- Wet Tail-Light Reflections -->
+  <rect x="74" y="198" width="26" height="18" rx="4" fill="#f7768e" opacity="0.55"/>
+  <rect x="156" y="198" width="26" height="18" rx="4" fill="#f7768e" opacity="0.55"/>
+  <!-- Cyber-Coupe Rear Silhouette + Wide LED Tailbar -->
+  <polygon points="72,168 92,140 164,140 184,168 194,192 62,192" fill="#0e1018" stroke="#c0caf5" stroke-width="6" stroke-linejoin="round"/>
+  <polygon points="96,146 160,146 170,164 86,164" fill="#0db9d7" opacity="0.85"/>
+  <rect x="72" y="172" width="112" height="10" rx="4" fill="#f7768e"/>
+</svg>
