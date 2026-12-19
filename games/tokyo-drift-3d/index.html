@@ -934,12 +934,21 @@
         }
       }
 
-      // --- Parametric Shuto Expressway Geometry (Sweeping, Readable Sightlines) ---
+      // --- Parametric Shuto Expressway Geometry (Sweeping Banked Curves & Sightlines) ---
       function roadCenterX(s) {
-        return 10.5 * Math.sin(s * 0.0078) + 4.2 * Math.sin(s * 0.0165 + 1.1);
+        return 13.5 * Math.sin(s * 0.0074) + 5.6 * Math.sin(s * 0.0155 + 1.1);
       }
       function roadCenterSlopeX(s) {
-        return 10.5 * 0.0078 * Math.cos(s * 0.0078) + 4.2 * 0.0165 * Math.cos(s * 0.0165 + 1.1);
+        return 13.5 * 0.0074 * Math.cos(s * 0.0074) + 5.6 * 0.0155 * Math.cos(s * 0.0155 + 1.1);
+      }
+      function roadCurvatureX(s) {
+        return -13.5 * 0.0074 * 0.0074 * Math.sin(s * 0.0074)
+               - 5.6 * 0.0155 * 0.0155 * Math.sin(s * 0.0155 + 1.1);
+      }
+      function roadBankAngle(s) {
+        // Bank smoothly into every curve (right bend -> left edge rises, right edge drops; up to ±15.5 deg!)
+        const raw = -roadCurvatureX(s) * 145.0;
+        return Math.max(-0.27, Math.min(0.27, raw));
       }
       function roadElevationY(s) {
         return 1.8 * Math.sin(s * 0.011) + 0.75 * Math.cos(s * 0.023);
@@ -1379,6 +1388,209 @@
         gantries.push(g);
       }
 
+      // --- 2b. Curved & Banked Neon Shuto Expressway Tunnels + Portals ---
+      const TUNNEL_PERIOD = 840.0;
+      const TUNNEL_START = 440.0;
+      const TUNNEL_END = 680.0;
+      const TUNNEL_SEG_Z = 44;
+      const TUNNEL_PROFILE = [
+        [-7.75, -0.35],
+        [-7.75, 4.85],
+        [-5.10, 7.65],
+        [ 5.10, 7.65],
+        [ 7.75, 4.85],
+        [ 7.75, -0.35],
+      ];
+      const TUNNEL_RING = TUNNEL_PROFILE.length;
+
+      function tunnelLocalS(s) {
+        return ((s % TUNNEL_PERIOD) + TUNNEL_PERIOD) % TUNNEL_PERIOD;
+      }
+      function isNearTunnel(s, pad) {
+        const m = tunnelLocalS(s);
+        const p = pad || 0;
+        return m >= (TUNNEL_START - p) && m <= (TUNNEL_END + p);
+      }
+
+      const tunnelGeo = new THREE.BufferGeometry();
+      const tunnelVertCount = (TUNNEL_SEG_Z + 1) * TUNNEL_RING;
+      const tunnelPositions = new Float32Array(tunnelVertCount * 3);
+      const tunnelUvs = new Float32Array(tunnelVertCount * 2);
+      const tunnelWorldS = new Float32Array(tunnelVertCount);
+      const tunnelIndices = [];
+      for (let iz = 0; iz <= TUNNEL_SEG_Z; iz++) {
+        for (let ip = 0; ip < TUNNEL_RING; ip++) {
+          const idx = iz * TUNNEL_RING + ip;
+          tunnelUvs[idx * 2] = ip / (TUNNEL_RING - 1); // 0 = left base, 0.5 = ceiling center, 1 = right base
+          tunnelUvs[idx * 2 + 1] = iz / TUNNEL_SEG_Z;
+        }
+      }
+      for (let iz = 0; iz < TUNNEL_SEG_Z; iz++) {
+        for (let ip = 0; ip < TUNNEL_RING - 1; ip++) {
+          const a = iz * TUNNEL_RING + ip;
+          const b = a + 1;
+          const c = a + TUNNEL_RING;
+          const d = c + 1;
+          tunnelIndices.push(a, c, b, b, c, d);
+        }
+      }
+      tunnelGeo.setAttribute("position", new THREE.BufferAttribute(tunnelPositions, 3));
+      tunnelGeo.setAttribute("uv", new THREE.BufferAttribute(tunnelUvs, 2));
+      tunnelGeo.setAttribute("aWorldS", new THREE.BufferAttribute(tunnelWorldS, 1));
+      tunnelGeo.setIndex(tunnelIndices);
+
+      const tunnelUniforms = {
+        uTime: { value: 0 },
+        uWallDark: { value: new THREE.Color("#090c16") },
+        uWallMid: { value: new THREE.Color("#181f36") },
+        uAccent: { value: new THREE.Color("#7aa2f7") },
+        uCyan: { value: new THREE.Color("#0db9d7") },
+        uRed: { value: new THREE.Color("#ff5577") },
+        uSkyHorizon: { value: new THREE.Color("#181c32") },
+        uFogDensity: { value: FOG_DENSITY },
+        uIsLight: { value: 0.0 },
+      };
+      const tunnelMat = new THREE.ShaderMaterial({
+        uniforms: tunnelUniforms,
+        side: THREE.DoubleSide,
+        fog: false,
+        vertexShader: `
+          attribute float aWorldS;
+          varying vec2 vUv;
+          varying float vWorldS;
+          varying vec3 vViewPos;
+          void main() {
+            vUv = uv;
+            vWorldS = aWorldS;
+            vec4 vp = viewMatrix * modelMatrix * vec4(position, 1.0);
+            vViewPos = vp.xyz;
+            gl_Position = projectionMatrix * vp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uWallDark;
+          uniform vec3 uWallMid;
+          uniform vec3 uAccent;
+          uniform vec3 uCyan;
+          uniform vec3 uRed;
+          uniform vec3 uSkyHorizon;
+          uniform float uFogDensity;
+          uniform float uIsLight;
+          varying vec2 vUv;
+          varying float vWorldS;
+          varying vec3 vViewPos;
+
+          void main() {
+            float u = vUv.x; // 0..0.2 left wall, 0.2..0.4 left bevel, 0.4..0.6 ceiling, 0.6..0.8 right bevel, 0.8..1.0 right wall
+            float s = vWorldS;
+
+            // Structural concrete rib bays every 10 units
+            float ribPhase = fract(s / 10.0);
+            float rib = smoothstep(0.14, 0.02, abs(ribPhase - 0.5));
+            float panel = smoothstep(0.03, 0.0, abs(fract(u * 10.0) - 0.5));
+            vec3 col = mix(uWallDark, uWallMid, rib * 0.65 + panel * 0.18 + smoothstep(0.0, 0.5, 0.5 - abs(u - 0.5)) * 0.22);
+
+            // Overhead racing neon light strips along the ceiling (u in 0.42..0.58)
+            float ceilMask = smoothstep(0.39, 0.43, u) * smoothstep(0.61, 0.57, u);
+            float lightBar = smoothstep(0.28, 0.06, abs(fract(s / 14.0) - 0.5));
+            vec3 ceilCol = mix(vec3(0.92, 0.97, 1.0), uCyan, 0.48);
+            col += ceilCol * ceilMask * lightBar * (uIsLight > 0.5 ? 0.95 : 1.75);
+
+            // Angled chamfer bevel neon accent rails (u near 0.30 and 0.70)
+            float bevelRail = smoothstep(0.028, 0.008, abs(u - 0.30)) + smoothstep(0.028, 0.008, abs(u - 0.70));
+            col += uAccent * bevelRail * (0.85 + 0.25 * sin(s * 0.15 - uTime * 4.0));
+
+            // Lower sidewall glowing speed guide strip + pulsing red caution dashes
+            float sideWall = smoothstep(0.022, 0.006, abs(u - 0.095)) + smoothstep(0.022, 0.006, abs(u - 0.905));
+            float dash = step(0.42, fract(s / 12.0));
+            vec3 sideCol = mix(uCyan, uRed, dash * 0.65);
+            col += sideCol * sideWall * 1.15;
+
+            // Smooth distance fog matching road & sky
+            float dist = length(vViewPos);
+            float fogAmt = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+            fogAmt = clamp(max(fogAmt, smoothstep(126.0, 156.0, dist)), 0.0, 1.0);
+            col = mix(col, uSkyHorizon, fogAmt);
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      });
+      const tunnelMesh = new THREE.Mesh(tunnelGeo, tunnelMat);
+      tunnelMesh.frustumCulled = false;
+      tunnelMesh.visible = false;
+      scene.add(tunnelMesh);
+
+      // Tunnel Entry & Exit Architectural Portals
+      const portalFrameMat = new THREE.MeshBasicMaterial({ color: 0x161a2b });
+      const portalNeonMat = new THREE.MeshBasicMaterial({ color: 0x0db9d7 });
+      const portalWarnMat = new THREE.MeshBasicMaterial({ color: 0xf7768e });
+      function buildTunnelPortal() {
+        const grp = new THREE.Group();
+        const colGeo = new THREE.BoxGeometry(1.35, 8.2, 2.2);
+        const colL = new THREE.Mesh(colGeo, portalFrameMat); colL.position.set(-8.35, 4.0, 0);
+        const colR = new THREE.Mesh(colGeo, portalFrameMat); colR.position.set(8.35, 4.0, 0);
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(18.2, 2.2, 2.4), portalFrameMat); lintel.position.set(0, 8.45, 0);
+        const glowBar = new THREE.Mesh(new THREE.BoxGeometry(15.8, 0.24, 2.55), portalNeonMat); glowBar.position.set(0, 7.45, 0);
+        const warnL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.8, 2.35), portalWarnMat); warnL.position.set(-7.62, 2.4, 0);
+        const warnR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.8, 2.35), portalWarnMat); warnR.position.set(7.62, 2.4, 0);
+        grp.add(colL, colR, lintel, glowBar, warnL, warnR);
+        grp.visible = false;
+        scene.add(grp);
+        return grp;
+      }
+      const tunnelPortals = [buildTunnelPortal(), buildTunnelPortal()];
+
+      // --- 2c. Elevated Shuto Cross-Overpasses with Live Crossing Traffic Streaks ---
+      const OVERPASS_OFFSETS = [150.0, 310.0]; // open-sky spots inside each 840-unit cycle (clear of tunnels & gantries!)
+      const overpassDeckMat = new THREE.MeshBasicMaterial({ color: 0x161a2a });
+      const overpassTrimMat = new THREE.MeshBasicMaterial({ color: 0xbb9af7 });
+      const overpassHeadMat = new THREE.MeshBasicMaterial({ color: 0xeaf6ff });
+      const overpassTailMat = new THREE.MeshBasicMaterial({ color: 0xff5577 });
+      const overpasses = [];
+
+      for (let i = 0; i < OVERPASS_OFFSETS.length; i++) {
+        const grp = new THREE.Group();
+        // Massive elevated deck spanning perpendicularly above the expressway
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(74.0, 1.85, 7.8), overpassDeckMat);
+        deck.position.set(0, 10.4, 0);
+        const wallF = new THREE.Mesh(new THREE.BoxGeometry(74.0, 1.05, 0.45), overpassDeckMat);
+        wallF.position.set(0, 11.75, 3.7);
+        const wallB = new THREE.Mesh(new THREE.BoxGeometry(74.0, 1.05, 0.45), overpassDeckMat);
+        wallB.position.set(0, 11.75, -3.7);
+        // Underside neon steel beam strips
+        const stripF = new THREE.Mesh(new THREE.BoxGeometry(74.0, 0.22, 0.32), overpassTrimMat);
+        stripF.position.set(0, 9.48, 3.75);
+        const stripB = new THREE.Mesh(new THREE.BoxGeometry(74.0, 0.22, 0.32), overpassTrimMat);
+        stripB.position.set(0, 9.48, -3.75);
+        // Heavy twin support piers outside guardrails
+        const pierGeo = new THREE.BoxGeometry(1.75, 16.5, 4.6);
+        const pierL = new THREE.Mesh(pierGeo, overpassDeckMat); pierL.position.set(-10.4, 2.2, 0);
+        const pierR = new THREE.Mesh(pierGeo, overpassDeckMat); pierR.position.set(10.4, 2.2, 0);
+        const pierGlowGeo = new THREE.BoxGeometry(0.18, 9.5, 4.75);
+        const pgL = new THREE.Mesh(pierGlowGeo, overpassTrimMat); pgL.position.set(-9.48, 4.6, 0);
+        const pgR = new THREE.Mesh(pierGlowGeo, overpassTrimMat); pgR.position.set(9.48, 4.6, 0);
+        grp.add(deck, wallF, wallB, stripF, stripB, pierL, pierR, pgL, pgR);
+
+        // Animated crossing traffic light streaks zipping across the upper deck!
+        const streaks = [];
+        for (let k = 0; k < 4; k++) {
+          const dir = k % 2 === 0 ? 1 : -1;
+          const m = new THREE.Mesh(
+            new THREE.BoxGeometry(4.2, 0.32, 0.55),
+            dir > 0 ? overpassHeadMat : overpassTailMat
+          );
+          m.position.set((k - 1.5) * 16, 12.15, dir > 0 ? 1.5 : -1.5);
+          grp.add(m);
+          streaks.push({ mesh: m, dir, speed: 24 + k * 7, phase: k * 17.5 + i * 11 });
+        }
+
+        grp.visible = false;
+        scene.add(grp);
+        overpasses.push({ group: grp, offset: OVERPASS_OFFSETS[i], streaks });
+      }
+
       // --- Pooled 3D Tokyo Expressway Skyscrapers + Neon Billboards ---
       const BLDG_SPACING = 14.0;
       const BLDG_COUNT = 26;
@@ -1670,7 +1882,11 @@
       // --- Dynamic 3D Glowing Taillight Ribbons (Wangan Midnight Light-Trails!) ---
       const TRAIL_PTS = 18;
       const trailHist = [];
-      for (let i = 0; i < TRAIL_PTS; i++) trailHist.push({ lx: -0.74, lz: 2.36, rx: 0.74, rz: 2.36, y: 0.64 });
+      for (let i = 0; i < TRAIL_PTS; i++) trailHist.push({ lx: -0.74, ly: 0.64, lz: 2.36, rx: 0.74, ry: 0.64, rz: 2.36 });
+      const tailLocalL = new THREE.Vector3(-0.74, 0.64, 2.36);
+      const tailLocalR = new THREE.Vector3(0.74, 0.64, 2.36);
+      const tmpTailL = new THREE.Vector3();
+      const tmpTailR = new THREE.Vector3();
       function makeRibbon(col) {
         const geo = new THREE.BufferGeometry();
         const pos = new Float32Array(TRAIL_PTS * 2 * 3);
@@ -1888,6 +2104,22 @@
         gantryLogoOuterMat.color.set(pal.cyan);
         gantryLogoInnerMat.color.set(pal.red);
 
+        tunnelUniforms.uWallDark.value.set(pal.isLight ? mixHex(pal.fg, pal.bg, 0.36) : mixHex(pal.darkerBg, "#05070e", 0.55));
+        tunnelUniforms.uWallMid.value.set(pal.isLight ? mixHex(pal.muted, pal.bg, 0.25) : mixHex(pal.lightBg, pal.darkerBg, 0.45));
+        tunnelUniforms.uAccent.value.set(pal.accent);
+        tunnelUniforms.uCyan.value.set(pal.brightCyan);
+        tunnelUniforms.uRed.value.set(pal.brightRed);
+        tunnelUniforms.uSkyHorizon.value.set(skyHorizonHex);
+        tunnelUniforms.uIsLight.value = pal.isLight ? 1.0 : 0.0;
+        portalFrameMat.color.set(pal.isLight ? mixHex(pal.fg, pal.bg, 0.32) : mixHex(pal.lightBg, pal.darkerBg, 0.5));
+        portalNeonMat.color.set(pal.brightCyan);
+        portalWarnMat.color.set(pal.brightRed);
+
+        overpassDeckMat.color.set(pal.isLight ? mixHex(pal.fg, pal.bg, 0.35) : mixHex(pal.lightBg, pal.darkerBg, 0.55));
+        overpassTrimMat.color.set(pal.magenta);
+        overpassHeadMat.color.set(pal.brightFg);
+        overpassTailMat.color.set(pal.brightRed);
+
         carChassisMat.color.set(pal.isLight ? mixHex(pal.lightBg, pal.accent, 0.25) : mixHex(pal.lightBg, pal.bg, 0.22));
         carPaintAccentMat.color.set(pal.isLight ? mixHex(pal.accent, pal.bg, 0.35) : mixHex(pal.accent, pal.darkerBg, 0.52));
         carTrimMat.color.set(pal.accent);
@@ -2010,6 +2242,8 @@
       let shakeAmp = 0;
       let elapsed = 0;
       let toastTimer = 0;
+      let wasInTunnel = false;
+      let tunnelRainFade = 1.0;
 
       // DOM elements
       const hudEl = document.getElementById("hud");
@@ -2111,7 +2345,7 @@
           placeFairPad(padPool[i], playerS + 55 + i * 62);
         }
         for (let i = 0; i < TRAIL_PTS; i++) {
-          trailHist[i] = { lx: -0.74, lz: 2.36 + i * 0.65, rx: 0.74, rz: 2.36 + i * 0.65, y: 0.64 };
+          trailHist[i] = { lx: -0.74, ly: 0.64, lz: 2.36 + i * 0.65, rx: 0.74, ry: 0.64, rz: 2.36 + i * 0.65 };
         }
       }
 
@@ -2139,6 +2373,8 @@
         damageFlashTimer = 0;
         hitstopTimer = 0;
         shakeAmp = 0;
+        wasInTunnel = false;
+        tunnelRainFade = 1.0;
         spawnInitialWorld();
       }
 
@@ -2472,8 +2708,16 @@
         const targetLatVel = steerIn * maxLatSpeed;
         const latResponse = steerIn !== 0 ? (isDrifting ? 13.0 : 18.0) : (isDrifting ? 8.0 : 16.0);
         lateralVel += (targetLatVel - lateralVel) * Math.min(1, latResponse * dt);
-        laneX += lateralVel * dt;
+        // Subtle authentic banked-turn gravity assist toward the low apex when coasting
+        const curBank = roadBankAngle(playerS);
+        const bankAssist = -Math.sin(curBank) * 1.45 * (steerIn === 0 ? 1.0 : 0.35);
+        laneX += (lateralVel + bankAssist) * dt;
         steerVisual += (steerIn - steerVisual) * Math.min(1, 16 * dt);
+
+        const bankCos = Math.cos(curBank);
+        const bankSin = Math.sin(curBank);
+        const surfX = (lat, h) => lat * bankCos - h * bankSin;
+        const surfY = (lat, h) => lat * bankSin + h * bankCos;
 
         // Guardrail scrape deflection + metallic spark SFX
         scrapeSfxCd = Math.max(0, scrapeSfxCd - dt);
@@ -2488,23 +2732,26 @@
             scrapeSfxCd = 0.22;
           }
           for (let k = 0; k < 4; k++) {
-            emitSpark(side * 6.1, 0.45, 0.6, -side * (4 + Math.random() * 5), 2 + Math.random() * 4, (Math.random() - 0.5) * 6, 0.35);
+            emitSpark(surfX(side * 6.1, 0.45), surfY(side * 6.1, 0.45), 0.6, -side * (4 + Math.random() * 5), 2 + Math.random() * 4, (Math.random() - 0.5) * 6, 0.35);
           }
         }
 
-        // Drift Combo, Charging & Banking
+        // Drift Combo, Charging & Banking (extra bonus when carving a banked apex!)
         if (isDrifting) {
           driftTimer += dt;
-          const gain = (160 + kmh * 0.8) * dt;
+          const bankBonus = Math.abs(curBank) > 0.08 ? 1.25 : 1.0;
+          const gain = (160 + kmh * 0.8) * bankBonus * dt;
           driftPoints += gain;
           driftCombo = Math.min(8, 1 + Math.floor(driftTimer / 0.85));
-          nitro = Math.min(100, nitro + 14.5 * dt);
+          nitro = Math.min(100, nitro + 14.5 * bankBonus * dt);
           if (Math.random() < 0.75) {
             const side = steerIn > 0 ? -1 : 1;
-            emitSpark(laneX + side * 0.8, 0.18, 1.5, side * 3 + (Math.random() - 0.5) * 4, 1.5 + Math.random() * 3.5, 4 + Math.random() * 5, 0.32);
+            const sx = laneX + side * 0.8;
+            emitSpark(surfX(sx, 0.18), surfY(sx, 0.18), 1.5, side * 3 + (Math.random() - 0.5) * 4, 1.5 + Math.random() * 3.5, 4 + Math.random() * 5, 0.32);
           }
           if (uiMode === "playing") {
-            driftLiveEl.textContent = "DRIFT x" + driftCombo + " • +" + Math.floor(driftPoints * driftCombo);
+            const tag = Math.abs(curBank) > 0.11 ? "BANKED DRIFT x" : "DRIFT x";
+            driftLiveEl.textContent = tag + driftCombo + " • +" + Math.floor(driftPoints * driftCombo);
             driftLiveEl.classList.add("visible");
           }
         } else {
@@ -2523,12 +2770,17 @@
           driftLiveEl.classList.remove("visible");
         }
 
-        // Advance along highway
+        // Advance along highway + Shuto Tunnel Rush Bonus!
         const ds = speed * dt;
         playerS += ds;
         distanceKm += ds * 0.001;
+        const inTunnelNow = isNearTunnel(playerS, 0);
+        if (inTunnelNow && !wasInTunnel && uiMode === "playing") {
+          showToast("SHUTO TUNNEL! +25% SCORE", 1.35);
+        }
+        wasInTunnel = inTunnelNow;
         if (uiMode === "playing") {
-          score += ds * (nitroActive ? 2.6 : 1.4);
+          score += ds * (nitroActive ? 2.6 : 1.4) * (inTunnelNow ? 1.25 : 1.0);
         }
 
         // Shield regeneration & invulnerability decay
@@ -2576,7 +2828,8 @@
               playSfx("crash");
               showToast("IMPACT! SHIELD -34%", 1.3);
               for (let k = 0; k < 24; k++) {
-                emitSpark(laneX + (Math.random() - 0.5) * 1.8, 0.7, 0.0, (Math.random() - 0.5) * 16, 2 + Math.random() * 8, (Math.random() - 0.5) * 14, 0.55);
+                const latHit = laneX + (Math.random() - 0.5) * 1.8;
+                emitSpark(surfX(latHit, 0.7), surfY(latHit, 0.7), 0.0, (Math.random() - 0.5) * 16, 2 + Math.random() * 8, (Math.random() - 0.5) * 14, 0.55);
               }
               placeFairTraffic(t, playerS + 175);
               if (shield <= 0) {
@@ -2595,7 +2848,8 @@
               playSfx("nearMiss");
               showToast(nearMissCombo > 1 ? ("NEAR MISS x" + nearMissCombo + "! +" + nmPts) : ("NEAR MISS! +" + nmPts), 1.25);
               for (let k = 0; k < 8; k++) {
-                emitSpark(laneX + (t.x > laneX ? 0.9 : -0.9), 0.55, 0.2, (Math.random() - 0.5) * 6, 1.5 + Math.random() * 3, 4 + Math.random() * 4, 0.30);
+                const nmLat = laneX + (t.x > laneX ? 0.9 : -0.9);
+                emitSpark(surfX(nmLat, 0.55), surfY(nmLat, 0.55), 0.2, (Math.random() - 0.5) * 6, 1.5 + Math.random() * 3, 4 + Math.random() * 4, 0.30);
               }
             }
           }
@@ -2627,8 +2881,9 @@
           const baseFreq = 54 + normSpd * 98 + (nitroActive ? 28 : 0);
           engineOscA.frequency.setTargetAtTime(baseFreq, now, 0.04);
           engineOscB.frequency.setTargetAtTime(baseFreq * 1.498, now, 0.04);
-          engineFilter.frequency.setTargetAtTime(220 + normSpd * 780 + (nitroActive ? 350 : 0), now, 0.05);
-          engineGain.gain.setTargetAtTime(0.055 + normSpd * 0.045, now, 0.05);
+          engineFilter.frequency.setTargetAtTime(220 + normSpd * 780 + (nitroActive ? 350 : 0) + (wasInTunnel ? 240 : 0), now, 0.06);
+          engineFilter.Q.setTargetAtTime(wasInTunnel ? 4.2 : 2.2, now, 0.08);
+          engineGain.gain.setTargetAtTime(0.055 + normSpd * 0.045 + (wasInTunnel ? 0.014 : 0), now, 0.05);
 
           const slipIntensity = Math.min(1, Math.max(0, (Math.abs(slipYaw) - 0.16) / 0.36));
           driftGain.gain.setTargetAtTime(slipIntensity * 0.09, now, 0.04);
@@ -2642,12 +2897,13 @@
       }
 
       // --- 3D Scene Sync & Rendering ---
+      let camBankRoll = 0;
       function updateSceneVisuals(dt) {
         const originX = roadCenterX(playerS);
         const originY = roadElevationY(playerS);
         const playerSMod = playerS % 7200.0;
 
-        // 1. Deform Dynamic Road & Guardrail Ribbons along curve (zero heap allocations)
+        // 1. Deform Dynamic Banked Road & Guardrail Ribbons along curve (zero heap allocations)
         const posArr = roadGeo.attributes.position.array;
         const wsArr = roadGeo.attributes.aWorldS.array;
         const railArr = railGeo.attributes.position.array;
@@ -2657,25 +2913,37 @@
           const s = playerS + ds;
           const cx = roadCenterX(s) - originX;
           const cy = roadElevationY(s) - originY;
+          const bank = roadBankAngle(s);
+          const cosB = Math.cos(bank);
+          const sinB = Math.sin(bank);
           const z = -ds;
           const ws = playerSMod + ds;
 
           for (let ix = 0; ix <= SEG_X; ix++) {
             const lat = ((ix / SEG_X) - 0.5) * ROAD_WIDTH;
             const idx = iz * (SEG_X + 1) + ix;
-            posArr[idx * 3] = cx + lat;
-            posArr[idx * 3 + 1] = cy;
+            posArr[idx * 3] = cx + lat * cosB;
+            posArr[idx * 3 + 1] = cy + lat * sinB;
             posArr[idx * 3 + 2] = z;
             wsArr[idx] = ws;
           }
 
           const rb = iz * 4;
-          // Left guardrail
-          railArr[rb * 3] = cx - 7.15; railArr[rb * 3 + 1] = cy; railArr[rb * 3 + 2] = z;
-          railArr[(rb + 1) * 3] = cx - 7.15; railArr[(rb + 1) * 3 + 1] = cy + 0.72; railArr[(rb + 1) * 3 + 2] = z;
-          // Right guardrail
-          railArr[(rb + 2) * 3] = cx + 7.15; railArr[(rb + 2) * 3 + 1] = cy; railArr[(rb + 2) * 3 + 2] = z;
-          railArr[(rb + 3) * 3] = cx + 7.15; railArr[(rb + 3) * 3 + 1] = cy + 0.72; railArr[(rb + 3) * 3 + 2] = z;
+          const rH = 0.72;
+          // Left guardrail (flush & perpendicular to banked deck)
+          railArr[rb * 3] = cx - 7.15 * cosB;
+          railArr[rb * 3 + 1] = cy - 7.15 * sinB;
+          railArr[rb * 3 + 2] = z;
+          railArr[(rb + 1) * 3] = cx - 7.15 * cosB - rH * sinB;
+          railArr[(rb + 1) * 3 + 1] = cy - 7.15 * sinB + rH * cosB;
+          railArr[(rb + 1) * 3 + 2] = z;
+          // Right guardrail (flush & perpendicular to banked deck)
+          railArr[(rb + 2) * 3] = cx + 7.15 * cosB;
+          railArr[(rb + 2) * 3 + 1] = cy + 7.15 * sinB;
+          railArr[(rb + 2) * 3 + 2] = z;
+          railArr[(rb + 3) * 3] = cx + 7.15 * cosB - rH * sinB;
+          railArr[(rb + 3) * 3 + 1] = cy + 7.15 * sinB + rH * cosB;
+          railArr[(rb + 3) * 3 + 2] = z;
         }
         roadGeo.attributes.position.needsUpdate = true;
         roadGeo.attributes.aWorldS.needsUpdate = true;
@@ -2686,7 +2954,7 @@
         roadUniforms.uCarLaneX.value = laneX;
         skyUniforms.uTime.value = elapsed;
 
-        // 2. Ring-Buffer Flanking 3D Tokyo Skyscrapers (each tower stays locked to its world s!)
+        // 2. Ring-Buffer Flanking 3D Tokyo Skyscrapers (vertical towers, clear of tunnels!)
         const numPairs = BLDG_COUNT >> 1;
         const basePair = Math.floor((playerS - 14.0) / BLDG_SPACING);
         for (let pIdx = 0; pIdx < numPairs; pIdx++) {
@@ -2697,10 +2965,14 @@
           const cx = roadCenterX(s) - originX;
           const cy = roadElevationY(s) - originY;
           const rotY = -Math.atan(roadCenterSlopeX(s));
+          const hiddenByTunnel = isNearTunnel(s, 10.0);
           for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
             const b = buildings[slot * 2 + sideIdx];
-            b.mesh.position.set(cx + b.offsetX, cy, -ds);
-            b.mesh.rotation.y = rotY;
+            b.mesh.visible = !hiddenByTunnel;
+            if (!hiddenByTunnel) {
+              b.mesh.position.set(cx + b.offsetX, cy, -ds);
+              b.mesh.rotation.y = rotY;
+            }
           }
         }
 
@@ -2709,42 +2981,156 @@
           const s = firstPylonS + i * PYLON_SPACING;
           const ds = s - playerS;
           const p = pylonPairs[i];
-          p.position.set(roadCenterX(s) - originX, roadElevationY(s) - originY, -ds);
-          p.rotation.y = -Math.atan(roadCenterSlopeX(s));
+          const inT = isNearTunnel(s, 6.0);
+          p.visible = !inT;
+          if (!inT) {
+            p.position.set(roadCenterX(s) - originX, roadElevationY(s) - originY, -ds);
+            p.rotation.order = "YXZ";
+            p.rotation.set(0, -Math.atan(roadCenterSlopeX(s)), roadBankAngle(s));
+          }
         }
 
-        // 3. Snap O-Maze Gantries every 180 units
+        // 3. Snap Banked O-Maze Gantries every 180 units (only outside tunnels & clear of overpasses)
         const firstGantryS = Math.ceil((playerS - 12.0) / GANTRY_SPACING) * GANTRY_SPACING;
         for (let i = 0; i < GANTRY_COUNT; i++) {
           const s = firstGantryS + i * GANTRY_SPACING;
           const ds = s - playerS;
           const g = gantries[i];
-          g.position.set(roadCenterX(s) - originX, roadElevationY(s) - originY, -ds);
-          g.rotation.y = -Math.atan(roadCenterSlopeX(s));
+          const ls = tunnelLocalS(s);
+          const nearOverpass = Math.abs(ls - OVERPASS_OFFSETS[0]) < 24 || Math.abs(ls - OVERPASS_OFFSETS[1]) < 24;
+          const showG = !isNearTunnel(s, 16.0) && !nearOverpass;
+          g.visible = showG;
+          if (showG) {
+            g.position.set(roadCenterX(s) - originX, roadElevationY(s) - originY, -ds);
+            g.rotation.order = "YXZ";
+            g.rotation.set(0, -Math.atan(roadCenterSlopeX(s)), roadBankAngle(s));
+          }
         }
 
-        // 4. Position Rival Traffic & Nitro Pads
+        // 3b. Deform Curved & Banked Neon Expressway Tunnel Shell + Portals!
+        const viewStartS = playerS + ROAD_DS_START;
+        const viewEndS = playerS + ROAD_DS_START + ROAD_LEN;
+        const baseCycle = Math.floor(viewStartS / TUNNEL_PERIOD);
+        let activeTStart = -1;
+        let activeTEnd = -1;
+        for (let c = baseCycle; c <= baseCycle + 1; c++) {
+          const ts = c * TUNNEL_PERIOD + TUNNEL_START;
+          const te = c * TUNNEL_PERIOD + TUNNEL_END;
+          if (te >= viewStartS && ts <= viewEndS) {
+            activeTStart = ts;
+            activeTEnd = te;
+            break;
+          }
+        }
+        if (activeTStart >= 0) {
+          tunnelMesh.visible = true;
+          tunnelUniforms.uTime.value = elapsed;
+          const segStart = Math.max(activeTStart, viewStartS);
+          const segEnd = Math.min(activeTEnd, viewEndS);
+          const tPos = tunnelGeo.attributes.position.array;
+          const tWs = tunnelGeo.attributes.aWorldS.array;
+          for (let iz = 0; iz <= TUNNEL_SEG_Z; iz++) {
+            const s = segStart + (iz / TUNNEL_SEG_Z) * (segEnd - segStart);
+            const ds = s - playerS;
+            const cx = roadCenterX(s) - originX;
+            const cy = roadElevationY(s) - originY;
+            const bank = roadBankAngle(s);
+            const cosB = Math.cos(bank);
+            const sinB = Math.sin(bank);
+            const z = -ds;
+            for (let ip = 0; ip < TUNNEL_RING; ip++) {
+              const px = TUNNEL_PROFILE[ip][0];
+              const py = TUNNEL_PROFILE[ip][1];
+              const idx = iz * TUNNEL_RING + ip;
+              tPos[idx * 3]     = cx + px * cosB - py * sinB;
+              tPos[idx * 3 + 1] = cy + px * sinB + py * cosB;
+              tPos[idx * 3 + 2] = z;
+              tWs[idx] = s % 7200.0;
+            }
+          }
+          tunnelGeo.attributes.position.needsUpdate = true;
+          tunnelGeo.attributes.aWorldS.needsUpdate = true;
+
+          const portalSs = [activeTStart, activeTEnd];
+          for (let pi = 0; pi < 2; pi++) {
+            const ps = portalSs[pi];
+            const pds = ps - playerS;
+            const pVis = pds >= -16 && pds <= ROAD_LEN;
+            tunnelPortals[pi].visible = pVis;
+            if (pVis) {
+              tunnelPortals[pi].position.set(roadCenterX(ps) - originX, roadElevationY(ps) - originY, -pds);
+              tunnelPortals[pi].rotation.order = "YXZ";
+              tunnelPortals[pi].rotation.set(0, -Math.atan(roadCenterSlopeX(ps)), roadBankAngle(ps));
+            }
+          }
+        } else {
+          tunnelMesh.visible = false;
+          tunnelPortals[0].visible = false;
+          tunnelPortals[1].visible = false;
+        }
+
+        // 3c. Position Elevated Shuto Cross-Overpasses + Animate Crossing Traffic Streaks!
+        for (let oi = 0; oi < overpasses.length; oi++) {
+          const ov = overpasses[oi];
+          let ovS = baseCycle * TUNNEL_PERIOD + ov.offset;
+          if (ovS < viewStartS - 10) ovS += TUNNEL_PERIOD;
+          const ovDs = ovS - playerS;
+          const ovVis = ovDs >= -18 && ovDs <= ROAD_LEN;
+          ov.group.visible = ovVis;
+          if (ovVis) {
+            ov.group.position.set(roadCenterX(ovS) - originX, roadElevationY(ovS) - originY, -ovDs);
+            ov.group.rotation.order = "YXZ";
+            ov.group.rotation.set(0, -Math.atan(roadCenterSlopeX(ovS)), roadBankAngle(ovS) * 0.35);
+            for (let k = 0; k < ov.streaks.length; k++) {
+              const st = ov.streaks[k];
+              const span = 68.0;
+              const raw = ((elapsed * st.speed * st.dir + st.phase) % span + span) % span;
+              st.mesh.position.x = raw - span * 0.5;
+            }
+          }
+        }
+
+        // 4. Position Rival Traffic & Nitro Pads flush on banked asphalt!
         for (let i = 0; i < TRAFFIC_COUNT; i++) {
           const t = trafficPool[i];
           const ds = t.s - playerS;
-          t.mesh.position.set(roadCenterX(t.s) - originX + t.x, roadElevationY(t.s) - originY, -ds);
-          t.mesh.rotation.y = -Math.atan(roadCenterSlopeX(t.s));
+          const tb = roadBankAngle(t.s);
+          t.mesh.position.set(
+            roadCenterX(t.s) - originX + t.x * Math.cos(tb),
+            roadElevationY(t.s) - originY + t.x * Math.sin(tb),
+            -ds
+          );
+          t.mesh.rotation.order = "YXZ";
+          t.mesh.rotation.set(Math.atan(roadSlopeY(t.s)), -Math.atan(roadCenterSlopeX(t.s)), tb);
         }
         for (let i = 0; i < PAD_COUNT; i++) {
           const p = padPool[i];
           const ds = p.s - playerS;
+          const pb = roadBankAngle(p.s);
           p.mesh.visible = p.cooldown <= 0;
-          p.mesh.position.set(roadCenterX(p.s) - originX + p.x, roadElevationY(p.s) - originY, -ds);
-          p.mesh.rotation.y = -Math.atan(roadCenterSlopeX(p.s));
+          p.mesh.position.set(
+            roadCenterX(p.s) - originX + p.x * Math.cos(pb),
+            roadElevationY(p.s) - originY + p.x * Math.sin(pb),
+            -ds
+          );
+          p.mesh.rotation.order = "YXZ";
+          p.mesh.rotation.set(Math.atan(roadSlopeY(p.s)), -Math.atan(roadCenterSlopeX(p.s)), pb);
         }
 
-        // 5. Player Car Transform, Roll, Drift Yaw, Wheels, Taillight Ribbons & Exhaust Flames
+        // 5. Player Car Transform (Flush on Banked Asphalt!), Roll, Drift Yaw, Taillight Ribbons & Flames
+        const playerBank = roadBankAngle(playerS);
+        const pCosB = Math.cos(playerBank);
+        const pSinB = Math.sin(playerBank);
+        const carWorldX = laneX * pCosB;
+        const carWorldY = laneX * pSinB;
         const roadSlopeAngle = -Math.atan(roadCenterSlopeX(playerS));
         const pitchAngle = Math.atan(roadSlopeY(playerS));
-        carGroup.position.set(laneX, 0, 0);
-        carGroup.rotation.set(pitchAngle, roadSlopeAngle + slipYaw, 0);
-        carBodyGroup.rotation.z = lateralVel * 0.0055 - slipYaw * 0.14;
-        carRimLight.position.set(laneX, 2.2, 3.8);
+
+        carGroup.position.set(carWorldX, carWorldY, 0);
+        carGroup.rotation.order = "YXZ";
+        carGroup.rotation.set(pitchAngle, roadSlopeAngle, playerBank);
+        carBodyGroup.rotation.set(0, slipYaw, lateralVel * 0.0055 - slipYaw * 0.14);
+        carRimLight.position.set(carWorldX - 2.2 * pSinB, carWorldY + 2.2 * pCosB, 3.8);
 
         // Hide coupe cleanly in Bumper POV; otherwise keep solid with translucent energy shield halo!
         carGroup.visible = camMode !== 1;
@@ -2752,21 +3138,22 @@
         tailRibbonR.mesh.visible = camMode !== 1;
         shieldHaloMat.opacity = (invulnTimer > 0) ? (0.28 + 0.22 * Math.sin(elapsed * 26)) : 0.0;
 
-        // Update twin 3D crimson taillight light-ribbons trailing behind the coupe!
-        const cosY = Math.cos(roadSlopeAngle + slipYaw);
-        const sinY = Math.sin(roadSlopeAngle + slipYaw);
-        const tailLx = laneX + (-0.74 * cosY + 2.36 * sinY);
-        const tailLz = -(-0.74 * sinY) + 2.36 * cosY;
-        const tailRx = laneX + (0.74 * cosY + 2.36 * sinY);
-        const tailRz = -(0.74 * sinY) + 2.36 * cosY;
+        // Update twin 3D crimson taillight light-ribbons from exact banked world coordinates!
+        carGroup.updateMatrixWorld(true);
+        tmpTailL.copy(tailLocalL).applyMatrix4(carBodyGroup.matrixWorld);
+        tmpTailR.copy(tailLocalR).applyMatrix4(carBodyGroup.matrixWorld);
         for (let i = TRAIL_PTS - 1; i > 0; i--) {
           trailHist[i].lx = trailHist[i - 1].lx;
+          trailHist[i].ly = trailHist[i - 1].ly;
           trailHist[i].lz = trailHist[i - 1].lz + speed * dt * 0.22;
           trailHist[i].rx = trailHist[i - 1].rx;
+          trailHist[i].ry = trailHist[i - 1].ry;
           trailHist[i].rz = trailHist[i - 1].rz + speed * dt * 0.22;
-          trailHist[i].y = trailHist[i - 1].y;
         }
-        trailHist[0] = { lx: tailLx, lz: tailLz, rx: tailRx, rz: tailRz, y: 0.64 };
+        trailHist[0] = {
+          lx: tmpTailL.x, ly: tmpTailL.y, lz: tmpTailL.z,
+          rx: tmpTailR.x, ry: tmpTailR.y, rz: tmpTailR.z,
+        };
         const lPos = tailRibbonL.geo.attributes.position.array;
         const rPos = tailRibbonR.geo.attributes.position.array;
         const ribbonW = nitroActive ? 0.13 : 0.075;
@@ -2774,10 +3161,10 @@
           const p = trailHist[i];
           const taper = (1 - i / TRAIL_PTS) * ribbonW;
           const b = i * 6;
-          lPos[b] = p.lx; lPos[b + 1] = p.y + taper; lPos[b + 2] = p.lz;
-          lPos[b + 3] = p.lx; lPos[b + 4] = p.y - taper; lPos[b + 5] = p.lz;
-          rPos[b] = p.rx; rPos[b + 1] = p.y + taper; rPos[b + 2] = p.rz;
-          rPos[b + 3] = p.rx; rPos[b + 4] = p.y - taper; rPos[b + 5] = p.rz;
+          lPos[b] = p.lx; lPos[b + 1] = p.ly + taper; lPos[b + 2] = p.lz;
+          lPos[b + 3] = p.lx; lPos[b + 4] = p.ly - taper; lPos[b + 5] = p.lz;
+          rPos[b] = p.rx; rPos[b + 1] = p.ry + taper; rPos[b + 2] = p.rz;
+          rPos[b + 3] = p.rx; rPos[b + 4] = p.ry - taper; rPos[b + 5] = p.rz;
         }
         tailRibbonL.geo.attributes.position.needsUpdate = true;
         tailRibbonR.geo.attributes.position.needsUpdate = true;
@@ -2794,32 +3181,68 @@
         flameR.scale.set(nitroActive ? 1.4 : 0.65, nitroActive ? 1.4 : 0.65, fScale);
         carTailMat.color.set(keys.down || keys.drift ? currentPal.brightRed : currentPal.red);
 
-        // 6. Sleeker Lower Hero Chase Camera (0: CHASE, 1: LOW BUMPER, 2: CINEMATIC DRIFT)
+        // 6. Bank-Aware Hero Chase Camera (0: CHASE, 1: LOW BUMPER, 2: CINEMATIC DRIFT)
         const aheadS = playerS + 32.0;
         const aheadX = roadCenterX(aheadS) - originX;
         const aheadY = roadElevationY(aheadS) - originY;
-        const shakeX = (Math.random() - 0.5) * shakeAmp;
-        const shakeY = (Math.random() - 0.5) * shakeAmp * 0.6;
+        const aheadBank = roadBankAngle(aheadS);
+        const shakeX = Math.sin(elapsed * 47.0) * shakeAmp * 0.55;
+        const shakeY = Math.cos(elapsed * 59.0) * shakeAmp * 0.35;
 
         const targetFov = nitroActive ? 78 : (64 + Math.max(0, (speed - 45) / 55) * 6);
-        camera.fov += (targetFov - camera.fov) * Math.min(1, 7 * dt);
+        camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-7 * dt));
         camera.updateProjectionMatrix();
 
+        const targetCamRoll = playerBank * (camMode === 1 ? 0.82 : (camMode === 2 ? 0.48 : 0.58));
+        camBankRoll += (targetCamRoll - camBankRoll) * (1 - Math.exp(-7.5 * dt));
+
         if (camMode === 0) {
-          camera.position.set(laneX * 0.86 + shakeX, 2.38 + shakeY, 6.45);
-          camera.lookAt(laneX * 0.58 + aheadX * 0.28, 1.08 + aheadY * 0.42, -32.0);
+          camera.position.set(
+            carWorldX * 0.86 - 1.3 * pSinB + shakeX,
+            carWorldY * 0.86 + 2.38 * pCosB + shakeY,
+            6.45
+          );
+          camera.lookAt(
+            laneX * 0.58 * Math.cos(aheadBank) + aheadX * 0.28,
+            laneX * 0.58 * Math.sin(aheadBank) + 1.08 + aheadY * 0.42,
+            -32.0
+          );
+          camera.rotateZ(camBankRoll);
         } else if (camMode === 1) {
-          camera.position.set(laneX + shakeX, 1.08 + shakeY, -2.50);
-          camera.lookAt(laneX * 0.62 + aheadX * 0.42, 0.98 + aheadY * 0.62, -38.0);
+          camera.position.set(
+            carWorldX - 1.08 * pSinB + shakeX * 0.5,
+            carWorldY + 1.08 * pCosB + shakeY * 0.5,
+            -2.50
+          );
+          camera.lookAt(
+            laneX * 0.62 * Math.cos(aheadBank) + aheadX * 0.42,
+            laneX * 0.62 * Math.sin(aheadBank) + 0.98 + aheadY * 0.62,
+            -38.0
+          );
+          camera.rotateZ(camBankRoll);
         } else {
-          camera.position.set(laneX * 0.70 + slipYaw * 3.8 + shakeX, 3.25 + shakeY, 8.2);
-          camera.lookAt(laneX * 0.55 + aheadX * 0.30, 1.12 + aheadY * 0.42, -26.0);
+          camera.position.set(
+            carWorldX * 0.70 + slipYaw * 3.8 - 1.5 * pSinB + shakeX,
+            carWorldY * 0.70 + 3.25 * pCosB + shakeY,
+            8.2
+          );
+          camera.lookAt(
+            laneX * 0.55 * Math.cos(aheadBank) + aheadX * 0.30,
+            laneX * 0.55 * Math.sin(aheadBank) + 1.12 + aheadY * 0.42,
+            -26.0
+          );
+          camera.rotateZ(camBankRoll);
         }
 
         // Keep sky dome centered on camera
         skyMesh.position.copy(camera.position);
 
-        // 7. Update 3D Rain Streaks (O(1) camera-local wrap)
+        // 7. Update 3D Rain Streaks (O(1) camera-local wrap; cleanly fades out inside Shuto Tunnels!)
+        const targetRainFade = wasInTunnel ? 0.0 : 1.0;
+        tunnelRainFade += (targetRainFade - tunnelRainFade) * (1 - Math.exp(-9.0 * dt));
+        rainMat.opacity = (currentPal.isLight ? 0.32 : 0.45) * tunnelRainFade;
+        rainLines.visible = tunnelRainFade > 0.02;
+        if (rainLines.visible) {
         const rainPosAttr = rainGeo.attributes.position.array;
         const rainSpeedZ = speed * 0.95 + 14.0;
         for (let i = 0; i < RAIN_COUNT; i++) {
@@ -2851,6 +3274,7 @@
           rainPosAttr[i * 6 + 5] = wz - 0.85;
         }
         rainGeo.attributes.position.needsUpdate = true;
+        }
 
         // 8. Update Sparks
         const spArr = sparkGeo.attributes.position.array;
