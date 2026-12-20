@@ -673,20 +673,20 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
       renderer.setSize(window.innerWidth, window.innerHeight, false);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = 1.00;
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.2, 650);
-      const FOG_DENSITY = 0.0115;
+      const FOG_DENSITY = 0.0088;
       scene.fog = new THREE.FogExp2(0x121422, FOG_DENSITY);
 
       const composer = new THREE.EffectComposer(renderer);
       const renderPass = new THREE.RenderPass(scene, camera);
       const bloomPass = new THREE.UnrealBloomPass(
         new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * 0.5)), Math.max(1, Math.floor(window.innerHeight * 0.5))),
-        0.74,
-        0.50,
-        0.36
+        0.28,
+        0.24,
+        0.74
       );
       const outputPass = new THREE.OutputPass();
       composer.addPass(renderPass);
@@ -2155,13 +2155,13 @@
         hemiLight.intensity = pal.isLight ? 1.85 : 1.45;
 
         if (pal.isLight) {
-          bloomPass.strength = 0.16;
-          bloomPass.threshold = 0.80;
-          bloomPass.radius = 0.25;
+          bloomPass.strength = 0.08;
+          bloomPass.threshold = 0.92;
+          bloomPass.radius = 0.16;
         } else {
-          bloomPass.strength = 0.62;
-          bloomPass.threshold = 0.40;
-          bloomPass.radius = 0.45;
+          bloomPass.strength = 0.28;
+          bloomPass.threshold = 0.74;
+          bloomPass.radius = 0.24;
         }
       }
 
