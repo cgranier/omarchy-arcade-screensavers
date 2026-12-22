@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <clipPath id="r">
+      <rect width="256" height="256" rx="56"/>
+    </clipPath>
+    <linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a1220"/>
+      <stop offset="55%" stop-color="#111a2e"/>
+      <stop offset="100%" stop-color="#090e18"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#7aa2f7"/>
+      <stop offset="55%" stop-color="#7dcfff"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e2ecff"/>
+      <stop offset="55%" stop-color="#7aa2f7"/>
+      <stop offset="100%" stop-color="#3b528c"/>
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff9e64" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#f7768e" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#f7768e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="thruster" cx="50%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#7dcfff"/>
+      <stop offset="100%" stop-color="#7aa2f7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <g clip-path="url(#r)">
+    <!-- PCB Base -->
+    <rect width="256" height="256" fill="url(#pcb)"/>
+
+    <!-- Subtle PCB Grid -->
+    <g stroke="#243554" stroke-width="1" opacity="0.55">
+      <path d="M0 32H256 M0 64H256 M0 96H256 M0 128H256 M0 160H256 M0 192H256 M0 224H256"/>
+      <path d="M32 0V256 M64 0V256 M96 0V256 M128 0V256 M160 0V256 M192 0V256 M224 0V256"/>
+    </g>
+
+    <!-- Glowing Copper Bus Traces -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M26 256 V178 L48 156 V84 L32 68 V0" stroke="#2c6f7e" stroke-width="5"/>
+      <path d="M44 256 V196 L64 176 V112" stroke="#3c8d9e" stroke-width="3"/>
+      <path d="M230 256 V178 L208 156 V84 L224 68 V0" stroke="#2c6f7e" stroke-width="5"/>
+      <path d="M212 256 V196 L192 176 V112" stroke="#3c8d9e" stroke-width="3"/>
+      <path d="M84 256 V192 L98 178 V104" stroke="#e0af68" stroke-width="2.5" opacity="0.65"/>
+      <path d="M172 256 V192 L158 178 V104" stroke="#e0af68" stroke-width="2.5" opacity="0.65"/>
+    </g>
+
+    <!-- Gold Solder Vias -->
+    <g fill="#0e1624" stroke="#e0af68" stroke-width="3">
+      <circle cx="48" cy="156" r="5"/>
+      <circle cx="48" cy="84" r="5"/>
+      <circle cx="64" cy="112" r="4"/>
+      <circle cx="208" cy="156" r="5"/>
+      <circle cx="208" cy="84" r="5"/>
+      <circle cx="192" cy="112" r="4"/>
+      <circle cx="84" cy="192" r="4"/>
+      <circle cx="172" cy="192" r="4"/>
+    </g>
+
+    <!-- Side SMD Capacitor Chips -->
+    <g fill="#1b2438" stroke="#414868" stroke-width="2">
+      <rect x="14" y="102" width="22" height="36" rx="3"/>
+      <rect x="220" y="102" width="22" height="36" rx="3"/>
+    </g>
+    <g fill="#e0af68">
+      <rect x="17" y="106" width="16" height="5" rx="1"/>
+      <rect x="17" y="129" width="16" height="5" rx="1"/>
+      <rect x="223" y="106" width="16" height="5" rx="1"/>
+      <rect x="223" y="129" width="16" height="5" rx="1"/>
+    </g>
+
+    <!-- Top Sector Boss IC Die -->
+    <circle cx="128" cy="54" r="56" fill="url(#coreGlow)"/>
+    <g fill="#1c2235" stroke="#f7768e" stroke-width="3">
+      <rect x="86" y="20" width="84" height="62" rx="8"/>
+    </g>
+    <!-- Boss IC Pins -->
+    <g fill="#e0af68">
+      <rect x="96" y="12" width="6" height="8" rx="1"/>
+      <rect x="112" y="12" width="6" height="8" rx="1"/>
+      <rect x="128" y="12" width="6" height="8" rx="1"/>
+      <rect x="144" y="12" width="6" height="8" rx="1"/>
+      <rect x="156" y="12" width="6" height="8" rx="1"/>
+      <rect x="78" y="32" width="8" height="6" rx="1"/>
+      <rect x="78" y="48" width="8" height="6" rx="1"/>
+      <rect x="78" y="64" width="8" height="6" rx="1"/>
+      <rect x="170" y="32" width="8" height="6" rx="1"/>
+      <rect x="170" y="48" width="8" height="6" rx="1"/>
+      <rect x="170" y="64" width="8" height="6" rx="1"/>
+    </g>
+    <!-- Glowing Boss Core -->
+    <circle cx="128" cy="51" r="18" fill="#2b1420" stroke="#f7768e" stroke-width="3"/>
+    <circle cx="128" cy="51" r="9" fill="#ff9e64"/>
+    <circle cx="128" cy="51" r="4" fill="#ffffff"/>
+
+    <!-- Twin Plasma Laser Streams -->
+    <rect x="111" y="72" width="7" height="72" rx="3.5" fill="url(#beam)"/>
+    <rect x="138" y="72" width="7" height="72" rx="3.5" fill="url(#beam)"/>
+    <circle cx="114.5" cy="76" r="6" fill="#7dcfff" opacity="0.8"/>
+    <circle cx="141.5" cy="76" r="6" fill="#7dcfff" opacity="0.8"/>
+
+    <!-- Orbiting Wingman Drones -->
+    <g fill="#9ece6a" stroke="#e2ecff" stroke-width="1.5">
+      <polygon points="68,170 76,184 68,180 60,184"/>
+      <polygon points="188,170 196,184 188,180 180,184"/>
+    </g>
+    <rect x="66.5" y="124" width="3" height="44" rx="1.5" fill="#9ece6a" opacity="0.85"/>
+    <rect x="186.5" y="124" width="3" height="44" rx="1.5" fill="#9ece6a" opacity="0.85"/>
+
+    <!-- Micro-Fighter Thruster Plume -->
+    <polygon points="116,204 128,242 140,204" fill="url(#thruster)"/>
+
+    <!-- Delta Micro-Fighter -->
+    <polygon points="128,128 168,196 144,192 128,208 112,192 88,196" fill="url(#hull)" stroke="#c0caf5" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- Wing Accent Stripes -->
+    <polygon points="103,184 118,162 118,186" fill="#7dcfff" opacity="0.85"/>
+    <polygon points="153,184 138,162 138,186" fill="#7dcfff" opacity="0.85"/>
+    <!-- Cockpit Canopy -->
+    <polygon points="128,144 136,166 128,176 120,166" fill="#0d1b2a" stroke="#7dcfff" stroke-width="2"/>
+    <polygon points="128,148 132,162 128,167 124,162" fill="#7dcfff" opacity="0.8"/>
+
+    <!-- Outer Cabinet Border Frame -->
+    <rect x="4" y="4" width="248" height="248" rx="52" fill="none" stroke="#7aa2f7" stroke-width="4" opacity="0.55"/>
+  </g>
+</svg>

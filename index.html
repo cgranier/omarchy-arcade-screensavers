@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Omarchy Arcade Cabinet</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <meta name="description" content="16 theme-adaptive arcade games: 4 real-time 3D WebGL showcases + 12 retro classics for Omarchy Game Vibes">
+  <meta name="description" content="17 theme-adaptive arcade games: 4 real-time 3D WebGL showcases + 13 retro classics for Omarchy Game Vibes">
   <style>
     :root {
       --background: #1a1b26;
@@ -116,7 +116,10 @@
       min-height: 0;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      grid-template-rows: repeat(4, minmax(0, 1fr));
+      grid-auto-rows: minmax(82px, auto);
+      align-content: start;
+      overflow-y: auto;
+      padding-right: 4px;
       gap: clamp(7px, 1vw, 13px);
     }
     @media (max-width: 960px) {
@@ -434,7 +437,7 @@
         <img src="./icon.svg" alt="Omarchy Arcade">
         <div>
           <h1>OMARCHY ARCADE CABINET</h1>
-          <p>4 Real-Time 3D Showcases • 12 Retro Classics • Live Omarchy Themes</p>
+          <p>4 Real-Time 3D Showcases • 13 Retro Classics • Live Omarchy Themes</p>
         </div>
       </div>
       <div class="header-actions">
@@ -505,7 +508,7 @@
       { slug: "pinball-3d",         vibesSlug: "omarchy-pinball-3d",         title: "3D Mechanical Pinball", tag: "3D WebGL • Pinball",  is3d: true,  desc: "Lit 3D glass pinball cabinet with chrome steel balls, spring plunger, O-M-A bumpers & 3-ball multiball." },
       { slug: "orbital-station-3d", vibesSlug: "omarchy-orbital-station-3d", title: "3D Orbital Station",    tag: "3D WebGL • Space",    is3d: true,  desc: "Procedural GLSL planet & rotating O-Maze orbital ring; launch your shuttle to defend & dock." },
 
-      // Rows 2-4: 12 Retro Arcade Classics
+      // Rows 2-5: 13 Retro Arcade Classics
       { slug: "platformer",         vibesSlug: "omarchy-platformer",         title: "Omarchy Platformer",    tag: "Platformer",          is3d: false, desc: "Speedrun the Omarchy logo across 7 worlds + procedural seeds, stomping bugs & beating the clock." },
       { slug: "hypr-blocks",        vibesSlug: "omarchy-hypr-blocks",        title: "Hypr-Blocks",           tag: "Puzzle",              is3d: false, desc: "Hyprland tiling-WM Tetris with SRS kicks, T-spins, Hold queue, laser clears & Overclock combos." },
       { slug: "o-maze",             vibesSlug: "omarchy-o-maze",             title: "O-Maze Runner",         tag: "Maze",                is3d: false, desc: "Chomp packages in neon Omarchy corridors, grab Root Access orbs & patch daemon ghosts." },
@@ -517,7 +520,8 @@
       { slug: "omarchy-pinball",    vibesSlug: "omarchy-pinball",            title: "Omarchy Pinball",       tag: "Pinball",             is3d: false, desc: "Retro pixel pinball with spring plunger, L/R Shift flippers, TILT & 3-ball multiball." },
       { slug: "arch-lander",        vibesSlug: "omarchy-arch-lander",        title: "Arch-Lander",           tag: "Lander",              is3d: false, desc: "Precision lunar thruster landing on glowing multiplier pads across jagged neon canyons." },
       { slug: "kernel-command",     vibesSlug: "omarchy-kernel-command",     title: "Kernel Command",        tag: "Defense",             is3d: false, desc: "Defend 6 Omarchy desktop nodes from bug meteors with chain-reaction interceptor blasts." },
-      { slug: "wayland-racer",      vibesSlug: "omarchy-wayland-racer",      title: "Wayland Racer",         tag: "OutRun 2.5D",         is3d: false, desc: "Classic OutRun pseudo-3D pixel highway with sweeping hills, turbo overdrive & checkpoints." }
+      { slug: "wayland-racer",      vibesSlug: "omarchy-wayland-racer",      title: "Wayland Racer",         tag: "OutRun 2.5D",         is3d: false, desc: "Classic OutRun pseudo-3D pixel highway with sweeping hills, turbo overdrive & checkpoints." },
+      { slug: "silicon-raid",       vibesSlug: "omarchy-silicon-raid",       title: "Silicon Raid",          tag: "Vertical Shmup",      is3d: false, desc: "Raid a live glowing motherboard: 4-tier weapons, wingman drones, EMP bombs & multi-part bosses." }
     ];
 
     const PRESET_THEMES = {
@@ -599,7 +603,7 @@
     const ACHIEVEMENTS = [
       { id: "explorer3",  icon: "🕹", title: "Cabinet Explorer",   desc: "Play 3 different games in the Cabinet",        check: () => meta.played.length >= 3 },
       { id: "explorer8",  icon: "⚡", title: "Arcade Regular",     desc: "Play 8 different games in the Cabinet",        check: () => meta.played.length >= 8 },
-      { id: "explorer16", icon: "👑", title: "Full Cabinet Master",desc: "Play all 16 games in the Omarchy Cabinet",     check: () => meta.played.length >= 16 },
+      { id: "explorer16", icon: "👑", title: "Full Cabinet Master",desc: "Play 16+ games in the Omarchy Cabinet",        check: () => meta.played.length >= 16 },
       { id: "daily1",     icon: "📅", title: "Daily Challenger",   desc: "Launch a Daily Seed Challenge run",            check: () => meta.dailyCount >= 1 },
       { id: "tokyo",      icon: "🏎", title: "Midnight Drifter",   desc: "Score 2,500+ in Tokyo-Night Drift 3D",         check: () => readBestNumber("omarchy-tokyo-drift-3d") >= 2500 },
       { id: "flight3d",   icon: "✈", title: "Canyon Ace 3D",      desc: "Score 2,500+ in Omarchy Flight Sim 3D",        check: () => readBestNumber("omarchy-flight-sim-3d") >= 2500 },
@@ -612,7 +616,8 @@
       { id: "breakout",   icon: "💥", title: "Mosaic Shatterer",   desc: "Score 2,000+ in Omarchy Breakout",             check: () => readBestNumber("omarchy-breakout") >= 2000 },
       { id: "drift",      icon: "☄", title: "Zero-G Pilot",       desc: "Score 3,000+ in Wayland Drift",                check: () => readBestNumber("omarchy-wayland-drift") >= 3000 },
       { id: "snake",      icon: "🐍", title: "Symlink Master",     desc: "Score 800+ in Symlink Snake",                  check: () => readBestNumber("omarchy-symlink-snake") >= 800 },
-      { id: "new3",       icon: "🚀", title: "New Classics Club",  desc: "Score 1,000+ in Arch-Lander, Kernel Cmd, or Racer", check: () => Math.max(readBestNumber("omarchy-arch-lander"), readBestNumber("omarchy-kernel-command"), readBestNumber("omarchy-wayland-racer")) >= 1000 }
+      { id: "new3",       icon: "🚀", title: "New Classics Club",  desc: "Score 1,000+ in Arch-Lander, Kernel Cmd, or Racer", check: () => Math.max(readBestNumber("omarchy-arch-lander"), readBestNumber("omarchy-kernel-command"), readBestNumber("omarchy-wayland-racer")) >= 1000 },
+      { id: "silicon",    icon: "🛸", title: "Silicon Raider",     desc: "Score 3,000+ in Silicon Raid",                 check: () => readBestNumber("omarchy-silicon-raid") >= 3000 }
     ];
 
     const unlockToast = document.getElementById("unlockToast");
@@ -771,6 +776,7 @@
     function updateSelection() {
       const cards = gridEl.querySelectorAll(".card");
       cards.forEach((el, idx) => el.classList.toggle("selected", idx === selected));
+      if (cards[selected]) cards[selected].scrollIntoView({ block: "nearest" });
     }
 
     function launchGame(idx, extraQuery) {
@@ -802,7 +808,7 @@
 
     function launchDailyChallenge() {
       const seed = dailySeedNumber();
-      const dailyEligible = [0, 4, 5, 1, 13, 14, 15]; // Tokyo3D, Platformer, HyprBlocks, Flight3D, Lander, Cmd, Racer
+      const dailyEligible = [0, 4, 5, 1, 13, 14, 15, 16]; // Tokyo3D, Platformer, HyprBlocks, Flight3D, Lander, Cmd, Racer, SiliconRaid
       const pick = dailyEligible[seed % dailyEligible.length];
       meta.dailyCount = (meta.dailyCount || 0) + 1;
       saveMeta();
@@ -894,8 +900,20 @@
       if (code === "ArrowRight" || code === "KeyD") {
         e.preventDefault(); selected = (selected + 1) % ALL_GAMES.length; updateSelection();
       } else if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); selected = (selected - 1 + ALL_GAMES.length) % ALL_GAMES.length; updateSelection(); }
-      else if (code === "ArrowDown" || code === "KeyS") { e.preventDefault(); selected = (selected + 4) % ALL_GAMES.length; updateSelection(); }
-      else if (code === "ArrowUp" || code === "KeyW") { e.preventDefault(); selected = (selected - 4 + ALL_GAMES.length) % ALL_GAMES.length; updateSelection(); }
+      else if (code === "ArrowDown" || code === "KeyS") {
+        e.preventDefault();
+        selected = (selected + 4 < ALL_GAMES.length) ? (selected + 4) : (selected % 4);
+        updateSelection();
+      } else if (code === "ArrowUp" || code === "KeyW") {
+        e.preventDefault();
+        if (selected - 4 >= 0) {
+          selected -= 4;
+        } else {
+          const col = selected % 4;
+          selected = col + Math.floor((ALL_GAMES.length - 1 - col) / 4) * 4;
+        }
+        updateSelection();
+      }
       else if (code === "Enter" || code === "Space") { e.preventDefault(); launchGame(selected); }
       else if (code === "KeyR") { e.preventDefault(); launchGame(Math.floor(Math.random() * ALL_GAMES.length)); }
       else if (code === "KeyY") { e.preventDefault(); launchDailyChallenge(); }

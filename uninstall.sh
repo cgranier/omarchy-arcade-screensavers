@@ -16,7 +16,7 @@ if [[ -L "$BIN_DIR/omarchy-launch-screensaver" ]] && [[ "$(readlink -f "$BIN_DIR
 fi
 rm -f "$UWSM_ENV_FILE"
 rm -f "$APPS_DIR/omarchy-arcade.desktop"
-for slug in omarchy-hypr-blocks omarchy-platformer omarchy-o-maze omarchy-kernel-defenders omarchy-kernel-flight omarchy-breakout omarchy-wayland-drift omarchy-symlink-snake omarchy-pinball omarchy-tokyo-drift-3d omarchy-arch-lander omarchy-kernel-command omarchy-wayland-racer omarchy-flight-sim-3d omarchy-pinball-3d omarchy-orbital-station-3d; do
+for slug in omarchy-hypr-blocks omarchy-platformer omarchy-o-maze omarchy-kernel-defenders omarchy-kernel-flight omarchy-breakout omarchy-wayland-drift omarchy-symlink-snake omarchy-pinball omarchy-tokyo-drift-3d omarchy-arch-lander omarchy-kernel-command omarchy-wayland-racer omarchy-flight-sim-3d omarchy-pinball-3d omarchy-orbital-station-3d omarchy-silicon-raid; do
   rm -f "$APPS_DIR/${slug}.desktop"
   rm -rf "$VIBES_ROOT/$slug"
 done

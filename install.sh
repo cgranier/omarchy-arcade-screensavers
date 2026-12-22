@@ -42,7 +42,7 @@ usage() {
 Usage: ./install.sh [--set-default]
 
 Installs the Omarchy Arcade Screensavers pack:
-  - Shared 60fps Wayland/QtMultimedia host, Cabinet Hub & all 16 games -> ~/.local/share/omarchy-arcade-screensavers/
+  - Shared 60fps Wayland/QtMultimedia host, Cabinet Hub & all games -> ~/.local/share/omarchy-arcade-screensavers/
   - Unified CLI & idle rotator -> ~/.local/bin/omarchy-arcade-screensaver
   - Single grouped desktop app icon ("Omarchy Arcade") -> ~/.local/share/applications/omarchy-arcade.desktop
   - Nested "Arcade" submenu folder -> ~/.config/omarchy/extensions/omarchy-menu.jsonc
@@ -134,7 +134,7 @@ cat > "$APPS_DIR/omarchy-arcade.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Omarchy Arcade
-Comment=16 theme-adaptive arcade games & 3D WebGL showcases in one cabinet
+Comment=Theme-adaptive arcade games & 3D WebGL showcases in one cabinet
 Exec=$BIN_DIR/omarchy-arcade-screensaver --cabinet
 Icon=$INSTALL_DIR/icon.svg
 Terminal=false
@@ -188,22 +188,6 @@ elif isinstance(data.get("system.screensaver"), dict):
             "omarchy-arcade-screensaver force",
         )
 
-data["arcade"] = {
-    "icon": "󰊗",
-    "label": "Arcade",
-    "aliases": ["games", "arcade-cabinet"],
-}
-data["arcade.cabinet"] = {
-    "icon": "󰮂",
-    "label": "Arcade Cabinet (All 16)",
-    "action": f"{cli_bin} --cabinet",
-}
-data["arcade.random"] = {
-    "icon": "󰒝",
-    "label": "Random Screensaver",
-    "action": f"{cli_bin} force",
-}
-
 games = []
 for gdir in sorted(games_dir.iterdir()):
     gjson = gdir / "game.json"
@@ -217,6 +201,22 @@ for gdir in sorted(games_dir.iterdir()):
     title = meta.get("title") or slug
     is_3d = bool(meta.get("customHtml"))
     games.append((0 if is_3d else 1, title.lower(), slug, title, is_3d))
+
+data["arcade"] = {
+    "icon": "󰊗",
+    "label": "Arcade",
+    "aliases": ["games", "arcade-cabinet"],
+}
+data["arcade.cabinet"] = {
+    "icon": "󰮂",
+    "label": f"Arcade Cabinet (All {len(games)})",
+    "action": f"{cli_bin} --cabinet",
+}
+data["arcade.random"] = {
+    "icon": "󰒝",
+    "label": "Random Screensaver",
+    "action": f"{cli_bin} force",
+}
 
 for _, _, slug, title, is_3d in sorted(games):
     key = "arcade." + slug.replace("_", "-")

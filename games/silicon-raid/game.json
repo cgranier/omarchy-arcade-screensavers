@@ -1,0 +1,96 @@
+{
+  "slug": "silicon-raid",
+  "vibesSlug": "omarchy-silicon-raid",
+  "title": "Silicon Raid",
+  "subtitle": "VERTICAL MOTHERBOARD SHMUP • OVERCLOCK THE SILICON BUS",
+  "description": "Vertical-scrolling shoot-'em-up flying micro-scale across a live glowing motherboard: Focus-Fire precision, Graze Overclock Surge, 4-tier weapons, Daemon Wingman drones, EMP smart bombs, and 4 unique multi-part IC sector bosses",
+  "inputProfile": "arcade",
+  "stages": [
+    { "idx": 0, "label": "1 NORTHBRIDGE" },
+    { "idx": 1, "label": "2 DDR5 BANKS" },
+    { "idx": 2, "label": "3 VRM CORE" },
+    { "idx": 3, "label": "4 KERNEL DIE" }
+  ],
+  "modules": [
+    {
+      "name": "Mechanics",
+      "file": "engine/mechanics.js",
+      "deps": [],
+      "exports": [
+        "WORLD_HEIGHT", "TOP_BAR_H", "BOT_BAR_H", "ARENA_W", "ARENA_H",
+        "PLAYER_HIT_R", "GRAZE_R", "MAX_WEAPON_LV", "MAX_SHIELDS", "MAX_BOMBS",
+        "BALANCE", "clamp", "makeRng", "palColor", "emitSfx",
+        "spawnBurst", "spawnGrazeSparks", "spawnShockwave", "spawnPopup",
+        "triggerHitstop", "triggerShake", "triggerFlash", "updateEffects", "renderEffects",
+        "spawnTelegraph", "updateTelegraphs", "renderTelegraphs",
+        "getRankInfo", "registerKillScore", "registerGraze", "stepComboAndOverclock",
+        "fireEnemyBullet", "fireAimedSpread", "checkGrazeAndBulletHits",
+        "spawnPickup", "tryDropLoot", "updatePickups", "renderPickups",
+        "applyHitPlayer", "createTelemetryTracker", "recordTelemetrySample", "validateBalanceInvariants"
+      ]
+    },
+    {
+      "name": "Levels",
+      "file": "engine/levels.js",
+      "deps": ["Mechanics"],
+      "exports": [
+        "SECTOR_COUNT", "SECTORS", "getSector",
+        "createLevelState", "resetLevel", "stepLevel",
+        "getHazards", "clearActiveHazards", "evaluateHazardAt", "sampleHazardDanger",
+        "renderBackground", "renderHazards"
+      ]
+    },
+    {
+      "name": "EnemiesAir",
+      "file": "engine/enemies_air.js",
+      "deps": ["Mechanics"],
+      "exports": [
+        "AIR_ARCHETYPES", "resetAirEnemies", "spawnFormation", "spawnAirWave",
+        "updateAirEnemies", "damageAirEnemy", "applyEmpToAir",
+        "getAirTargets", "renderAirEnemies"
+      ]
+    },
+    {
+      "name": "EnemiesGround",
+      "file": "engine/enemies_ground.js",
+      "deps": ["Mechanics"],
+      "exports": [
+        "GROUND_SPECS", "resetGround", "spawnGroundWave", "updateGround",
+        "damageGroundAt", "applyEmpToGround", "getGroundTargets",
+        "checkPlayerHazardHit", "renderGroundLayer"
+      ]
+    },
+    {
+      "name": "Player",
+      "file": "engine/player.js",
+      "deps": ["Mechanics"],
+      "exports": [
+        "PLAYER_SPEED", "FOCUS_SPEED", "POINTER_MAX_SPEED",
+        "createPlayerState", "resetPlayer", "setInput", "setPointer", "clearInputs",
+        "stepPlayer", "stepPlayerBullets", "triggerSmartBomb",
+        "renderPlayerShip", "renderPlayerBullets"
+      ]
+    },
+    {
+      "name": "Bosses",
+      "file": "engine/bosses.js",
+      "deps": ["Mechanics"],
+      "exports": [
+        "BOSS_SPECS", "spawnBoss", "updateBoss", "checkBossHit",
+        "damageBoss", "clearBossHazards", "getBossTargets", "getBossHazards",
+        "drawBoss", "drawBossHud"
+      ]
+    },
+    {
+      "name": "Game",
+      "file": "engine/game.js",
+      "deps": ["Mechanics", "Levels", "EnemiesAir", "EnemiesGround", "Player", "Bosses"],
+      "exports": [
+        "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
+        "setInput", "setPointer", "clearInputs", "triggerDropIn", "toggleManualMode",
+        "restartGame", "nextStage", "generateRandom", "jumpToStage"
+      ]
+    }
+  ],
+  "controlsHtml": "<span class=\"key\">WASD / ↑↓←→</span> or <span class=\"key\">MOUSE</span> Pilot Micro-Fighter &nbsp; <span class=\"key\">Z / HOLD SPACE / CLICK</span> Focus-Fire (Auto-Fire Active) &nbsp; <span class=\"key\">SHIFT</span> EMP Smart Bomb<br><span class=\"key\">1-4</span> Sector &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
+}
