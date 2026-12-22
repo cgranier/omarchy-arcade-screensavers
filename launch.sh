@@ -26,6 +26,10 @@ cabinet_mode=false
 demo_themes=false
 debug_keys=false
 list_games=false
+show_available=false
+install_slugs=""
+install_all=false
+uninstall_slugs=""
 game_slug=""
 theme_name=""
 seed_num=""
@@ -48,21 +52,27 @@ usage() {
   cat <<'EOF'
 Usage: omarchy-arcade-screensaver [force] [options]
 
-Launch a playable, theme-adaptive Omarchy Arcade Screensaver.
+Launch or manage playable, theme-adaptive Omarchy Arcade Screensavers.
 
-Options:
-  --cabinet             Open the 16-Game Omarchy Arcade Cabinet Hub app window
-  --game <slug|random>  Pick a specific game (e.g. hypr-blocks) or random (default: random)
-  --list                List all available arcade screensavers
-  force, --force        Launch even if Omarchy's screensaver toggle is off
-  --windowed            Run in a 1280x720 preview window
-  --play                Immediate playable arcade mode
-  --seed <N>            Deterministic seed
-  --stage <1-9>         Start at specific level / stage
-  --demo-themes         Cycle live through Omarchy themes every 2.8s
-  --theme <name|path>   Test with a specific Omarchy theme (e.g. catppuccin-latte, gruvbox)
-  --debug-keys          Log Qt key events to stdout
-  -h, --help            Show this help
+Play & Screensaver Options:
+  --cabinet               Open the Omarchy Arcade Cabinet Hub app window
+  --game <slug|random>    Pick a specific game (e.g. silicon-raid) or random (default: random)
+  --list                  List installed arcade screensavers
+  force, --force          Launch even if Omarchy's screensaver toggle is off
+  --windowed              Run in a 1280x720 preview window
+  --play                  Immediate playable arcade mode
+  --seed <N>              Deterministic seed
+  --stage <1-9>           Start at specific level / stage
+  --demo-themes           Cycle live through Omarchy themes every 2.8s
+  --theme <name|path>     Test with a specific Omarchy theme (e.g. catppuccin-latte, gruvbox)
+  --debug-keys            Log Qt key events to stdout
+
+Catalog & Expansion Options:
+  --available             Show installed vs. available games in the Omarchy Arcade pack
+  --install <slug[,...]>  Add one or more games to your installation (e.g. --install tokyo-drift-3d)
+  --install-all           Unlock and install all games in the Omarchy Arcade pack
+  --uninstall <slug[,...]> Remove specific installed game(s)
+  -h, --help              Show this help
 EOF
 }
 
@@ -75,10 +85,31 @@ while (($# > 0)); do
     --demo-themes) demo_themes=true ;;
     --debug-keys) debug_keys=true ;;
     --list) list_games=true ;;
+    --available) show_available=true ;;
+    --install-all) install_all=true ;;
+    --install)
+      shift
+      [[ -n "${1:-}" ]] || { echo "Missing value for --install" >&2; exit 1; }
+      install_slugs="${install_slugs:+$install_slugs,}$1"
+      ;;
+    --install=*)
+      install_slugs="${install_slugs:+$install_slugs,}${1#--install=}"
+      ;;
+    --uninstall)
+      shift
+      [[ -n "${1:-}" ]] || { echo "Missing value for --uninstall" >&2; exit 1; }
+      uninstall_slugs="${uninstall_slugs:+$uninstall_slugs,}$1"
+      ;;
+    --uninstall=*)
+      uninstall_slugs="${uninstall_slugs:+$uninstall_slugs,}${1#--uninstall=}"
+      ;;
     --game)
       shift
       [[ -n "${1:-}" ]] || { echo "Missing value for --game" >&2; exit 1; }
       game_slug="$1"
+      ;;
+    --game=*)
+      game_slug="${1#--game=}"
       ;;
     --seed)
       shift
@@ -105,9 +136,88 @@ while (($# > 0)); do
   shift
 done
 
+# Handle expansion / management commands first
+if [[ "$install_all" == "true" ]]; then
+  if [[ -x "$APP_DIR/install.sh" ]]; then
+    exec bash "$APP_DIR/install.sh" --all
+  fi
+  exec bash -c 'curl -fsSL https://raw.githubusercontent.com/cgranier/omarchy-arcade-screensavers/main/install.sh | bash -s -- --all'
+fi
+
+if [[ -n "$install_slugs" ]]; then
+  if [[ -x "$APP_DIR/install.sh" ]]; then
+    exec bash "$APP_DIR/install.sh" --game "$install_slugs"
+  fi
+  exec bash -c 'curl -fsSL https://raw.githubusercontent.com/cgranier/omarchy-arcade-screensavers/main/install.sh | bash -s -- --game "$1"' _ "$install_slugs"
+fi
+
+if [[ -n "$uninstall_slugs" ]]; then
+  if [[ -x "$APP_DIR/uninstall.sh" ]]; then
+    exec bash "$APP_DIR/uninstall.sh" --game "$uninstall_slugs"
+  fi
+  echo "uninstall.sh not found in $APP_DIR" >&2
+  exit 1
+fi
+
+if [[ "$show_available" == "true" ]]; then
+  python3 - "$APP_DIR" <<'PYEOF'
+import json, pathlib, sys
+
+app_dir = pathlib.Path(sys.argv[1])
+installed = set()
+games_dir = app_dir / "games"
+if games_dir.is_dir():
+    for d in games_dir.iterdir():
+        if not d.is_dir():
+            continue
+        if (d / "CanvasHost.qml").is_file():
+            installed.add(d.name)
+        elif (d / "index.html").is_file() and (d / "game.json").is_file():
+            try:
+                if json.loads((d / "game.json").read_text(encoding="utf-8")).get("customHtml"):
+                    installed.add(d.name)
+            except Exception:
+                pass
+
+catalog = []
+cat_file = app_dir / "shared" / "catalog.json"
+if cat_file.is_file():
+    try:
+        catalog = json.loads(cat_file.read_text(encoding="utf-8"))
+    except Exception:
+        catalog = []
+if not catalog and games_dir.is_dir():
+    for d in sorted(games_dir.iterdir()):
+        gj = d / "game.json"
+        if d.is_dir() and gj.is_file():
+            m = json.loads(gj.read_text(encoding="utf-8"))
+            catalog.append({"slug": d.name, "title": m.get("title", d.name), "is3d": bool(m.get("customHtml"))})
+
+inst_items = [c for c in catalog if c["slug"] in installed]
+avail_items = [c for c in catalog if c["slug"] not in installed]
+
+print(f"Omarchy Arcade Catalog ({len(inst_items)}/{len(catalog)} installed)\n")
+if inst_items:
+    print("INSTALLED:")
+    for c in inst_items:
+        kind = "3D WebGL" if c.get("is3d") else "2D Classic"
+        print(f"  [x] {c['slug']:<22} {c['title']:<26} ({kind})")
+if avail_items:
+    print("\nAVAILABLE TO ADD:")
+    for c in avail_items:
+        kind = "3D WebGL" if c.get("is3d") else "2D Classic"
+        print(f"  [ ] {c['slug']:<22} {c['title']:<26} ({kind})")
+    print("\nAdd one:  omarchy-arcade-screensaver --install <slug>")
+    print(f"Add all:  omarchy-arcade-screensaver --install-all  ({len(avail_items)} more games)")
+else:
+    print("\nAll games in the Omarchy Arcade pack are installed!")
+PYEOF
+  exit 0
+fi
+
 mapfile -t available_games < <(discover_games)
 if (( ${#available_games[@]} == 0 )); then
-  echo "No games found in $APP_DIR/games/" >&2
+  echo "No games found in $APP_DIR/games/. Run: omarchy-arcade-screensaver --install-all" >&2
   exit 1
 fi
 
@@ -164,7 +274,19 @@ if [[ -f "$game_qml" ]]; then
 elif [[ -f "$game_html" && -f "$game_dir/game.json" ]] && grep -q '"customHtml"[[:space:]]*:[[:space:]]*true' "$game_dir/game.json"; then
   is_webgl_game=true
 else
-  echo "Unknown game '$game_slug'. Available: ${available_games[*]}" >&2
+  # Check if it's in the catalog but not yet installed for a helpful gateway hint
+  in_catalog=false
+  if [[ -f "$APP_DIR/shared/catalog.json" ]] && grep -q "\"slug\"[[:space:]]*:[[:space:]]*\"$game_slug\"" "$APP_DIR/shared/catalog.json"; then
+    in_catalog=true
+  fi
+  if [[ "$in_catalog" == "true" ]]; then
+    echo "Game '$game_slug' is not installed yet." >&2
+    echo "Install it now: omarchy-arcade-screensaver --install $game_slug" >&2
+    echo "Installed games: ${available_games[*]}" >&2
+  else
+    echo "Unknown game '$game_slug'. Installed: ${available_games[*]}" >&2
+    echo "See full catalog: omarchy-arcade-screensaver --available" >&2
+  fi
   exit 1
 fi
 

@@ -1,12 +1,13 @@
 # Omarchy Arcade Screensavers
 
-A **16-game collection of theme-adaptive, playable arcade screensavers & 3D WebGL showcases** for [Omarchy](https://omarchy.org) (Arch Linux + Hyprland + Quickshell) featuring **Arcade Drop-In Mode**, **4 original 8-bit chiptune soundtracks + 25 SFX + procedural Web Audio 3D synths**, an **automatic idle rotator across all 16 games (12 QML + 4 WebGL 3D)**, and an **Omarchy Game Vibes 16-Game Arcade Cabinet Hub** with a Trophy Shelf, 3-letter arcade initials, Top-5 leaderboards, and Daily Seed challenges.
+A **17-game collection of theme-adaptive, playable arcade screensavers & 3D WebGL showcases** for [Omarchy](https://omarchy.org) (Arch Linux + Hyprland + Quickshell) featuring **Arcade Drop-In Mode**, **4 original 8-bit chiptune soundtracks + 25 SFX + procedural Web Audio 3D synths**, **single-game or full-pack installation**, an **automatic idle rotator across all installed games (13 QML + 4 WebGL 3D)**, and an **Omarchy Game Vibes 17-Game Arcade Cabinet Hub** with a Trophy Shelf, 3-letter arcade initials, Top-5 leaderboards, and Daily Seed challenges.
 
-## The Arcade Lineup (4 Real-Time 3D Showcases + 12 Retro Classics)
+## The Arcade Lineup (4 Real-Time 3D Showcases + 13 Retro Classics)
 
 | Game | Slug | Host / Soundtrack | Description |
 | --- | --- | --- | --- |
-| **Tokyo-Night Drift 3D** *(3D Showcase)* | `tokyo-drift-3d` | WebGL + GLSL + *128 BPM Darkwave* | Rainy Tokyo expressway with custom GLSL wet-asphalt rain ripples, 3D neon skyline, sculpted JDM coupe, Nitro drifts & Auto-AI screensaver. |
+| **Silicon Raid** | `silicon-raid` | QML + Game Vibes • *Arcade Pulse* | Vertical motherboard shoot-'em-up across 4 PCB sectors with 4-tier weapons, Focus-Fire, Daemon wingman drones, EMP bombs & 4 unique multi-part bosses. |
+| **Tokyo-Night Drift 3D** *(3D Showcase)* | `tokyo-drift-3d` | WebGL + GLSL + *128 BPM Darkwave* | Rainy Tokyo expressway with custom GLSL wet-asphalt rain ripples, banked turns, neon tunnels, sculpted JDM coupe, Nitro drifts & Auto-AI screensaver. |
 | **Omarchy Flight Sim 3D** *(3D Showcase)* | `flight-sim-3d` | WebGL + GLSL + *Procedural Synth* | Real 3D procedural canyon terrain, GLSL water reflections, cloud decks, Chase + Glass Cockpit HUD cam, O-Maze warp rings & Canyon Cruiser boss. |
 | **3D Mechanical Pinball** *(3D Showcase)* | `pinball-3d` | WebGL + GLSL + *Procedural Synth* | Lit 3D glass arcade cabinet with chrome steel balls, coiled spring plunger, glowing O-M-A pop bumpers, elevated glass ramp, TILT & 3-ball multiball. |
 | **3D Orbital Station** *(3D Showcase)* | `orbital-station-3d` | WebGL + GLSL + *Procedural Synth* | Procedural GLSL planet with night city lights & Fresnel atmosphere beneath a rotating O-Maze orbital ring station; Drop-In launches your shuttle. |
@@ -47,47 +48,64 @@ A **16-game collection of theme-adaptive, playable arcade screensavers & 3D WebG
 
 ## Features
 
-- **10-Game Arcade Cabinet Hub (`index.html`)**: Full-width **Featured 3D Showcase (`[0]` Tokyo-Night Drift 3D)** above the **`3×3` Classics Grid (`[1]`–`[9]`)**, 2D keyboard navigation (`WASD` / `Arrows`), **Best Score badges** read from `localStorage`, and a live **Theme Preview Switcher** (`Theme: Live/Default`, `Tokyo Night`, `Catppuccin Latte (Light)`, `Gruvbox`, `Everforest`, `Rose Pine`) that syncs into the active game iframe in real time.
-- **3D WebGL + GLSL Showcase (`tokyo-drift-3d`)**: 100% offline Three.js renderer with custom wet-asphalt rain-ripple & O-Maze sky dome shaders, `UnrealBloomPass` lighting tuned for both dark and light palettes, procedural Web Audio darkwave synth & tire/engine audio, and Auto-AI Attract/Screensaver mode.
-- **Live Omarchy Theme Adaptation**: Polls `~/.local/state/omarchy/current/theme/colors.toml` across dark & light themes (`--demo-themes` cycles themes live every 2.8s), and syncs `#palette=...` / `vibes:palette` across all 10 Game Vibes editions.
+- **17-Game Arcade Cabinet Hub (`index.html`)**: 4 **Featured 3D Showcases** + **13 Retro Arcade Classics**, 2D keyboard navigation (`WASD` / `Arrows`), **Best Score badges** read from `localStorage`, a live **Theme Preview Switcher** (`Theme: Live`, `Tokyo Night`, `Catppuccin Latte`, `Gruvbox`, `Everforest`, `Rose Pine`), and **1-click Cabinet Expansion** when you start with a single game.
+- **Single-Game or Full-Pack Installs**: Install just one game to try it out (`--game silicon-raid`), then add more anytime via `omarchy-arcade-screensaver --install <slug>`, `--install-all`, or right from the Arcade Cabinet Hub.
+- **3D WebGL + GLSL Showcases**: 100% offline Three.js renderers with custom wet-asphalt rain-ripple & planet shaders, `UnrealBloomPass` lighting tuned for both dark and light palettes, procedural Web Audio synths, and Auto-AI Attract/Screensaver mode.
+- **Live Omarchy Theme Adaptation**: Polls `~/.local/state/omarchy/current/theme/colors.toml` across dark & light themes (`--demo-themes` cycles themes live every 2.8s), and syncs `#palette=...` / `vibes:palette` across all 17 Game Vibes editions.
 - **Arcade Drop-In Mode**: 100% silent in idle Attract Mode; press **`Space`** or **`Enter`** mid-screensaver to take over as **Player 1** (`PLAYER 1 JOINED!`) with soundtrack & SFX kicking in immediately.
 - **Locked 60fps HiDPI Rendering**: GPU-upscaled `2×` native pixel-art buffer (`smooth: false`) inside a native fullscreen `xdg_toplevel` Wayland window — zero keyboard lag, instant single-`Esc` dismissal.
 - **Native Audio + Game Vibes**: 48kHz stereo PipeWire-native `QtMultimedia` soundtracks & SFX + offline single-file HTML5/WebGL/Web Audio builds for **Omarchy Game Vibes**.
-- **Idle Rotator**: `--set-default` rotates randomly across all **16** installed arcade screensavers (12 QML classics + 4 WebGL 3D showcases) on every idle trigger.
-- **Arcade Cabinet Deluxe**: Built-in **Trophy Shelf (`[T]`)** with 16 unlockable achievements, editable **3-letter arcade initials (`AAA`)**, **Top-5 Leaderboards**, **Daily Seed (`[Y]`)**, and live **Theme Preview Switcher**.
+- **Idle Rotator**: `--set-default` rotates randomly across all installed arcade screensavers on every idle trigger.
+- **Arcade Cabinet Deluxe**: Built-in **Trophy Shelf (`[T]`)** with 17 unlockable achievements, editable **3-letter arcade initials (`AAA`)**, **Top-5 Leaderboards**, **Daily Seed (`[Y]`)**, and live **Theme Preview Switcher**.
 
 ## Install
 
-### Option A — Omarchy Game Vibes Only (16-Game Arcade Cabinet Hub)
-Install directly through stock Omarchy Game Vibes with one command:
+### Option A — Try a Single Game First (Gateway to the Full Cabinet)
+Pick any game by slug (e.g. `silicon-raid`, `tokyo-drift-3d`, `hypr-blocks`) and add more anytime:
 ```bash
-omarchy games vibes install https://github.com/cgranier/omarchy-arcade-screensavers
+curl -fsSL https://raw.githubusercontent.com/cgranier/omarchy-arcade-screensavers/main/install.sh | bash -s -- --game silicon-raid
+```
+Love it? Expand right from the **Omarchy Arcade** Cabinet window (1-click) or the CLI:
+```bash
+omarchy-arcade-screensaver --available                # See installed vs. available games
+omarchy-arcade-screensaver --install tokyo-drift-3d   # Add another game
+omarchy-arcade-screensaver --install-all              # Unlock all 17 games
 ```
 
-### Option B — Full Pack (All 16 Screensavers + Idle Rotator + Native Audio + Individual Game Vibes Tiles)
+### Option B — Full Pack (All 17 Screensavers + Idle Rotator + Native Audio + Game Vibes)
 ```bash
 curl -fsSL https://raw.githubusercontent.com/cgranier/omarchy-arcade-screensavers/main/install.sh | bash -s -- --set-default
 ```
 
-Or from a local clone:
+### Option C — Omarchy Game Vibes Only (17-Game Arcade Cabinet Hub)
 ```bash
-./install.sh                # Install CLI + all 16 screensavers + Game Vibes editions (incl. three.min.js)
-./install.sh --set-default  # Also wire the 16-game arcade rotator as your default Omarchy screensaver
+omarchy games vibes install https://github.com/cgranier/omarchy-arcade-screensavers
 ```
 
-Revert cleanly anytime:
+Or from a local clone:
 ```bash
-./uninstall.sh
+./install.sh --game silicon-raid   # Install a single game (additive; supports comma-separated slugs)
+./install.sh                       # Install CLI + all 17 screensavers + Game Vibes editions
+./install.sh --set-default         # Also wire the arcade rotator as your default Omarchy screensaver
+```
+
+Remove a single game or revert everything cleanly anytime:
+```bash
+omarchy-arcade-screensaver --uninstall silicon-raid   # Remove just one game
+./uninstall.sh                                        # Remove the full pack & restore default screensaver
 ```
 
 ## CLI Usage
 
 ```bash
-omarchy-arcade-screensaver force                        # Launch a random game from all 16 (QML + 3D WebGL)
-omarchy-arcade-screensaver --list                       # List all 16 installed screensavers
+omarchy-arcade-screensaver --cabinet                    # Open the Arcade Cabinet Hub (play or install more games)
+omarchy-arcade-screensaver force                        # Launch a random installed game (QML + 3D WebGL)
+omarchy-arcade-screensaver --list                       # List installed screensavers
+omarchy-arcade-screensaver --available                  # Show full 17-game catalog (installed vs. available)
+omarchy-arcade-screensaver --install tokyo-drift-3d     # Install an additional game
+omarchy-arcade-screensaver --install-all                # Install all 17 games
+omarchy-arcade-screensaver --game silicon-raid --play   # Jump straight into Silicon Raid
 omarchy-arcade-screensaver --game tokyo-drift-3d force  # Launch a 3D WebGL screensaver directly
-omarchy-arcade-screensaver --game flight-sim-3d --play  # Jump straight into 3D Flight Sim
-omarchy-arcade-screensaver --game wayland-racer --play  # Jump straight into Wayland Racer
 omarchy-arcade-screensaver --game hypr-blocks --demo-themes
 ```
 

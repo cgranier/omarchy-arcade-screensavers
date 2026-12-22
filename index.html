@@ -116,21 +116,22 @@
       min-height: 0;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      grid-auto-rows: minmax(82px, auto);
+      grid-auto-rows: minmax(90px, max-content);
       align-content: start;
       overflow-y: auto;
-      padding-right: 4px;
+      padding: 4px 6px 8px 2px;
       gap: clamp(7px, 1vw, 13px);
     }
     @media (max-width: 960px) {
-      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; overflow-y: auto; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     .card {
       position: relative;
       display: flex;
       align-items: center;
       gap: 11px;
-      padding: clamp(7px, 1vw, 12px);
+      min-height: 88px;
+      padding: clamp(8px, 1vw, 12px);
       background: color-mix(in srgb, var(--background) 88%, transparent);
       border: 2px solid color-mix(in srgb, var(--muted) 60%, transparent);
       cursor: pointer;
@@ -152,6 +153,61 @@
       border-color: var(--cyan);
       box-shadow: 0 10px 26px color-mix(in srgb, var(--cyan) 22%, rgba(0,0,0,0.4));
     }
+    .card.available {
+      border-style: dashed;
+      border-color: color-mix(in srgb, var(--muted) 75%, transparent);
+      background: color-mix(in srgb, var(--darker_background) 78%, var(--background));
+      opacity: 0.84;
+    }
+    .card.available img {
+      filter: saturate(0.55) brightness(0.84);
+      transition: filter 0.14s ease;
+    }
+    .card.available:hover, .card.available.selected {
+      opacity: 1;
+      border-style: solid;
+      border-color: var(--cyan);
+      background: color-mix(in srgb, var(--cyan) 13%, var(--background));
+    }
+    .card.available:hover img, .card.available.selected img {
+      filter: none;
+    }
+    .card.installing {
+      border-style: solid;
+      border-color: var(--yellow);
+      cursor: wait;
+      opacity: 1;
+    }
+    .get-badge {
+      font-size: 8.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      letter-spacing: 0.06em;
+      background: color-mix(in srgb, var(--cyan) 18%, var(--lighter_background));
+      border: 1px solid color-mix(in srgb, var(--cyan) 65%, var(--muted));
+      color: var(--cyan);
+    }
+    .card.installing .get-badge {
+      background: color-mix(in srgb, var(--yellow) 18%, var(--lighter_background));
+      border-color: var(--yellow);
+      color: var(--yellow);
+    }
+    .gateway-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 13px;
+      margin-bottom: clamp(7px, 1vh, 11px);
+      border: 1px solid color-mix(in srgb, var(--cyan) 55%, var(--accent));
+      background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, var(--background)), color-mix(in srgb, var(--cyan) 12%, var(--darker_background)));
+      font-size: 11px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .gateway-banner.hidden { display: none; }
+    .gateway-banner strong { color: var(--bright_foreground); letter-spacing: 0.04em; }
+    .gateway-banner .gw-sub { color: var(--foreground); opacity: 0.88; }
     .card img {
       width: clamp(42px, 4.8vw, 60px);
       height: clamp(42px, 4.8vw, 60px);
@@ -437,7 +493,7 @@
         <img src="./icon.svg" alt="Omarchy Arcade">
         <div>
           <h1>OMARCHY ARCADE CABINET</h1>
-          <p>4 Real-Time 3D Showcases • 13 Retro Classics • Live Omarchy Themes</p>
+          <p id="brandSub">4 Real-Time 3D Showcases • 13 Retro Classics • Live Omarchy Themes</p>
         </div>
       </div>
       <div class="header-actions">
@@ -455,6 +511,11 @@
         <button class="btn primary" id="playSelectedBtn" type="button">PLAY [ENTER]</button>
       </div>
     </header>
+
+    <div class="gateway-banner hidden" id="gatewayBanner">
+      <div id="gatewayText"><strong>1 OF 17 GAMES INSTALLED</strong> — <span class="gw-sub">Click any locked cabinet below to install it, or unlock the full collection.</span></div>
+      <button class="btn primary" id="installAllBtn" type="button">+ INSTALL ALL 17</button>
+    </div>
 
     <main class="grid" id="grid"></main>
 
@@ -621,13 +682,15 @@
     ];
 
     const unlockToast = document.getElementById("unlockToast");
+    const unlockToastTitle = unlockToast.querySelector("span");
     const unlockToastText = document.getElementById("unlockToastText");
     let toastTimer = null;
-    function showUnlockToast(msg) {
+    function showUnlockToast(msg, heading) {
+      unlockToastTitle.textContent = heading || "TROPHY UNLOCKED!";
       unlockToastText.textContent = msg;
       unlockToast.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => unlockToast.classList.remove("show"), 3200);
+      toastTimer = setTimeout(() => unlockToast.classList.remove("show"), 3600);
     }
 
     function evaluateTrophies(announce) {
@@ -681,11 +744,146 @@
     const trophyModal = document.getElementById("trophyModal");
     const modalBody = document.getElementById("modalBody");
     const initialsInput = document.getElementById("initialsInput");
+    const brandSub = document.getElementById("brandSub");
+    const gatewayBanner = document.getElementById("gatewayBanner");
+    const gatewayText = document.getElementById("gatewayText");
+    const installAllBtn = document.getElementById("installAllBtn");
+    const playSelectedBtn = document.getElementById("playSelectedBtn");
     initialsInput.value = meta.initials;
 
     let selected = 0;
     let activeSlug = "";
     let modalTab = "trophies";
+    let installedSet = new Set(ALL_GAMES.map((g) => g.slug));
+    let canInstall = false;
+    let installingAll = false;
+    const installingSlugs = new Set();
+    let displayGames = ALL_GAMES.slice();
+
+    function isInstalled(slug) { return installedSet.has(slug); }
+
+    function rebuildDisplayGames() {
+      if (installedSet.size >= ALL_GAMES.length) {
+        displayGames = ALL_GAMES.slice();
+      } else {
+        const inst = ALL_GAMES.filter((g) => isInstalled(g.slug));
+        const avail = ALL_GAMES.filter((g) => !isInstalled(g.slug));
+        displayGames = inst.concat(avail);
+      }
+      if (selected >= displayGames.length) selected = 0;
+      const remaining = ALL_GAMES.length - installedSet.size;
+      if (remaining > 0) {
+        brandSub.textContent = `${installedSet.size} of ${ALL_GAMES.length} Games Installed • Click Any Locked Cabinet to Add Instantly`;
+        gatewayText.innerHTML = `<strong>${installedSet.size} OF ${ALL_GAMES.length} CABINETS INSTALLED</strong> — <span class="gw-sub">${remaining} more arcade game${remaining === 1 ? "" : "s"} &amp; 3D showcase${remaining === 1 ? "" : "s"} ready to add.</span>`;
+        installAllBtn.textContent = installingAll ? "INSTALLING ALL..." : `+ INSTALL ALL ${ALL_GAMES.length}`;
+        installAllBtn.disabled = installingAll;
+        gatewayBanner.classList.remove("hidden");
+      } else {
+        brandSub.textContent = "4 Real-Time 3D Showcases • 13 Retro Classics • Live Omarchy Themes";
+        gatewayBanner.classList.add("hidden");
+      }
+    }
+
+    function syncPlayButton() {
+      const g = displayGames[selected];
+      if (!g) return;
+      if (isInstalled(g.slug)) {
+        playSelectedBtn.textContent = "PLAY [ENTER]";
+      } else if (installingSlugs.has(g.slug) || installingAll) {
+        playSelectedBtn.textContent = "INSTALLING...";
+      } else {
+        playSelectedBtn.textContent = "+ INSTALL [ENTER]";
+      }
+    }
+
+    async function refreshStatus() {
+      if (!isAppWindow) return;
+      try {
+        const r = await fetch("/__status", { cache: "no-store" });
+        if (!r.ok) return;
+        const data = await r.json();
+        if (Array.isArray(data.installed)) {
+          installedSet = new Set(data.installed);
+        }
+        canInstall = Boolean(data.canInstall);
+        rebuildDisplayGames();
+        renderGrid();
+      } catch {}
+    }
+
+    async function installCabinet(slug, title) {
+      if (installingAll || installingSlugs.has(slug)) return;
+      if (!canInstall) {
+        const cmd = `omarchy-arcade-screensaver --install ${slug}`;
+        try { await navigator.clipboard.writeText(cmd); } catch {}
+        showUnlockToast(cmd, "RUN IN TERMINAL TO INSTALL");
+        return;
+      }
+      installingSlugs.add(slug);
+      renderGrid();
+      showUnlockToast(`Downloading ${title}...`, "INSTALLING CABINET");
+      try {
+        const res = await fetch("/__install", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ game: slug })
+        });
+        const data = await res.json();
+        if (Array.isArray(data.installed)) {
+          installedSet = new Set(data.installed);
+        }
+        if (res.ok && data.ok) {
+          rebuildDisplayGames();
+          const newIdx = displayGames.findIndex((g) => g.slug === slug);
+          if (newIdx >= 0) selected = newIdx;
+          showUnlockToast(`${title} ready — press Enter to play!`, "CABINET INSTALLED!");
+        } else {
+          showUnlockToast(data.error || "Install failed", "INSTALL ERROR");
+        }
+      } catch (err) {
+        showUnlockToast("Could not reach local installer", "INSTALL ERROR");
+      } finally {
+        installingSlugs.delete(slug);
+        rebuildDisplayGames();
+        renderGrid();
+      }
+    }
+
+    async function installAllCabinets() {
+      if (installingAll) return;
+      if (!canInstall) {
+        const cmd = "omarchy-arcade-screensaver --install-all";
+        try { await navigator.clipboard.writeText(cmd); } catch {}
+        showUnlockToast(cmd, "RUN IN TERMINAL TO UNLOCK ALL");
+        return;
+      }
+      installingAll = true;
+      rebuildDisplayGames();
+      renderGrid();
+      showUnlockToast(`Installing all ${ALL_GAMES.length} Omarchy Arcade games...`, "UNLOCKING FULL PACK");
+      try {
+        const res = await fetch("/__install", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ all: true })
+        });
+        const data = await res.json();
+        if (Array.isArray(data.installed)) {
+          installedSet = new Set(data.installed);
+        }
+        if (res.ok && data.ok) {
+          showUnlockToast(`All ${ALL_GAMES.length} cabinets are now ready to play!`, "FULL ARCADE UNLOCKED!");
+        } else {
+          showUnlockToast(data.error || "Install failed", "INSTALL ERROR");
+        }
+      } catch {
+        showUnlockToast("Could not reach local installer", "INSTALL ERROR");
+      } finally {
+        installingAll = false;
+        rebuildDisplayGames();
+        renderGrid();
+      }
+    }
 
     function applyPalette(raw) {
       activePalette = raw || {};
@@ -748,19 +946,30 @@
 
     function renderGrid() {
       gridEl.innerHTML = "";
-      ALL_GAMES.forEach((g, i) => {
-        const best = formatBestBadge(g);
+      let classicCounter = 0;
+      displayGames.forEach((g, i) => {
+        const inst = isInstalled(g.slug);
+        const busy = installingAll && !inst || installingSlugs.has(g.slug);
+        const best = inst ? formatBestBadge(g) : "";
+        if (!g.is3d) classicCounter++;
+        const iconPrimary = inst ? `./games/${g.slug}/icon.svg` : `./shared/icons/${g.slug}.svg`;
+        const iconFallback = inst ? `./shared/icons/${g.slug}.svg` : `./games/${g.slug}/icon.svg`;
         const card = document.createElement("button");
         card.type = "button";
-        card.className = "card" + (g.is3d ? " featured-3d" : "") + (i === selected ? " selected" : "");
+        card.className = "card"
+          + (g.is3d ? " featured-3d" : "")
+          + (!inst ? " available" : "")
+          + (busy ? " installing" : "")
+          + (i === selected ? " selected" : "");
         card.innerHTML = `
-          <img src="./games/${g.slug}/icon.svg" alt="${g.title}">
+          <img src="${iconPrimary}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${iconFallback}';}" alt="${g.title}">
           <div class="card-meta">
             <div class="card-top">
               <span class="tag">${g.tag}</span>
               <span class="badges">
-                ${best ? `<span class="best-badge">${best}</span>` : ""}
-                <span class="num">${g.is3d ? "3D" : (i - 3)}</span>
+                ${inst
+                  ? `${best ? `<span class="best-badge">${best}</span>` : ""}<span class="num">${g.is3d ? "3D" : classicCounter}</span>`
+                  : `<span class="get-badge">${busy ? "INSTALLING..." : "+ GET"}</span>`}
               </span>
             </div>
             <h2>${g.title}</h2>
@@ -768,21 +977,32 @@
           </div>
         `;
         card.onmouseenter = () => { selected = i; updateSelection(); };
-        card.onclick = () => launchGame(i);
+        card.onclick = () => activateCard(i);
         gridEl.appendChild(card);
       });
+      syncPlayButton();
     }
 
     function updateSelection() {
       const cards = gridEl.querySelectorAll(".card");
       cards.forEach((el, idx) => el.classList.toggle("selected", idx === selected));
       if (cards[selected]) cards[selected].scrollIntoView({ block: "nearest" });
+      syncPlayButton();
     }
 
-    function launchGame(idx, extraQuery) {
-      const g = ALL_GAMES[idx];
+    function activateCard(idx, extraQuery) {
+      const g = displayGames[idx];
       if (!g) return;
       selected = idx;
+      if (!isInstalled(g.slug)) {
+        installCabinet(g.slug, g.title);
+        return;
+      }
+      launchGame(g, extraQuery);
+    }
+
+    function launchGame(g, extraQuery) {
+      if (!g) return;
       activeSlug = g.slug;
       if (!meta.played.includes(g.slug)) {
         meta.played.push(g.slug);
@@ -806,10 +1026,24 @@
       };
     }
 
+    function launchRandomInstalled() {
+      const pool = displayGames.filter((g) => isInstalled(g.slug));
+      if (!pool.length) return;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const idx = displayGames.indexOf(pick);
+      if (idx >= 0) selected = idx;
+      launchGame(pick);
+    }
+
     function launchDailyChallenge() {
       const seed = dailySeedNumber();
-      const dailyEligible = [0, 4, 5, 1, 13, 14, 15, 16]; // Tokyo3D, Platformer, HyprBlocks, Flight3D, Lander, Cmd, Racer, SiliconRaid
-      const pick = dailyEligible[seed % dailyEligible.length];
+      const dailySlugs = ["tokyo-drift-3d", "platformer", "hypr-blocks", "flight-sim-3d", "arch-lander", "kernel-command", "wayland-racer", "silicon-raid"];
+      let pool = dailySlugs.map((s) => ALL_GAMES.find((g) => g.slug === s)).filter((g) => g && isInstalled(g.slug));
+      if (!pool.length) pool = displayGames.filter((g) => isInstalled(g.slug));
+      if (!pool.length) return;
+      const pick = pool[seed % pool.length];
+      const idx = displayGames.indexOf(pick);
+      if (idx >= 0) selected = idx;
       meta.dailyCount = (meta.dailyCount || 0) + 1;
       saveMeta();
       launchGame(pick, "seed=" + seed);
@@ -873,13 +1107,14 @@
     };
 
     document.getElementById("backBtn").onclick = backToHub;
-    document.getElementById("playSelectedBtn").onclick = () => launchGame(selected);
-    document.getElementById("randomBtn").onclick = () => launchGame(Math.floor(Math.random() * ALL_GAMES.length));
+    playSelectedBtn.onclick = () => activateCard(selected);
+    document.getElementById("randomBtn").onclick = launchRandomInstalled;
     document.getElementById("dailyBtn").onclick = launchDailyChallenge;
     document.getElementById("trophyBtn").onclick = openModal;
     document.getElementById("closeModalBtn").onclick = closeModal;
     document.getElementById("tabTrophies").onclick = () => { modalTab = "trophies"; renderModal(); };
     document.getElementById("tabBoards").onclick = () => { modalTab = "boards"; renderModal(); };
+    installAllBtn.onclick = installAllCabinets;
     trophyModal.onclick = (e) => { if (e.target === trophyModal) closeModal(); };
 
     window.addEventListener("message", (e) => {
@@ -897,25 +1132,27 @@
         return;
       }
       const code = e.code;
+      const total = displayGames.length;
+      const cols = window.innerWidth <= 960 ? 2 : 4;
       if (code === "ArrowRight" || code === "KeyD") {
-        e.preventDefault(); selected = (selected + 1) % ALL_GAMES.length; updateSelection();
-      } else if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); selected = (selected - 1 + ALL_GAMES.length) % ALL_GAMES.length; updateSelection(); }
+        e.preventDefault(); selected = (selected + 1) % total; updateSelection();
+      } else if (code === "ArrowLeft" || code === "KeyA") { e.preventDefault(); selected = (selected - 1 + total) % total; updateSelection(); }
       else if (code === "ArrowDown" || code === "KeyS") {
         e.preventDefault();
-        selected = (selected + 4 < ALL_GAMES.length) ? (selected + 4) : (selected % 4);
+        selected = (selected + cols < total) ? (selected + cols) : (selected % cols);
         updateSelection();
       } else if (code === "ArrowUp" || code === "KeyW") {
         e.preventDefault();
-        if (selected - 4 >= 0) {
-          selected -= 4;
+        if (selected - cols >= 0) {
+          selected -= cols;
         } else {
-          const col = selected % 4;
-          selected = col + Math.floor((ALL_GAMES.length - 1 - col) / 4) * 4;
+          const col = selected % cols;
+          selected = col + Math.floor((total - 1 - col) / cols) * cols;
         }
         updateSelection();
       }
-      else if (code === "Enter" || code === "Space") { e.preventDefault(); launchGame(selected); }
-      else if (code === "KeyR") { e.preventDefault(); launchGame(Math.floor(Math.random() * ALL_GAMES.length)); }
+      else if (code === "Enter" || code === "Space") { e.preventDefault(); activateCard(selected); }
+      else if (code === "KeyR") { e.preventDefault(); launchRandomInstalled(); }
       else if (code === "KeyY") { e.preventDefault(); launchDailyChallenge(); }
       else if (code === "KeyT") { e.preventDefault(); openModal(); }
       else if (code === "Escape" || code === "KeyQ") {
@@ -929,7 +1166,9 @@
     });
 
     evaluateTrophies(false);
+    rebuildDisplayGames();
     renderGrid();
+    refreshStatus();
   })();
   </script>
 </body>

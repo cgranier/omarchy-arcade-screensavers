@@ -62,6 +62,20 @@ def find_browser() -> str:
     return ""
 
 
+def list_installed_games(app_dir: pathlib.Path) -> list[str]:
+    games_dir = app_dir / "games"
+    if not games_dir.is_dir():
+        return []
+    found: list[str] = []
+    for d in sorted(games_dir.iterdir()):
+        if not d.is_dir():
+            continue
+        if (d / "CanvasHost.qml").is_file() or (d / "index.html").is_file():
+            if (d / "game.json").is_file():
+                found.append(d.name)
+    return found
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--app-dir", required=True)
@@ -75,6 +89,7 @@ def main() -> int:
     args = ap.parse_args()
 
     app_dir = pathlib.Path(args.app_dir).resolve()
+    install_script = app_dir / "install.sh"
     if args.cabinet:
         target_html = app_dir / "index.html"
     else:
@@ -96,6 +111,8 @@ def main() -> int:
         "demo_idx": 0,
         "exit_event": threading.Event(),
         "proc": None,
+        "install_lock": threading.Lock(),
+        "installing": False,
     }
 
     if args.demo_themes:
@@ -122,14 +139,18 @@ def main() -> int:
         def log_message(self, format: str, *a) -> None:
             return
 
+        def _send_json(self, code: int, obj: dict) -> None:
+            payload = json.dumps(obj).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(payload)
+
         def do_GET(self) -> None:
             parsed = urllib.parse.urlsplit(self.path)
             if parsed.path == "/__exit":
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Cache-Control", "no-store")
-                self.end_headers()
-                self.wfile.write(b'{"ok":true}')
+                self._send_json(200, {"ok": True})
                 state["exit_event"].set()
                 proc = state.get("proc")
                 if proc and proc.poll() is None:
@@ -139,18 +160,88 @@ def main() -> int:
                         pass
                 return
             if parsed.path == "/__theme":
-                payload = json.dumps(state["palette"]).encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Cache-Control", "no-store")
-                self.end_headers()
-                self.wfile.write(payload)
+                self._send_json(200, state["palette"])
+                return
+            if parsed.path == "/__status":
+                self._send_json(200, {
+                    "installed": list_installed_games(app_dir),
+                    "canInstall": bool(args.cabinet and install_script.is_file()),
+                    "installing": bool(state["installing"]),
+                })
                 return
             super().do_GET()
 
         def do_POST(self) -> None:
-            if urllib.parse.urlsplit(self.path).path == "/__exit":
+            parsed = urllib.parse.urlsplit(self.path)
+            if parsed.path == "/__exit":
                 self.do_GET()
+                return
+            if parsed.path == "/__install":
+                if not args.cabinet or not install_script.is_file():
+                    self._send_json(403, {"ok": False, "error": "Installer unavailable in this mode"})
+                    return
+                try:
+                    length = int(self.headers.get("Content-Length", "0"))
+                except ValueError:
+                    length = 0
+                raw_body = self.rfile.read(min(length, 4096)) if length > 0 else b"{}"
+                try:
+                    req = json.loads(raw_body.decode("utf-8") or "{}")
+                except Exception:
+                    self._send_json(400, {"ok": False, "error": "Invalid JSON body"})
+                    return
+
+                want_all = bool(req.get("all"))
+                slug = str(req.get("game") or "").strip()
+                if not want_all and not re.fullmatch(r"[a-z0-9-]+", slug):
+                    self._send_json(400, {"ok": False, "error": "Invalid game slug"})
+                    return
+
+                if not state["install_lock"].acquire(blocking=False):
+                    self._send_json(409, {
+                        "ok": False,
+                        "error": "Another installation is already running",
+                        "installed": list_installed_games(app_dir),
+                    })
+                    return
+
+                state["installing"] = True
+                try:
+                    cmd = ["bash", str(install_script), "--all" if want_all else "--game"]
+                    if not want_all:
+                        cmd.append(slug)
+                    res = subprocess.run(
+                        cmd,
+                        capture_output=True,
+                        text=True,
+                        timeout=180,
+                        env=os.environ.copy(),
+                    )
+                    installed_now = list_installed_games(app_dir)
+                    if res.returncode != 0:
+                        err_msg = (res.stderr or res.stdout or "Install failed").strip().splitlines()[-1]
+                        self._send_json(500, {
+                            "ok": False,
+                            "error": err_msg[:220],
+                            "installed": installed_now,
+                        })
+                        return
+                    self._send_json(200, {"ok": True, "installed": installed_now})
+                except subprocess.TimeoutExpired:
+                    self._send_json(504, {
+                        "ok": False,
+                        "error": "Installation timed out",
+                        "installed": list_installed_games(app_dir),
+                    })
+                except Exception as exc:
+                    self._send_json(500, {
+                        "ok": False,
+                        "error": str(exc)[:220],
+                        "installed": list_installed_games(app_dir),
+                    })
+                finally:
+                    state["installing"] = False
+                    state["install_lock"].release()
                 return
             self.send_error(405)
 
