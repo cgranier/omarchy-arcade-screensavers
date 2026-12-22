@@ -42,9 +42,10 @@ usage() {
 Usage: ./install.sh [--set-default]
 
 Installs the Omarchy Arcade Screensavers pack:
-  - Shared 60fps Wayland/QtMultimedia host & all games -> ~/.local/share/omarchy-arcade-screensavers/
+  - Shared 60fps Wayland/QtMultimedia host, Cabinet Hub & all 16 games -> ~/.local/share/omarchy-arcade-screensavers/
   - Unified CLI & idle rotator -> ~/.local/bin/omarchy-arcade-screensaver
-  - Desktop app entries -> ~/.local/share/applications/
+  - Single grouped desktop app icon ("Omarchy Arcade") -> ~/.local/share/applications/omarchy-arcade.desktop
+  - Nested "Arcade" submenu folder -> ~/.config/omarchy/extensions/omarchy-menu.jsonc
   - Game Vibes editions -> ~/Games/vibes/<vibesSlug>/
 
 Options:
@@ -87,6 +88,8 @@ for f in "$SCRIPT_DIR"/shared/audio/sfx/*.wav; do
   install -m 0644 "$f" "$INSTALL_DIR/shared/audio/sfx/$(basename "$f")"
 done
 install -m 0755 "$SCRIPT_DIR/launch.sh" "$INSTALL_DIR/launch.sh"
+[[ -f "$SCRIPT_DIR/index.html" ]] && install -m 0644 "$SCRIPT_DIR/index.html" "$INSTALL_DIR/index.html"
+[[ -f "$SCRIPT_DIR/icon.svg" ]] && install -m 0644 "$SCRIPT_DIR/icon.svg" "$INSTALL_DIR/icon.svg"
 ln -sf "$INSTALL_DIR/launch.sh" "$BIN_DIR/omarchy-arcade-screensaver"
 
 for gdir in "$SCRIPT_DIR"/games/*; do
@@ -107,37 +110,133 @@ for gdir in "$SCRIPT_DIR"/games/*; do
   [[ -f "$gdir/index.html" ]] && install -m 0644 "$gdir/index.html" "$vibes_dir/index.html"
   [[ -f "$gdir/icon.svg" ]] && install -m 0644 "$gdir/icon.svg" "$vibes_dir/icon.svg"
 
+  dest="$INSTALL_DIR/games/$slug"
+  mkdir -p "$dest"
+  install -m 0644 "$gdir/game.json" "$dest/game.json"
+  [[ -f "$gdir/index.html" ]] && install -m 0644 "$gdir/index.html" "$dest/index.html"
+  [[ -f "$gdir/icon.svg" ]] && install -m 0644 "$gdir/icon.svg" "$dest/icon.svg"
   if [[ "$has_qml" == "true" ]]; then
-    dest="$INSTALL_DIR/games/$slug"
     mkdir -p "$dest/engine"
     install -m 0644 "$gdir/CanvasHost.qml" "$dest/CanvasHost.qml"
-    install -m 0644 "$gdir/game.json" "$dest/game.json"
     for js in "$gdir"/engine/*.js; do
       [[ -f "$js" ]] || continue
       install -m 0644 "$js" "$dest/engine/$(basename "$js")"
     done
-  else
-    dest="$INSTALL_DIR/games/$slug"
-    mkdir -p "$dest"
-    install -m 0644 "$gdir/game.json" "$dest/game.json"
-    [[ -f "$gdir/index.html" ]] && install -m 0644 "$gdir/index.html" "$dest/index.html"
-    [[ -f "$gdir/icon.svg" ]] && install -m 0644 "$gdir/icon.svg" "$dest/icon.svg"
   fi
 
-  cat > "$APPS_DIR/${vibes_slug}.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=$game_title
-Comment=$game_desc
-Exec=$BIN_DIR/omarchy-arcade-screensaver --game $slug --play
-Icon=$vibes_dir/icon.svg
-Terminal=false
-Categories=Game;ArcadeGame;
-EOF
+  # Remove legacy per-game .desktop clutter so Apps stays clean with one Omarchy Arcade icon
+  rm -f "$APPS_DIR/${vibes_slug}.desktop"
   echo "Installed $slug -> $dest (Game Vibes -> $vibes_dir)"
 done
 
-echo "CLI ready: omarchy-arcade-screensaver [--game <slug|random>] [--list] [force|--play|--windowed|--demo-themes]"
+# Install ONE clean Omarchy Arcade Cabinet app entry in the Apps grid
+cat > "$APPS_DIR/omarchy-arcade.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Omarchy Arcade
+Comment=16 theme-adaptive arcade games & 3D WebGL showcases in one cabinet
+Exec=$BIN_DIR/omarchy-arcade-screensaver --cabinet
+Icon=$INSTALL_DIR/icon.svg
+Terminal=false
+StartupWMClass=omarchy-arcade
+Categories=Game;ArcadeGame;
+Keywords=arcade;games;screensaver;3d;retro;omarchy;
+EOF
+echo "Installed single Apps entry -> $APPS_DIR/omarchy-arcade.desktop"
+
+# Wire nested "Arcade" submenu folder into Omarchy Menu (~/.config/omarchy/extensions/omarchy-menu.jsonc)
+mkdir -p "$MENU_EXT_DIR"
+python3 - "$MENU_EXT_FILE" "$SCRIPT_DIR/games" "$BIN_DIR/omarchy-arcade-screensaver" "$set_default" <<'PYEOF'
+import json, pathlib, re, sys
+
+menu_path = pathlib.Path(sys.argv[1])
+games_dir = pathlib.Path(sys.argv[2])
+cli_bin = sys.argv[3]
+set_default = sys.argv[4] == "true"
+
+def load_jsonc(p: pathlib.Path) -> dict:
+    if not p.is_file():
+        return {}
+    raw = p.read_text(encoding="utf-8", errors="ignore")
+    stripped = re.sub(r'^\s*//[^\n]*(\n|$)', '', raw, flags=re.MULTILINE)
+    stripped = re.sub(r',(\s*[}\]])', r'\1', stripped)
+    if not stripped.strip():
+        return {}
+    try:
+        data = json.loads(stripped)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+data = load_jsonc(menu_path)
+# Drop stale arcade.* keys before regenerating cleanly
+for k in [k for k in list(data.keys()) if k == "arcade" or k.startswith("arcade.")]:
+    del data[k]
+
+# Keep system.screensaver in sync if --set-default or migrating from old platformer hook
+if set_default:
+    data["system.screensaver"] = {
+        "icon": "󱄄",
+        "label": "Screensaver",
+        "action": "omarchy-arcade-screensaver force",
+    }
+elif isinstance(data.get("system.screensaver"), dict):
+    act = str(data["system.screensaver"].get("action", ""))
+    if "omarchy-platformer-screensaver force" in act:
+        data["system.screensaver"]["action"] = act.replace(
+            "omarchy-platformer-screensaver force",
+            "omarchy-arcade-screensaver force",
+        )
+
+data["arcade"] = {
+    "icon": "󰊗",
+    "label": "Arcade",
+    "aliases": ["games", "arcade-cabinet"],
+}
+data["arcade.cabinet"] = {
+    "icon": "󰮂",
+    "label": "Arcade Cabinet (All 16)",
+    "action": f"{cli_bin} --cabinet",
+}
+data["arcade.random"] = {
+    "icon": "󰒝",
+    "label": "Random Screensaver",
+    "action": f"{cli_bin} force",
+}
+
+games = []
+for gdir in sorted(games_dir.iterdir()):
+    gjson = gdir / "game.json"
+    if not gdir.is_dir() or not gjson.is_file():
+        continue
+    try:
+        meta = json.loads(gjson.read_text(encoding="utf-8"))
+    except Exception:
+        continue
+    slug = gdir.name
+    title = meta.get("title") or slug
+    is_3d = bool(meta.get("customHtml"))
+    games.append((0 if is_3d else 1, title.lower(), slug, title, is_3d))
+
+for _, _, slug, title, is_3d in sorted(games):
+    key = "arcade." + slug.replace("_", "-")
+    data[key] = {
+        "icon": "󰆧" if is_3d else "󰊗",
+        "label": title,
+        "action": f"{cli_bin} --game {slug} --play",
+    }
+
+lines = ["{", "  // Managed by omarchy-arcade-screensavers (existing entries preserved)"]
+items = list(data.items())
+for idx, (k, v) in enumerate(items):
+    comma = "," if idx < len(items) - 1 else ""
+    lines.append(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}{comma}")
+lines.append("}")
+menu_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+print(f"Updated Omarchy Menu Arcade folder -> {menu_path} ({len(games)} games)")
+PYEOF
+
+echo "CLI ready: omarchy-arcade-screensaver [--cabinet | --game <slug|random>] [--list] [force|--play|--windowed|--demo-themes]"
 
 if [[ "$set_default" == "true" ]]; then
   mkdir -p "$OVERRIDE_BIN_DIR" "$UWSM_ENV_DIR" "$MENU_EXT_DIR"
@@ -169,20 +268,6 @@ $MARKER_START
 export PATH="\$HOME/.local/share/omarchy-arcade-screensavers/override-bin:\$PATH"
 $MARKER_END
 EOF
-  fi
-
-  if [[ ! -f "$MENU_EXT_FILE" ]]; then
-    cat > "$MENU_EXT_FILE" <<'EOF'
-{
-  // Managed by omarchy-arcade-screensavers
-  "system.screensaver": {"icon":"󱄄","label":"Screensaver","action":"omarchy-arcade-screensaver force"}
-}
-EOF
-  elif grep -Fq "omarchy-platformer-screensaver force" "$MENU_EXT_FILE"; then
-    sed -i 's/omarchy-platformer-screensaver force/omarchy-arcade-screensaver force/g' "$MENU_EXT_FILE"
-  elif ! grep -Fq "omarchy-arcade-screensaver" "$MENU_EXT_FILE"; then
-    echo "Note: $MENU_EXT_FILE already exists; to wire the Omarchy menu entry, set:"
-    echo '  "system.screensaver": {"icon":"󱄄","label":"Screensaver","action":"omarchy-arcade-screensaver force"}'
   fi
 
   echo "Wired Omarchy Arcade Screensaver rotator as default (idle + menu)."

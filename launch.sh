@@ -22,6 +22,7 @@ fi
 force=false
 windowed=false
 play_mode=false
+cabinet_mode=false
 demo_themes=false
 debug_keys=false
 list_games=false
@@ -50,6 +51,7 @@ Usage: omarchy-arcade-screensaver [force] [options]
 Launch a playable, theme-adaptive Omarchy Arcade Screensaver.
 
 Options:
+  --cabinet             Open the 16-Game Omarchy Arcade Cabinet Hub app window
   --game <slug|random>  Pick a specific game (e.g. hypr-blocks) or random (default: random)
   --list                List all available arcade screensavers
   force, --force        Launch even if Omarchy's screensaver toggle is off
@@ -69,6 +71,7 @@ while (($# > 0)); do
     force|--force) force=true ;;
     --windowed) windowed=true ;;
     --play) play_mode=true ;;
+    --cabinet) cabinet_mode=true ;;
     --demo-themes) demo_themes=true ;;
     --debug-keys) debug_keys=true ;;
     --list) list_games=true ;;
@@ -113,6 +116,32 @@ if [[ "$list_games" == "true" ]]; then
   exit 0
 fi
 
+# Resolve theme colors.toml path helper (used by both --cabinet and game launches)
+resolve_theme_file() {
+  local tf="$HOME/.local/state/omarchy/current/theme/colors.toml"
+  if [[ -n "$theme_name" ]]; then
+    if [[ -f "$theme_name" ]]; then
+      tf="$theme_name"
+    elif [[ -f "$HOME/.config/omarchy/themes/$theme_name/colors.toml" ]]; then
+      tf="$HOME/.config/omarchy/themes/$theme_name/colors.toml"
+    elif [[ -f "/usr/share/omarchy/themes/$theme_name/colors.toml" ]]; then
+      tf="/usr/share/omarchy/themes/$theme_name/colors.toml"
+    else
+      echo "Theme not found: $theme_name" >&2
+      exit 1
+    fi
+  fi
+  printf '%s' "$tf"
+}
+
+if [[ "$cabinet_mode" == "true" ]]; then
+  theme_file="$(resolve_theme_file)"
+  exec python3 "$APP_DIR/shared/launch-webgl.py" \
+    --cabinet \
+    --app-dir "$APP_DIR" \
+    --theme-file "$theme_file"
+fi
+
 # Respect Omarchy's screensaver toggle in normal screensaver mode
 if [[ "$force" == "false" && "$windowed" == "false" && "$play_mode" == "false" ]]; then
   if command -v omarchy-toggle-enabled >/dev/null 2>&1 && omarchy-toggle-enabled screensaver-off; then
@@ -140,19 +169,7 @@ else
 fi
 
 # Resolve theme colors.toml path
-theme_file="$HOME/.local/state/omarchy/current/theme/colors.toml"
-if [[ -n "$theme_name" ]]; then
-  if [[ -f "$theme_name" ]]; then
-    theme_file="$theme_name"
-  elif [[ -f "$HOME/.config/omarchy/themes/$theme_name/colors.toml" ]]; then
-    theme_file="$HOME/.config/omarchy/themes/$theme_name/colors.toml"
-  elif [[ -f "/usr/share/omarchy/themes/$theme_name/colors.toml" ]]; then
-    theme_file="/usr/share/omarchy/themes/$theme_name/colors.toml"
-  else
-    echo "Theme not found: $theme_name" >&2
-    exit 1
-  fi
-fi
+theme_file="$(resolve_theme_file)"
 
 scores_file="$HOME/.local/state/omarchy-arcade-screensavers/${game_slug}-scores.json"
 theme_name_file="$HOME/.local/state/omarchy/current/theme.name"

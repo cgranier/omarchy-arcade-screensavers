@@ -65,7 +65,8 @@ def find_browser() -> str:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--app-dir", required=True)
-    ap.add_argument("--game", required=True)
+    ap.add_argument("--game", default="")
+    ap.add_argument("--cabinet", action="store_true")
     ap.add_argument("--theme-file", default="")
     ap.add_argument("--play", action="store_true")
     ap.add_argument("--windowed", action="store_true")
@@ -74,9 +75,15 @@ def main() -> int:
     args = ap.parse_args()
 
     app_dir = pathlib.Path(args.app_dir).resolve()
-    game_html = app_dir / "games" / args.game / "index.html"
-    if not game_html.is_file():
-        print(f"launch-webgl: missing {game_html}", file=sys.stderr)
+    if args.cabinet:
+        target_html = app_dir / "index.html"
+    else:
+        if not args.game:
+            print("launch-webgl: --game or --cabinet is required", file=sys.stderr)
+            return 1
+        target_html = app_dir / "games" / args.game / "index.html"
+    if not target_html.is_file():
+        print(f"launch-webgl: missing {target_html}", file=sys.stderr)
         return 1
 
     browser = find_browser()
@@ -147,8 +154,19 @@ def main() -> int:
                 return
             self.send_error(405)
 
+    class ReusableHTTPServer(http.server.ThreadingHTTPServer):
+        allow_reuse_address = True
+
     handler = functools.partial(ArcadeHandler, directory=str(app_dir))
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    # Cabinet app binds to a fixed loopback port (17419) so localStorage trophies, initials,
+    # and Top-5 leaderboards persist across launches; falls back to an ephemeral port if busy.
+    if args.cabinet:
+        try:
+            server = ReusableHTTPServer(("127.0.0.1", 17419), handler)
+        except OSError:
+            server = ReusableHTTPServer(("127.0.0.1", 0), handler)
+    else:
+        server = ReusableHTTPServer(("127.0.0.1", 0), handler)
     port = server.server_address[1]
 
     srv_thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -156,44 +174,64 @@ def main() -> int:
     poll_thread = threading.Thread(target=theme_poller, daemon=True)
     poll_thread.start()
 
-    query_parts = []
-    if args.play:
-        query_parts.append("mode=play")
-        query_parts.append("screensaver=1")
-    elif not args.windowed and not args.demo_themes:
-        query_parts.append("mode=attract")
-        query_parts.append("screensaver=1")
-    else:
-        query_parts.append("mode=attract")
-        query_parts.append("screensaver=1")
-    if args.seed:
-        query_parts.append(f"seed={urllib.parse.quote(str(args.seed))}")
-
     pal_hash = urllib.parse.quote(json.dumps(state["palette"]), safe="")
-    url = f"http://127.0.0.1:{port}/games/{args.game}/index.html?{'&'.join(query_parts)}#palette={pal_hash}"
-
-    profile_dir = tempfile.mkdtemp(prefix="omarchy-arcade-3d-")
-    cmd = [
-        browser,
-        f"--user-data-dir={profile_dir}",
-        "--incognito",
-        "--disable-extensions",
-        "--disable-component-extensions-with-background-pages",
-        "--disable-default-apps",
-        "--disable-sync",
-        "--password-store=basic",
-        "--no-first-run",
-        "--no-default-browser-check",
-        "--disable-infobars",
-        "--disable-session-crashed-bubble",
-        "--disable-features=Translate,MediaRouter",
-        "--autoplay-policy=no-user-gesture-required",
-        f"--app={url}",
-    ]
-    if args.windowed:
-        cmd.append("--window-size=1280,720")
+    if args.cabinet:
+        url = f"http://127.0.0.1:{port}/index.html?app=1#palette={pal_hash}"
+        profile_dir = str(pathlib.Path.home() / ".local" / "share" / "omarchy-arcade-screensavers" / "cabinet-profile")
+        os.makedirs(profile_dir, exist_ok=True)
+        cleanup_profile = False
+        cmd = [
+            browser,
+            f"--user-data-dir={profile_dir}",
+            "--class=omarchy-arcade",
+            "--disable-extensions",
+            "--disable-component-extensions-with-background-pages",
+            "--disable-default-apps",
+            "--disable-sync",
+            "--password-store=basic",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-infobars",
+            "--disable-session-crashed-bubble",
+            "--disable-features=Translate,MediaRouter",
+            "--autoplay-policy=no-user-gesture-required",
+            "--window-size=1440,900",
+            f"--app={url}",
+        ]
     else:
-        cmd.extend(["--kiosk", "--start-fullscreen"])
+        query_parts = []
+        if args.play:
+            query_parts.append("mode=play")
+            query_parts.append("screensaver=1")
+        else:
+            query_parts.append("mode=attract")
+            query_parts.append("screensaver=1")
+        if args.seed:
+            query_parts.append(f"seed={urllib.parse.quote(str(args.seed))}")
+        url = f"http://127.0.0.1:{port}/games/{args.game}/index.html?{'&'.join(query_parts)}#palette={pal_hash}"
+        profile_dir = tempfile.mkdtemp(prefix="omarchy-arcade-3d-")
+        cleanup_profile = True
+        cmd = [
+            browser,
+            f"--user-data-dir={profile_dir}",
+            "--incognito",
+            "--disable-extensions",
+            "--disable-component-extensions-with-background-pages",
+            "--disable-default-apps",
+            "--disable-sync",
+            "--password-store=basic",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-infobars",
+            "--disable-session-crashed-bubble",
+            "--disable-features=Translate,MediaRouter",
+            "--autoplay-policy=no-user-gesture-required",
+            f"--app={url}",
+        ]
+        if args.windowed:
+            cmd.append("--window-size=1280,720")
+        else:
+            cmd.extend(["--kiosk", "--start-fullscreen"])
 
     def cleanup(*_args) -> None:
         state["exit_event"].set()
@@ -215,7 +253,8 @@ def main() -> int:
         state["exit_event"].set()
         server.shutdown()
         server.server_close()
-        shutil.rmtree(profile_dir, ignore_errors=True)
+        if cleanup_profile:
+            shutil.rmtree(profile_dir, ignore_errors=True)
 
     return 0
 

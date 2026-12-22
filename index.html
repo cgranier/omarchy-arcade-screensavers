@@ -719,6 +719,21 @@
         if (!themeSelect.value) applyPalette(livePalette);
       }
     });
+    const isAppWindow = launchParam("app") === "1";
+    if (isAppWindow) {
+      let lastLiveJson = "";
+      setInterval(() => {
+        fetch("/__theme").then((r) => r.ok ? r.text() : "").then((txt) => {
+          if (txt && txt !== lastLiveJson) {
+            lastLiveJson = txt;
+            try {
+              livePalette = JSON.parse(txt);
+              if (!themeSelect.value) applyPalette(livePalette);
+            } catch {}
+          }
+        }).catch(() => {});
+      }, 1600);
+    }
     themeSelect.onchange = () => {
       const k = themeSelect.value;
       applyPalette(k && PRESET_THEMES[k] ? PRESET_THEMES[k] : livePalette);
@@ -887,7 +902,10 @@
       else if (code === "KeyT") { e.preventDefault(); openModal(); }
       else if (code === "Escape" || code === "KeyQ") {
         e.preventDefault();
-        if (history.length > 1) history.back();
+        if (isAppWindow) {
+          fetch("/__exit").catch(() => {});
+          window.close();
+        } else if (history.length > 1) history.back();
         else window.close();
       }
     });
