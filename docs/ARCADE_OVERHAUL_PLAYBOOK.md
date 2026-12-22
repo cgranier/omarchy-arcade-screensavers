@@ -52,7 +52,7 @@ Ordered by **fun-factor & visual ROI** — biggest leap from current baseline fi
 - [x] **`silicon-raid`** *(v4.3.0)* — 7 modules, 4 unique bosses, Focus-Fire/Graze/Overclock, 3-tier playtested (`test-balance.js`).
 
 ### Wave 1 — High-Impact 2D Action Classics
-- [ ] **`kernel-defenders`** *(currently 1 module, ~2.9k lines)* — Galaga-inspired defender. Huge upside from distinct dive formations, upgradeable OMARCHY bunkers, weapon tiers, and 4 unique Coredump Mothership bosses.
+- [x] **`kernel-defenders`** *(v4.5.0 — 6 modules, `test-balance.js`)* — 4 space sectors, 6 bug archetypes + Commander tractor beams, 3-tier weapons + overdrive capsules + Daemon Wingman, 4 unique multi-part bosses, 3-tier playtested (Casual 60% S1 / Solid 100-100-80-50% / Ace 100% 12-wave, 0% `<15s` hits, bosses 16.8–33.4s).
 - [ ] **`kernel-flight`** *(currently 1 module, ~2.8k lines)* — 2.5D synthwave jet. Add canyon/grid biomes, chained O-Maze warp rings, tactical enemy squadrons, barrel-roll dodge, and distinct Sector Cruiser bosses.
 - [ ] **`wayland-racer`** *(currently 1 module, ~5.1k lines)* — OutRun 2.5D highway. Add branching road forks, distinct biome scenery, smarter traffic/rival AI, drift/slipstream boost, and fairer obstacle cadence.
 - [ ] **`wayland-drift`** *(currently 1 module, ~2.5k lines)* — Zero-G vector asteroids. Add asteroid sector hazards, distinct UFO/hunter archetypes, shield/weapon pickups, and fair spawn-ring protection.

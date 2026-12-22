@@ -10,6 +10,7 @@ Shared.ArcadeCanvas {
     stepGame: Defenders.stepGame,
     renderGame: Defenders.renderGame,
     setInput: Defenders.setInput,
+    setPointer: Defenders.setPointer,
     clearInputs: Defenders.clearInputs,
     triggerDropIn: Defenders.triggerDropIn,
     toggleManualMode: Defenders.toggleManualMode,

@@ -302,7 +302,8 @@ export QML_XHR_ALLOW_FILE_READ=1
 export QML_DISABLE_DISK_CACHE=1
 if [[ "$debug_keys" == "false" ]]; then
   export QT_LOGGING_RULES="qt.multimedia.*=false"
-  export QT_FFMPEG_DECODING_HW_DEVICE_TYPES=""
+  export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="none"
+  export QT_FFMPEG_ENCODING_HW_DEVICE_TYPES="none"
 fi
 
 if [[ "$is_webgl_game" == "true" ]]; then
@@ -350,4 +351,7 @@ if [[ "$debug_keys" == "true" ]]; then
   qml_args+=("--debug-keys")
 fi
 
+if [[ "$debug_keys" == "false" ]]; then
+  exec qml6 "${qml_args[@]}" 2> >(grep -Fv "Failed to open VDPAU backend" >&2 || true)
+fi
 exec qml6 "${qml_args[@]}"
