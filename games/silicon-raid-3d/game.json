@@ -1,0 +1,10 @@
+{
+  "slug": "silicon-raid-3d",
+  "vibesSlug": "omarchy-silicon-raid-3d",
+  "title": "Silicon Raid 3D",
+  "subtitle": "3D WEBGL + GLSL SHMUP • THE 2D GAME UNFOLDS INTO A LIVING CIRCUIT CITY",
+  "description": "Starts as the real 2D Silicon Raid, then the page tilts and every chip, capacitor and RAM stick rises out of it. Fly a circuit-board city you can shoot to pieces: towers topple into each other, volatile capacitors chain, and four colossal bosses shed their armour before they take the district down with them",
+  "customHtml": true,
+  "keysHtml": "<b>MOUSE</b> or <b>W A S D</b> fly <b>SPACE</b> or click: focus fire <b>SHIFT</b> or right click: EMP bomb<br><b>V</b> camera <b>1</b>-<b>4</b> sector <b>R</b> retry <b>M</b> sound <b>TAB</b> autopilot <b>ENTER</b> unfold <b>ESC</b> pause",
+  "controlsHtml": "<span class=\"key\">MOUSE</span> or <span class=\"key\">WASD</span> Fly &nbsp; <span class=\"key\">SPACE</span> Focus Fire &nbsp; <span class=\"key\">SHIFT</span> EMP Bomb &nbsp; <span class=\"key\">V</span> Camera"
+}

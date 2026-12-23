@@ -162,7 +162,7 @@ vibes_slugs=(
   omarchy-kernel-flight omarchy-breakout omarchy-wayland-drift omarchy-symlink-snake
   omarchy-pinball omarchy-tokyo-drift-3d omarchy-arch-lander omarchy-kernel-command
   omarchy-wayland-racer omarchy-flight-sim-3d omarchy-pinball-3d omarchy-orbital-station-3d
-  omarchy-silicon-raid
+  omarchy-silicon-raid omarchy-wayland-drift-3d omarchy-silicon-raid-3d
 )
 if [[ -f "$INSTALL_DIR/shared/catalog.json" ]]; then
   while IFS= read -r vs; do
