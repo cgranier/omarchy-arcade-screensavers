@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Omarchy Arcade Cabinet</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <meta name="description" content="17 theme-adaptive arcade games: 4 real-time 3D WebGL showcases + 13 retro classics for Omarchy Game Vibes">
+  <meta name="description" content="19 theme-adaptive arcade games: 6 real-time 3D WebGL showcases + 13 retro classics for Omarchy Game Vibes">
   <style>
     :root {
       --background: #1a1b26;
@@ -493,7 +493,7 @@
         <img src="./icon.svg" alt="Omarchy Arcade">
         <div>
           <h1>OMARCHY ARCADE CABINET</h1>
-          <p id="brandSub">4 Real-Time 3D Showcases • 13 Retro Classics • Live Omarchy Themes</p>
+          <p id="brandSub">6 Real-Time 3D Showcases • 13 Retro Classics • Live Omarchy Themes</p>
         </div>
       </div>
       <div class="header-actions">
@@ -513,8 +513,8 @@
     </header>
 
     <div class="gateway-banner hidden" id="gatewayBanner">
-      <div id="gatewayText"><strong>1 OF 17 GAMES INSTALLED</strong> — <span class="gw-sub">Click any locked cabinet below to install it, or unlock the full collection.</span></div>
-      <button class="btn primary" id="installAllBtn" type="button">+ INSTALL ALL 17</button>
+      <div id="gatewayText"><strong>1 OF 19 GAMES INSTALLED</strong> — <span class="gw-sub">Click any locked cabinet below to install it, or unlock the full collection.</span></div>
+      <button class="btn primary" id="installAllBtn" type="button">+ INSTALL ALL 19</button>
     </div>
 
     <main class="grid" id="grid"></main>
@@ -563,7 +563,9 @@
   <script>
   (() => {
     const ALL_GAMES = [
-      // Row 1: 4 Real-Time 3D WebGL + GLSL Showcases
+      // 6 Real-Time 3D WebGL + GLSL Showcases
+      { slug: "silicon-raid-3d",    vibesSlug: "omarchy-silicon-raid-3d",    title: "Silicon Raid 3D",       tag: "3D WebGL • Shmup",   is3d: true,  desc: "The 2D game unfolds into a living circuit city: destructible chip towers and RAM canyons, chain-reacting capacitors & four colossal bosses." },
+      { slug: "wayland-drift-3d",   vibesSlug: "omarchy-wayland-drift-3d",   title: "Wayland Drift 3D",      tag: "3D WebGL • Asteroids", is3d: true, desc: "The 2D game tilts off the page into a gas giant's rings: fracturing rock, ion storms, a black hole & the O-Maze core." },
       { slug: "tokyo-drift-3d",     vibesSlug: "omarchy-tokyo-drift-3d",     title: "Tokyo-Night Drift 3D",  tag: "3D WebGL • Drift",    is3d: true,  desc: "Rainy Tokyo expressway with custom GLSL wet asphalt, 3D neon skyline, sculpted coupe & Nitro drifts." },
       { slug: "flight-sim-3d",      vibesSlug: "omarchy-flight-sim-3d",      title: "Omarchy Flight Sim 3D", tag: "3D WebGL • Flight",   is3d: true,  desc: "Real 3D canyon terrain, GLSL water reflections, cloud decks, glass cockpit HUD & O-Maze warp rings." },
       { slug: "pinball-3d",         vibesSlug: "omarchy-pinball-3d",         title: "3D Mechanical Pinball", tag: "3D WebGL • Pinball",  is3d: true,  desc: "Lit 3D glass pinball cabinet with chrome steel balls, spring plunger, O-M-A bumpers & 3-ball multiball." },
@@ -670,6 +672,8 @@
       { id: "flight3d",   icon: "✈", title: "Canyon Ace 3D",      desc: "Score 2,500+ in Omarchy Flight Sim 3D",        check: () => readBestNumber("omarchy-flight-sim-3d") >= 2500 },
       { id: "pinball3d",  icon: "🎱", title: "Chrome Wizard 3D",   desc: "Score 15,000+ in 3D Mechanical Pinball",       check: () => readBestNumber("omarchy-pinball-3d") >= 15000 },
       { id: "orbital3d",  icon: "🛰", title: "Orbit Commander",    desc: "Score 2,500+ in 3D Orbital Station",           check: () => readBestNumber("omarchy-orbital-station-3d") >= 2500 },
+      { id: "drift3d",    icon: "🪐", title: "Third Dimension",    desc: "Score 10,000+ in Wayland Drift 3D",            check: () => readBestNumber("omarchy-wayland-drift-3d") >= 10000 },
+      { id: "silicon3d",  icon: "🏙", title: "Circuit City",       desc: "Score 15,000+ in Silicon Raid 3D",            check: () => readBestNumber("omarchy-silicon-raid-3d") >= 15000 },
       { id: "hypr",       icon: "🧱", title: "Hypr-Stacker",       desc: "Score 2,000+ in Hypr-Blocks",                  check: () => readBestNumber("omarchy-hypr-blocks") >= 2000 },
       { id: "platformer", icon: "⏱", title: "Speed Installer",    desc: "Clear a stage in Omarchy Platformer",          check: () => readBestNumber("omarchy-platformer") >= 1 },
       { id: "omaze",      icon: "👻", title: "Root Access",        desc: "Score 1,500+ in O-Maze Runner",                check: () => readBestNumber("omarchy-o-maze") >= 1500 },
@@ -779,7 +783,7 @@
         installAllBtn.disabled = installingAll;
         gatewayBanner.classList.remove("hidden");
       } else {
-        brandSub.textContent = "4 Real-Time 3D Showcases • 13 Retro Classics • Live Omarchy Themes";
+        brandSub.textContent = "6 Real-Time 3D Showcases • 13 Retro Classics • Live Omarchy Themes";
         gatewayBanner.classList.add("hidden");
       }
     }

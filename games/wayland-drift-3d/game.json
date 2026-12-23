@@ -1,0 +1,10 @@
+{
+  "slug": "wayland-drift-3d",
+  "vibesSlug": "omarchy-wayland-drift-3d",
+  "title": "Wayland Drift 3D",
+  "subtitle": "3D WEBGL + GLSL ASTEROIDS • THE 2D GAME FALLS INTO THE RINGS OF A GAS GIANT",
+  "description": "Starts as the real 2D Wayland Drift, then tilts off the page into a gas giant's rings: fracturing asteroids, ion storms, a lensing black hole and a derelict O-Maze megastructure",
+  "customHtml": true,
+  "keysHtml": "<b>MOUSE</b> or <b>A D ↑ ↓</b> steer <b>W S</b> thrust, brake <b>SPACE</b> fire <b>SHIFT</b> blink <b>C</b> hold to drift<br><b>V</b> camera <b>I</b> invert <b>M</b> sound <b>TAB</b> autopilot <b>ENTER</b> skip intro <b>ESC</b> pause <b>Q</b> leave",
+  "controlsHtml": "<span class=\"key\">MOUSE</span> or <span class=\"key\">A/D ↑/↓</span> Steer &nbsp; <span class=\"key\">W/S</span> Thrust &nbsp; <span class=\"key\">SPACE</span> Fire &nbsp; <span class=\"key\">SHIFT</span> Blink &nbsp; <span class=\"key\">C</span> Drift"
+}

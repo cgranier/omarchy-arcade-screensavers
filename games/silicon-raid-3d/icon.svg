@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <clipPath id="f"><rect width="256" height="256" rx="56"/></clipPath>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050b16"/><stop offset="1" stop-color="#0d4f78"/></linearGradient>
+    <linearGradient id="h" x1="0" x2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset="1" stop-color="#8d97a8"/></linearGradient>
+  </defs>
+  <g clip-path="url(#f)">
+    <rect width="256" height="256" fill="#06101c"/>
+    <rect width="256" height="112" fill="url(#s)"/>
+    <circle cx="128" cy="78" r="50" fill="#0a2236" stroke="#7dcfff" stroke-width="6"/>
+    <path d="M128 78Q134 46 116 34M128 78Q160 70 166 50M128 78Q158 94 172 84M128 78Q122 110 140 122M128 78Q96 86 90 106M128 78Q98 62 84 72" fill="none" stroke="#3aa5dd" stroke-width="13" stroke-linecap="round"/>
+    <path d="M0 40h30v72H0zM36 64h24v48H36zM226 28h30v84h-30zM198 70h22v42h-22z" fill="#1c3550"/>
+    <path d="M15 48v56M241 38v66" stroke="#c9f0ff" stroke-width="5"/>
+    <rect y="112" width="256" height="144" fill="#071a2b"/>
+    <path d="M118 112L96 150 60 176 20 256M138 112l22 38 36 26 40 80M104 112L66 140 0 178M152 112l38 28 66 38M128 112v144" fill="none" stroke="#2d9fe0" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M190 200h44l10 28h-46z" fill="#23272f"/><path d="M12 196h42l-8 28H2z" fill="#ff9e64"/>
+    <path d="M128 122L212 222L152 204L128 214L104 204L44 222Z" fill="url(#h)"/>
+    <path d="M128 124L140 184L128 200L116 184Z" fill="#101625"/>
+    <circle cx="106" cy="212" r="9" fill="#7dfcff"/><circle cx="150" cy="212" r="9" fill="#7dfcff"/>
+  </g>
+</svg>

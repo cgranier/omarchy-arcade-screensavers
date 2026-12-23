@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+"use strict";
+// Plays Wayland Drift 3D in headless Chromium: transition, real keyboard input,
+// every sector and boss, a multi-loop AI campaign, themes, and shader errors.
+// Needs chromium and playwright-core (PLAYWRIGHT_CORE=/path to override).
+const http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert");
+let pw; for (const p of [process.env.PLAYWRIGHT_CORE, "playwright-core", "/usr/lib/node_modules/@playwright/cli/node_modules/playwright-core"]) { try { if (p) { pw = require(p); break; } } catch (_) {} }
+if (!pw) { console.error("playwright-core not found; set PLAYWRIGHT_CORE"); process.exit(2); }
+const ROOT = path.resolve(__dirname, "../..");
+const LIGHT = { mode: "light", background: "#eff1f5", foreground: "#4c4f69", accent: "#1e66f5", red: "#d20f39", cyan: "#04a5e5", magenta: "#8839ef", green: "#40a02b", yellow: "#df8e1d" };
+let exits = 0;
+(async () => {
+  const srv = http.createServer((q, r) => { const u = q.url.split("?")[0]; if (u === "/__exit") { exits++; return r.end("{}"); } if (u === "/__theme") return r.end("{}"); fs.readFile(path.join(ROOT, path.normalize(u)), (e, d) => { r.writeHead(e ? 404 : 200, { "content-type": u.endsWith(".html") ? "text/html" : "text/javascript" }); r.end(d || ""); }); });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const b = await pw.chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium", args: ["--headless=new", "--use-angle=gl", "--enable-gpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] }), errors = [];
+  const open = async (q, pal) => { const p = await b.newPage({ viewport: { width: 640, height: 400 } }); p.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/GPU stall|ReadPixels|Scripts may close only/.test(m.text())) errors.push(m.text().slice(0, 400)); }); p.on("pageerror", (e) => errors.push(String(e.stack))); await p.goto(`http://127.0.0.1:${srv.address().port}/games/wayland-drift-3d/index.html?res=0.4&${q}#palette=${encodeURIComponent(JSON.stringify(pal || {}))}`); return p; };
+  const step = (p, s) => p.evaluate((s) => { for (let i = 0; i < Math.round(s * 60); i++) __wd3.tick(1 / 60); const { G, S, I } = __wd3; return { phase: G.phase, tr: I.tr, yaw: S.yaw, x: S.pos.x, sector: G.sector, bolts: G.bolts.length, warpCd: S.warpCd, drift: S.drift, manual: G.manual, dead: S.dead, shield: G.shield, score: G.score, paused: __wd3.ui.paused, a2d: I.st && I.st.ship.angle }; }, s);
+  try {
+    await Promise.all([(async () => { // 1. a person at the keyboard
+      const p = await open("debug=1&mode=play&seed=3"); await p.waitForFunction(() => window.__wd3); let a = await step(p, .3); assert.equal(a.phase, "flat"); await p.keyboard.down("d"); const c = await step(p, .4); await p.keyboard.up("d"); assert(c.a2d > a.a2d, "D steers the 2D ship");
+      await p.keyboard.press("Enter"); a = await step(p, 1); assert.equal(a.phase, "morph"); await p.keyboard.press("Enter"); a = await step(p, .2); assert.equal(a.phase, "play"); assert(a.manual, "player keeps control");
+      await p.keyboard.down("d"); let z = await step(p, .5); await p.keyboard.up("d"); assert(z.yaw > a.yaw + .3, "D yaws right"); await p.keyboard.down(" "); z = await step(p, .3); await p.keyboard.up(" "); assert(z.bolts > 0, "Space fires"); await p.keyboard.press("Shift"); z = await step(p, .05); assert(z.warpCd > 1, "Shift blinks"); await p.keyboard.down("c"); z = await step(p, .5); await p.keyboard.up("c"); assert(z.drift > .9, "C drifts");
+      await p.keyboard.press("Escape"); assert((await step(p, 0)).paused); await p.keyboard.press("Escape"); assert(!(await step(p, 0)).paused); for (const s of [1, 2, 3, 4]) { await p.keyboard.press(String(s)); z = await step(p, 1); assert.equal(z.sector, s - 1); }
+      await p.evaluate(() => { __wd3.S.inv = 0; __wd3.G.shield = 1; __wd3.G.rocks[0].pos.copy(__wd3.S.pos); }); z = await step(p, 2.2); assert(z.dead, "collision kills at 1 shield"); assert(await p.evaluate(() => document.getElementById("over").classList.contains("show"))); await p.keyboard.press("Space"); z = await step(p, .5); assert(!z.dead && z.shield === 100 && z.score === 0, "restart"); await p.evaluate(() => { __wd3.newRun(3); __wd3.killBoss(); }); await step(p, .5); await p.evaluate(() => __wd3.newRun(1)); z = await step(p, 6); assert.equal(z.sector, 1, "restart cancels the boss-clear timer"); assert(z.score < 1500, "no stray clear bonus"); console.log("ok  keyboard, pause, sectors, death, restart"); await p.close();
+    })(), (async () => { // 2. long AI campaign, simulation only
+      const p = await open("debug=1&mode=attract&seed=21"); await p.waitForFunction(() => window.__wd3); const r = await p.evaluate(async () => { const { G, S, I } = __wd3; __wd3.beginTransition(); __wd3.tick(.016); __wd3.finishIntro(); __wd3.newRun(0); const seen = new Set(); let last = 0, t = 0, longest = 0, sec = 0, bosses = 0; while (t < 1200) { for (let i = 0; i < 300; i++) { __wd3.sim(1 / 30); t += 1 / 30; if (G.sector !== sec) { if (sec === 3 && G.loop) bosses++; sec = G.sector; longest = Math.max(longest, t - last); last = t; } } seen.add(G.sector); if (![S.pos.length(), S.vel.length(), S.yaw, G.score].every(Number.isFinite) || G.rocks.some((k) => !Number.isFinite(k.pos.length()))) throw new Error("NaN at " + t); await new Promise((q) => setTimeout(q)); } return { seen: seen.size, longest: Math.max(longest, t - last) | 0, bosses, best: G.best, rocks: G.rocks.length }; });
+      assert.equal(r.seen, 4); assert(r.longest < 420, "sector softlock: " + r.longest); assert(r.bosses > 0, "boss never beaten"); console.log("ok  20-minute campaign", JSON.stringify(r)); await p.close();
+    })()]);
+    { const p = await open("debug=1&mode=attract&seed=5", LIGHT); await p.waitForFunction(() => window.__wd3); let z; for (let i = 0; i < 30 && (z = await step(p, 1)).phase !== "play"; i++); assert.equal(z.phase, "play", "transition fires by itself"); await p.evaluate(() => __wd3.applyTheme(__wd3.buildPaletteFromRaw({ mode: "dark", background: "#282828", accent: "#fe8019" }))); await step(p, 1); await p.keyboard.press("Space"); assert((await step(p, .1)).manual, "drop-in"); console.log("ok  light theme, live retheme, drop-in"); await p.close(); }
+    { const p = await open("mode=attract&screensaver=1"); await p.waitForTimeout(2500); await p.keyboard.press("x"); await p.waitForTimeout(400); assert.equal(exits, 1, "any key dismisses the screensaver"); console.log("ok  screensaver dismiss"); }
+    assert.deepEqual(errors, []); console.log("ALL PASSED");
+  } finally { await b.close(); srv.close(); }
+})().catch((e) => { console.error("FAILED", e); process.exit(1); });

@@ -12,6 +12,7 @@ Usage:
 import json
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -45,6 +46,9 @@ def build_game(slug: str) -> pathlib.Path:
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     if meta.get("customHtml"):
         out_path = game_dir / "index.html"
+        bundler = game_dir / "build.py"  # showcases with split sources bundle themselves
+        if bundler.is_file():
+            subprocess.run([sys.executable, str(bundler)], check=True)
         if not out_path.is_file():
             raise FileNotFoundError(f"Missing custom HTML {out_path}")
         print(f"Verified custom HTML {out_path} ({out_path.stat().st_size:,} bytes)")
