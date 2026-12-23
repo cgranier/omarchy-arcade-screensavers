@@ -53,7 +53,7 @@ Ordered by **fun-factor & visual ROI** — biggest leap from current baseline fi
 
 ### Wave 1 — High-Impact 2D Action Classics
 - [x] **`kernel-defenders`** *(v4.5.0 — 6 modules, `test-balance.js`)* — 4 space sectors, 6 bug archetypes + Commander tractor beams, 3-tier weapons + overdrive capsules + Daemon Wingman, 4 unique multi-part bosses, 3-tier playtested (Casual 60% S1 / Solid 100-100-80-50% / Ace 100% 12-wave, 0% `<15s` hits, bosses 16.8–33.4s).
-- [ ] **`kernel-flight`** *(currently 1 module, ~2.8k lines)* — 2.5D synthwave jet. Add canyon/grid biomes, chained O-Maze warp rings, tactical enemy squadrons, barrel-roll dodge, and distinct Sector Cruiser bosses.
+- [x] **`kernel-flight`** *(v4.6.0 — 6 modules, `test-balance.js`)* — 4 distinct 2.5D vector biomes, chained O-Maze warp rings, auto-lock Homing Missiles, Barrel-Roll plasma deflection, 4 unique multi-part Sector Cruiser bosses, 3-tier playtested (Casual 70% S1 / Solid 100-100-90-80% / Ace 90% 4-sector, 0% `<15s` hits, bosses 18.4–23.5s).
 - [ ] **`wayland-racer`** *(currently 1 module, ~5.1k lines)* — OutRun 2.5D highway. Add branching road forks, distinct biome scenery, smarter traffic/rival AI, drift/slipstream boost, and fairer obstacle cadence.
 - [ ] **`wayland-drift`** *(currently 1 module, ~2.5k lines)* — Zero-G vector asteroids. Add asteroid sector hazards, distinct UFO/hunter archetypes, shield/weapon pickups, and fair spawn-ring protection.
 

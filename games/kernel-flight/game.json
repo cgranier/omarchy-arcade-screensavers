@@ -2,19 +2,78 @@
   "slug": "kernel-flight",
   "vibesSlug": "omarchy-kernel-flight",
   "title": "Kernel Flight",
-  "subtitle": "2.5D RETRO VECTOR FLIGHT SIM • O-MAZE WARP RINGS",
-  "description": "Pilot a neon vector jet over a synthwave horizon, thread Omarchy O-Maze warp rings, and blast bug drones",
+  "subtitle": "2.5D SYNTHWAVE VECTOR FLIGHT SIM • LOCK-ON MISSILES & 4 CRUISER BOSSES",
+  "description": "Pilot a neon vector jet across 4 distinct 2.5D biomes, thread chained O-Maze warp rings, barrel-roll deflect plasma shots, lock homing missiles onto tactical squadrons, and destroy 4 unique multi-part Sector Cruiser bosses",
   "inputProfile": "arcade",
+  "stages": [
+    { "idx": 0, "label": "1 NEON DUSK" },
+    { "idx": 1, "label": "2 CANYON" },
+    { "idx": 2, "label": "3 ORBITAL" },
+    { "idx": 3, "label": "4 MATRIX" }
+  ],
   "modules": [
+    {
+      "name": "Mechanics",
+      "file": "engine/mechanics.js",
+      "deps": [],
+      "exports": [
+        "WORLD_HEIGHT", "TOP_BAR_H", "BOT_BAR_H", "FOV", "JET_Z", "MAX_Z", "MIN_Z",
+        "MAX_SHIELD", "MAX_WEAPON_LV", "BALANCE",
+        "clamp", "makeRng", "palColor", "project3D", "worldToEffectOffset", "emitSfx",
+        "spawnBurst", "spawnShockwave", "spawnPopup",
+        "triggerHitstop", "triggerShake", "triggerFlash",
+        "updateEffects", "renderEffects", "getRankInfo",
+        "bumpStreak", "stepStreak", "registerKillScore", "registerRingClear", "registerGraze",
+        "fireEnemyShot", "applyJetDamage", "createTelemetry", "recordTelemetry"
+      ]
+    },
+    {
+      "name": "Biomes",
+      "file": "engine/biomes.js",
+      "deps": ["Mechanics"],
+      "exports": [
+        "SECTORS", "getSector", "createBiomeState", "updateBiome",
+        "renderBiomeBackdrop", "renderBiomeGround", "renderObstacle"
+      ]
+    },
+    {
+      "name": "Squadrons",
+      "file": "engine/squadrons.js",
+      "deps": ["Mechanics"],
+      "exports": [
+        "ENEMY_SPECS", "spawnEncounter", "spawnBossEscorts",
+        "updateWorldObjects", "damageObject", "getTargetObjects",
+        "renderWorldObjects", "renderEnemyShots"
+      ]
+    },
+    {
+      "name": "Jet",
+      "file": "engine/jet.js",
+      "deps": ["Mechanics"],
+      "exports": [
+        "createJetState", "resetJet", "setInput", "setPointer", "clearInputs",
+        "stepJet", "stepPlayerProjectiles", "renderJet", "renderProjectiles", "renderReticle"
+      ]
+    },
+    {
+      "name": "Bosses",
+      "file": "engine/bosses.js",
+      "deps": ["Mechanics"],
+      "exports": [
+        "BOSS_SPECS", "spawnBoss", "updateBoss", "checkBossProjectileHit",
+        "getBossTargets", "getBossDangerZones", "renderBoss", "renderBossHud"
+      ]
+    },
     {
       "name": "Game",
       "file": "engine/game.js",
+      "deps": ["Mechanics", "Biomes", "Squadrons", "Jet", "Bosses"],
       "exports": [
         "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
-        "setInput", "clearInputs", "triggerDropIn", "toggleManualMode",
+        "setInput", "setPointer", "clearInputs", "triggerDropIn", "toggleManualMode",
         "restartGame", "nextStage", "generateRandom", "jumpToStage"
       ]
     }
   ],
-  "controlsHtml": "<span class=\"key\">WASD</span> or <span class=\"key\">Arrows</span> Pitch &amp; Bank &nbsp; <span class=\"key\">SPACE</span> Vulcan Cannon &nbsp; <span class=\"key\">SHIFT</span> Barrel Roll &nbsp; <span class=\"key\">I</span> Invert Y<br><span class=\"key\">1-4</span> Sector &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Autopilot &nbsp; <span class=\"key\">ESC</span> Pause"
+  "controlsHtml": "<span class=\"key\">WASD / Arrows</span> or <span class=\"key\">MOUSE</span> Pitch &amp; Bank &nbsp; <span class=\"key\">SPACE / CLICK</span> Vulcan &amp; Lock-On &nbsp; <span class=\"key\">SHIFT</span> Barrel Roll &amp; Missiles &nbsp; <span class=\"key\">I</span> Invert Y<br><span class=\"key\">1-4</span> Sector &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Autopilot &nbsp; <span class=\"key\">ESC</span> Pause"
 }

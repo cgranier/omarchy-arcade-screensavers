@@ -10,6 +10,7 @@ Shared.ArcadeCanvas {
     stepGame: Flight.stepGame,
     renderGame: Flight.renderGame,
     setInput: Flight.setInput,
+    setPointer: Flight.setPointer,
     clearInputs: Flight.clearInputs,
     triggerDropIn: Flight.triggerDropIn,
     toggleManualMode: Flight.toggleManualMode,
