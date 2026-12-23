@@ -10,6 +10,7 @@ Shared.ArcadeCanvas {
     stepGame: Racer.stepGame,
     renderGame: Racer.renderGame,
     setInput: Racer.setInput,
+    setPointer: Racer.setPointer,
     clearInputs: Racer.clearInputs,
     triggerDropIn: Racer.triggerDropIn,
     toggleManualMode: Racer.toggleManualMode,
