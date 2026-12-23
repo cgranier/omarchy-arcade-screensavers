@@ -154,6 +154,9 @@ mkdir -p "$INSTALL_DIR/shared/audio/sfx" "$INSTALL_DIR/shared/icons" "$INSTALL_D
 if [[ -f "$SCRIPT_DIR/shared/launch-webgl.py" ]]; then
   install -m 0755 "$SCRIPT_DIR/shared/launch-webgl.py" "$INSTALL_DIR/shared/launch-webgl.py"
 fi
+if [[ -f "$SCRIPT_DIR/shared/sync-omarchy-menu.py" ]]; then
+  install -m 0755 "$SCRIPT_DIR/shared/sync-omarchy-menu.py" "$INSTALL_DIR/shared/sync-omarchy-menu.py"
+fi
 
 install -m 0644 "$SCRIPT_DIR/shared/ArcadeCanvas.qml" "$INSTALL_DIR/shared/ArcadeCanvas.qml"
 install -m 0644 "$SCRIPT_DIR/shared/ArcadeAudio.qml" "$INSTALL_DIR/shared/ArcadeAudio.qml"
@@ -268,111 +271,17 @@ EOF
 echo "Installed single Apps entry -> $APPS_DIR/omarchy-arcade.desktop"
 
 # Wire nested "Arcade" submenu folder into Omarchy Menu from actually installed games
+# (lossless, comment-preserving, fail-closed JSONC sync)
 mkdir -p "$MENU_EXT_DIR"
-python3 - "$MENU_EXT_FILE" "$INSTALL_DIR/games" "$INSTALL_DIR/shared/catalog.json" "$BIN_DIR/omarchy-arcade-screensaver" "$set_default" <<'PYEOF'
-import json, pathlib, re, sys
-
-menu_path = pathlib.Path(sys.argv[1])
-installed_dir = pathlib.Path(sys.argv[2])
-catalog_path = pathlib.Path(sys.argv[3])
-cli_bin = sys.argv[4]
-set_default = sys.argv[5] == "true"
-
-def load_jsonc(p: pathlib.Path) -> dict:
-    if not p.is_file():
-        return {}
-    raw = p.read_text(encoding="utf-8", errors="ignore")
-    stripped = re.sub(r'^\s*//[^\n]*(\n|$)', '', raw, flags=re.MULTILINE)
-    stripped = re.sub(r',(\s*[}\]])', r'\1', stripped)
-    if not stripped.strip():
-        return {}
-    try:
-        data = json.loads(stripped)
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
-
-data = load_jsonc(menu_path)
-for k in [k for k in list(data.keys()) if k == "arcade" or k.startswith("arcade.")]:
-    del data[k]
-
-if set_default:
-    data["system.screensaver"] = {
-        "icon": "󱄄",
-        "label": "Screensaver",
-        "action": "omarchy-arcade-screensaver force",
-    }
-elif isinstance(data.get("system.screensaver"), dict):
-    act = str(data["system.screensaver"].get("action", ""))
-    if "omarchy-platformer-screensaver force" in act:
-        data["system.screensaver"]["action"] = act.replace(
-            "omarchy-platformer-screensaver force",
-            "omarchy-arcade-screensaver force",
-        )
-
-games = []
-for gdir in sorted(installed_dir.iterdir()):
-    gjson = gdir / "game.json"
-    if not gdir.is_dir() or not gjson.is_file():
-        continue
-    try:
-        meta = json.loads(gjson.read_text(encoding="utf-8"))
-    except Exception:
-        continue
-    slug = gdir.name
-    title = meta.get("title") or slug
-    is_3d = bool(meta.get("customHtml"))
-    games.append((0 if is_3d else 1, title.lower(), slug, title, is_3d))
-
-total_catalog = len(games)
-if catalog_path.is_file():
-    try:
-        total_catalog = max(total_catalog, len(json.loads(catalog_path.read_text(encoding="utf-8"))))
-    except Exception:
-        pass
-
-remaining = max(0, total_catalog - len(games))
-
-data["arcade"] = {
-    "icon": "󰊗",
-    "label": "Arcade",
-    "aliases": ["games", "arcade-cabinet"],
-}
-data["arcade.cabinet"] = {
-    "icon": "󰮂",
-    "label": f"Arcade Cabinet (All {len(games)})" if remaining == 0 else f"Arcade Cabinet ({len(games)}/{total_catalog} Installed)",
-    "action": f"{cli_bin} --cabinet",
-}
-data["arcade.random"] = {
-    "icon": "󰒝",
-    "label": "Random Screensaver" if len(games) > 1 else "Screensaver Mode",
-    "action": f"{cli_bin} force",
-}
-
-for _, _, slug, title, is_3d in sorted(games):
-    key = "arcade." + slug.replace("_", "-")
-    data[key] = {
-        "icon": "󰆧" if is_3d else "󰊗",
-        "label": title,
-        "action": f"{cli_bin} --game {slug} --play",
-    }
-
-if remaining > 0:
-    data["arcade.get-more"] = {
-        "icon": "󰐕",
-        "label": f"Get More Games ({remaining} Available)",
-        "action": f"{cli_bin} --cabinet",
-    }
-
-lines = ["{", "  // Managed by omarchy-arcade-screensavers (existing entries preserved)"]
-items = list(data.items())
-for idx, (k, v) in enumerate(items):
-    comma = "," if idx < len(items) - 1 else ""
-    lines.append(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}{comma}")
-lines.append("}")
-menu_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-print(f"Updated Omarchy Menu Arcade folder -> {menu_path} ({len(games)}/{total_catalog} installed)")
-PYEOF
+sync_args=(
+  "sync"
+  "--menu-file" "$MENU_EXT_FILE"
+  "--installed-dir" "$INSTALL_DIR/games"
+  "--catalog" "$INSTALL_DIR/shared/catalog.json"
+  "--cli-bin" "$BIN_DIR/omarchy-arcade-screensaver"
+)
+[[ "$set_default" == "true" ]] && sync_args+=("--set-default")
+python3 "$INSTALL_DIR/shared/sync-omarchy-menu.py" "${sync_args[@]}"
 
 if [[ "$set_default" == "true" ]]; then
   mkdir -p "$OVERRIDE_BIN_DIR" "$UWSM_ENV_DIR" "$MENU_EXT_DIR"

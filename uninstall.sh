@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR=""
+if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
+
 INSTALL_DIR="$HOME/.local/share/omarchy-arcade-screensavers"
 BIN_DIR="$HOME/.local/bin"
 APPS_DIR="$HOME/.local/share/applications"
@@ -8,6 +13,14 @@ VIBES_ROOT="$HOME/Games/vibes"
 UWSM_ENV_FILE="$HOME/.config/uwsm/env.d/omarchy-arcade-screensavers.conf"
 MENU_EXT_FILE="$HOME/.config/omarchy/extensions/omarchy-menu.jsonc"
 BASH_PROFILE="$HOME/.bash_profile"
+
+resolve_menu_helper() {
+  if [[ -f "$INSTALL_DIR/shared/sync-omarchy-menu.py" ]]; then
+    printf '%s' "$INSTALL_DIR/shared/sync-omarchy-menu.py"
+  elif [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/shared/sync-omarchy-menu.py" ]]; then
+    printf '%s' "$SCRIPT_DIR/shared/sync-omarchy-menu.py"
+  fi
+}
 
 requested_games=()
 
@@ -49,6 +62,8 @@ while (($# > 0)); do
   shift
 done
 
+MENU_HELPER="$(resolve_menu_helper)"
+
 if (( ${#requested_games[@]} > 0 )); then
   for slug in "${requested_games[@]}"; do
     gdir="$INSTALL_DIR/games/$slug"
@@ -70,90 +85,26 @@ if (( ${#requested_games[@]} > 0 )); then
   fi
 
   if (( remaining > 0 )); then
-    # Sync Omarchy Menu Arcade folder to reflect remaining installed games
-    if [[ -f "$MENU_EXT_FILE" ]]; then
-      python3 - "$MENU_EXT_FILE" "$INSTALL_DIR/games" "$INSTALL_DIR/shared/catalog.json" "$BIN_DIR/omarchy-arcade-screensaver" <<'PYEOF'
-import json, pathlib, re, sys
-
-menu_path = pathlib.Path(sys.argv[1])
-installed_dir = pathlib.Path(sys.argv[2])
-catalog_path = pathlib.Path(sys.argv[3])
-cli_bin = sys.argv[4]
-
-raw = menu_path.read_text(encoding="utf-8", errors="ignore")
-stripped = re.sub(r'^\s*//[^\n]*(\n|$)', '', raw, flags=re.MULTILINE)
-stripped = re.sub(r',(\s*[}\]])', r'\1', stripped)
-data = {}
-if stripped.strip():
-    try:
-        parsed = json.loads(stripped)
-        if isinstance(parsed, dict):
-            data = parsed
-    except Exception:
-        data = {}
-
-for k in [k for k in list(data.keys()) if k == "arcade" or k.startswith("arcade.")]:
-    del data[k]
-
-games = []
-for gdir in sorted(installed_dir.iterdir()):
-    gjson = gdir / "game.json"
-    if not gdir.is_dir() or not gjson.is_file():
-        continue
-    try:
-        meta = json.loads(gjson.read_text(encoding="utf-8"))
-    except Exception:
-        continue
-    slug = gdir.name
-    title = meta.get("title") or slug
-    is_3d = bool(meta.get("customHtml"))
-    games.append((0 if is_3d else 1, title.lower(), slug, title, is_3d))
-
-total_catalog = len(games)
-if catalog_path.is_file():
-    try:
-        total_catalog = max(total_catalog, len(json.loads(catalog_path.read_text(encoding="utf-8"))))
-    except Exception:
-        pass
-rem = max(0, total_catalog - len(games))
-
-data["arcade"] = {"icon": "󰊗", "label": "Arcade", "aliases": ["games", "arcade-cabinet"]}
-data["arcade.cabinet"] = {
-    "icon": "󰮂",
-    "label": f"Arcade Cabinet (All {len(games)})" if rem == 0 else f"Arcade Cabinet ({len(games)}/{total_catalog} Installed)",
-    "action": f"{cli_bin} --cabinet",
-}
-data["arcade.random"] = {
-    "icon": "󰒝",
-    "label": "Random Screensaver" if len(games) > 1 else "Screensaver Mode",
-    "action": f"{cli_bin} force",
-}
-for _, _, slug, title, is_3d in sorted(games):
-    data["arcade." + slug.replace("_", "-")] = {
-        "icon": "󰆧" if is_3d else "󰊗",
-        "label": title,
-        "action": f"{cli_bin} --game {slug} --play",
-    }
-if rem > 0:
-    data["arcade.get-more"] = {
-        "icon": "󰐕",
-        "label": f"Get More Games ({rem} Available)",
-        "action": f"{cli_bin} --cabinet",
-    }
-
-lines = ["{", "  // Managed by omarchy-arcade-screensavers (existing entries preserved)"]
-items = list(data.items())
-for i, (k, v) in enumerate(items):
-    comma = "," if i < len(items) - 1 else ""
-    lines.append(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}{comma}")
-lines.append("}")
-menu_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-PYEOF
+    if [[ -f "$MENU_EXT_FILE" && -n "$MENU_HELPER" ]]; then
+      python3 "$MENU_HELPER" sync \
+        --menu-file "$MENU_EXT_FILE" \
+        --installed-dir "$INSTALL_DIR/games" \
+        --catalog "$INSTALL_DIR/shared/catalog.json" \
+        --cli-bin "$BIN_DIR/omarchy-arcade-screensaver"
     fi
     echo "Updated Omarchy Arcade ($remaining game(s) remaining)."
     exit 0
   fi
   echo "No games remaining; removing Omarchy Arcade pack cleanly..."
+fi
+
+# Clean Omarchy Menu Arcade entries FIRST (before removing $INSTALL_DIR/shared/sync-omarchy-menu.py)
+if [[ -f "$MENU_EXT_FILE" ]]; then
+  if [[ -n "$MENU_HELPER" ]]; then
+    python3 "$MENU_HELPER" remove --menu-file "$MENU_EXT_FILE"
+  else
+    echo "Warning: menu sync helper not found; leaving $MENU_EXT_FILE untouched to prevent data loss." >&2
+  fi
 fi
 
 # Collect any dynamic vibesSlugs before deleting $INSTALL_DIR
@@ -188,37 +139,6 @@ done
 
 if [[ -f "$BASH_PROFILE" ]] && grep -Fq "# >>> omarchy-arcade-screensavers >>>" "$BASH_PROFILE"; then
   sed -i '/# >>> omarchy-arcade-screensavers >>>/,/# <<< omarchy-arcade-screensavers <<</d' "$BASH_PROFILE"
-fi
-
-if [[ -f "$MENU_EXT_FILE" ]]; then
-  python3 - "$MENU_EXT_FILE" <<'PYEOF'
-import json, pathlib, re, sys
-p = pathlib.Path(sys.argv[1])
-raw = p.read_text(encoding="utf-8", errors="ignore")
-stripped = re.sub(r'^\s*//[^\n]*(\n|$)', '', raw, flags=re.MULTILINE)
-stripped = re.sub(r',(\s*[}\]])', r'\1', stripped)
-if stripped.strip():
-    try:
-        data = json.loads(stripped)
-    except Exception:
-        data = {}
-    if isinstance(data, dict):
-        for k in list(data.keys()):
-            if k == "arcade" or k.startswith("arcade."):
-                del data[k]
-            elif isinstance(data[k], dict) and "omarchy-arcade-screensaver" in str(data[k].get("action", "")):
-                del data[k]
-        if data:
-            lines = ["{"]
-            items = list(data.items())
-            for i, (k, v) in enumerate(items):
-                comma = "," if i < len(items) - 1 else ""
-                lines.append(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}{comma}")
-            lines.append("}")
-            p.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        else:
-            p.unlink(missing_ok=True)
-PYEOF
 fi
 
 echo "Uninstalled Omarchy Arcade Screensavers and restored default Omarchy screensaver."
