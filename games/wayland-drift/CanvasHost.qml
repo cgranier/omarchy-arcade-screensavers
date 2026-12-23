@@ -10,6 +10,7 @@ Shared.ArcadeCanvas {
     stepGame: Drift.stepGame,
     renderGame: Drift.renderGame,
     setInput: Drift.setInput,
+    setPointer: Drift.setPointer,
     clearInputs: Drift.clearInputs,
     triggerDropIn: Drift.triggerDropIn,
     toggleManualMode: Drift.toggleManualMode,

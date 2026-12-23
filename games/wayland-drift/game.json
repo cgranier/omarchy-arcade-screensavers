@@ -2,19 +2,80 @@
   "slug": "wayland-drift",
   "vibesSlug": "omarchy-wayland-drift",
   "title": "Wayland Drift",
-  "subtitle": "VECTOR ASTEROIDS • NEWTONIAN THRUST + HYPERSPACE WARP",
-  "description": "Drift in a sleek vector ship around the Omarchy O-Maze core, blasting splitting X11 bloat asteroids and Clock UFOs",
+  "subtitle": "ZERO-G VECTOR ASTEROIDS • SAFE BLINK-WARP, HUNTERS & 4 VECTOR BOSSES",
+  "description": "Pilot a Zero-G vector fighter across 4 deep-space sectors with telegraphed Ion Arcs, Gravity Pulses, chain-exploding volatile rocks, Clock UFOs & Hunter Darts, collision-avoiding Blink-Warp, and 4 multi-part vector bosses",
   "inputProfile": "arcade",
+  "stages": [
+    { "idx": 0, "label": "1 DEBRIS BELT" },
+    { "idx": 1, "label": "2 ION STORM" },
+    { "idx": 2, "label": "3 GRAVITY WELL" },
+    { "idx": 3, "label": "4 RING-0 CORE" }
+  ],
   "modules": [
+    {
+      "name": "Mechanics",
+      "file": "engine/mechanics.js",
+      "deps": [],
+      "exports": [
+        "WORLD_HEIGHT", "TOP_BAR_H", "BOT_BAR_H", "ARENA_W", "ARENA_H",
+        "SHIP_HIT_R", "GRAZE_R", "MAX_LIVES", "MAX_WEAPON_LV", "BALANCE",
+        "clamp", "wrapX", "wrapY", "wrapDelta", "wrapDist",
+        "getSectorIdx", "getLoopCount", "makeRng", "palColor", "emitSfx",
+        "spawnBurst", "spawnShockwave", "spawnPopup", "spawnTelegraph",
+        "triggerHitstop", "triggerShake", "triggerFlash",
+        "updateEffects", "renderTelegraphs", "renderEffects", "getRankInfo",
+        "registerKillScore", "registerGraze", "stepCombo",
+        "fireEnemyBullet", "spawnPowerup", "applyShipDamage",
+        "createTelemetry", "recordTelemetry"
+      ]
+    },
+    {
+      "name": "Sectors",
+      "file": "engine/sectors.js",
+      "deps": ["Mechanics"],
+      "exports": [
+        "SECTORS", "getSector", "createSectorState", "resetSectorHazards",
+        "updateSector", "getSectorHazardZones", "renderSectorBackdrop", "renderSectorHazards"
+      ]
+    },
+    {
+      "name": "Asteroids",
+      "file": "engine/asteroids.js",
+      "deps": ["Mechanics"],
+      "exports": [
+        "ROCK_SPECS", "spawnWaveEntities", "spawnBossDebris", "spawnBossHunters",
+        "updateAsteroidsAndHunters", "damageRock", "damageHunter", "damageMine",
+        "getThreatTargets", "renderAsteroidsAndHunters"
+      ]
+    },
+    {
+      "name": "Ship",
+      "file": "engine/ship.js",
+      "deps": ["Mechanics"],
+      "exports": [
+        "createShipState", "resetShip", "setInput", "setPointer", "clearInputs",
+        "stepShip", "stepPlayerBullets", "renderShip", "renderBullets"
+      ]
+    },
+    {
+      "name": "Bosses",
+      "file": "engine/bosses.js",
+      "deps": ["Mechanics"],
+      "exports": [
+        "BOSS_SPECS", "spawnBoss", "updateBoss", "checkBossBulletHit",
+        "getBossTargets", "getBossDangerZones", "renderBoss", "renderBossHud"
+      ]
+    },
     {
       "name": "Game",
       "file": "engine/game.js",
+      "deps": ["Mechanics", "Sectors", "Asteroids", "Ship", "Bosses"],
       "exports": [
         "createGame", "loadSavedScores", "setThemeName", "stepGame", "renderGame",
-        "setInput", "clearInputs", "triggerDropIn", "toggleManualMode",
+        "setInput", "setPointer", "clearInputs", "triggerDropIn", "toggleManualMode",
         "restartGame", "nextStage", "generateRandom", "jumpToStage"
       ]
     }
   ],
-  "controlsHtml": "<span class=\"key\">A/D</span> or <span class=\"key\">←/→</span> Rotate &nbsp; <span class=\"key\">W/↑</span> Thrust &nbsp; <span class=\"key\">SPACE</span> Fire &nbsp; <span class=\"key\">SHIFT</span> Warp<br><span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
+  "controlsHtml": "<span class=\"key\">A/D</span> or <span class=\"key\">←/→</span> or <span class=\"key\">MOUSE</span> Aim &nbsp; <span class=\"key\">W/↑</span> Thrust &nbsp; <span class=\"key\">S/↓</span> Brake &nbsp; <span class=\"key\">SPACE / CLICK</span> Fire &nbsp; <span class=\"key\">SHIFT</span> Safe Warp<br><span class=\"key\">1-4</span> Sector &nbsp; <span class=\"key\">R</span> Reset &nbsp; <span class=\"key\">M</span> Sound &nbsp; <span class=\"key\">TAB</span> Auto-AI &nbsp; <span class=\"key\">ESC</span> Pause"
 }

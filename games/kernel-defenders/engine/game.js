@@ -642,11 +642,11 @@ function renderGame(ctx, width, height, state, pal) {
   ctx.globalAlpha = pal.isLight ? 0.86 : 0.80;
   ctx.fillRect(0, WORLD_HEIGHT - Mechanics.BOT_BAR_H, viewW, Mechanics.BOT_BAR_H);
   ctx.globalAlpha = 1;
-  ctx.font = "bold 7px monospace";
+  ctx.font = viewW < 460 ? "bold 6px monospace" : "bold 6.5px monospace";
   ctx.textAlign = "center";
   if (state.manualMode) {
     ctx.fillStyle = pal.fg;
-    ctx.fillText("[A/D / MOUSE] STRAFE  [SPACE] FIRE  [SHIFT] DASH  [M] SOUND  [R] RESET  [TAB] AI  [ESC] QUIT", viewW * 0.5, WORLD_HEIGHT - 4);
+    ctx.fillText("[A/D] STRAFE  [SPACE] FIRE  [SHIFT] DASH  [1-4] SECTOR  [M] SOUND  [TAB] AI  [ESC] QUIT", viewW * 0.5, WORLD_HEIGHT - 4);
   } else if (state.showAttractHint) {
     ctx.fillStyle = pal.fg;
     ctx.globalAlpha = 0.70 + 0.30 * Math.sin(state.time * 3.0);
