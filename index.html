@@ -105,6 +105,11 @@
       border-color: color-mix(in srgb, var(--cyan) 65%, var(--muted));
       color: var(--cyan);
     }
+    .btn.install-btn {
+      border-color: color-mix(in srgb, var(--green) 70%, var(--muted));
+      color: var(--green);
+    }
+    .hidden { display: none !important; }
     .btn.primary {
       background: var(--accent);
       color: var(--darker_background);
@@ -465,6 +470,106 @@
     .lb-score { color: var(--green); font-weight: 800; }
     .lb-date { color: var(--muted); font-size: 10px; }
 
+    .install-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .install-card {
+      border: 1px solid var(--muted);
+      background: color-mix(in srgb, var(--background) 88%, transparent);
+      padding: 12px 14px;
+    }
+    .install-card.featured {
+      border-color: color-mix(in srgb, var(--green) 70%, var(--muted));
+      background: color-mix(in srgb, var(--green) 8%, var(--background));
+    }
+    .install-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .install-card h3 {
+      font-size: 12px;
+      color: var(--bright_foreground);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .install-card .install-tag {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border: 1px solid color-mix(in srgb, var(--green) 65%, var(--muted));
+      color: var(--green);
+      background: var(--lighter_background);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+    .install-card p {
+      font-size: 11px;
+      color: var(--foreground);
+      opacity: 0.86;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+    .install-cmd-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .install-cmd {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      background: var(--darker_background);
+      border: 1px solid color-mix(in srgb, var(--muted) 70%, transparent);
+      color: var(--cyan);
+      font-family: inherit;
+      font-size: 11px;
+      line-height: 1.4;
+      overflow-x: auto;
+      white-space: nowrap;
+      user-select: all;
+    }
+    .install-copy {
+      flex-shrink: 0;
+      min-width: 78px;
+    }
+    .install-copy.copied {
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .install-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+      font-size: 11px;
+      color: var(--foreground);
+      flex-wrap: wrap;
+    }
+    .install-links {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .install-links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 700;
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .install-links a:hover {
+      color: var(--bright_foreground);
+      border-bottom-color: var(--bright_foreground);
+    }
+
     .unlock-toast {
       position: fixed;
       bottom: 20px;
@@ -505,6 +610,7 @@
           <option value="everforest">Everforest</option>
           <option value="rose-pine">Rose Pine</option>
         </select>
+        <button class="btn install-btn hidden" id="installBtn" type="button">↓ OMARCHY [I]</button>
         <button class="btn trophy-btn" id="trophyBtn" type="button">★ TROPHIES [T]</button>
         <button class="btn daily-btn" id="dailyBtn" type="button">DAILY SEED [Y]</button>
         <button class="btn" id="randomBtn" type="button">RANDOM [R]</button>
@@ -526,6 +632,7 @@
         <span class="key">T</span> Trophies &amp; Initials &nbsp;
         <span class="key">Y</span> Daily Seed &nbsp;
         <span class="key">R</span> Random &nbsp;
+        <span id="installFooterKey" class="hidden"><span class="key">I</span> Install on Omarchy &nbsp;</span>
         <span class="key">ESC</span> Exit
       </div>
       <div class="credit" id="creditLine">Player: OMR • Built by @cgranier with Neon</div>
@@ -552,6 +659,16 @@
         <button class="btn" id="tabBoards" type="button">TOP-5 LEADERBOARDS</button>
       </div>
       <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="installModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>↓ INSTALL ON OMARCHY LINUX</h2>
+        <button class="btn" id="closeInstallBtn" type="button">CLOSE [ESC]</button>
+      </div>
+      <div class="modal-body" id="installModalBody"></div>
     </div>
   </div>
 
@@ -748,6 +865,10 @@
     const trophyModal = document.getElementById("trophyModal");
     const modalBody = document.getElementById("modalBody");
     const initialsInput = document.getElementById("initialsInput");
+    const installBtn = document.getElementById("installBtn");
+    const installFooterKey = document.getElementById("installFooterKey");
+    const installModal = document.getElementById("installModal");
+    const installModalBody = document.getElementById("installModalBody");
     const brandSub = document.getElementById("brandSub");
     const gatewayBanner = document.getElementById("gatewayBanner");
     const gatewayText = document.getElementById("gatewayText");
@@ -927,6 +1048,13 @@
       }
     });
     const isAppWindow = launchParam("app") === "1";
+    const isHostedWeb = /^https?:$/.test(location.protocol)
+      && !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)
+      && !isAppWindow;
+    if (isHostedWeb) {
+      installBtn.classList.remove("hidden");
+      installFooterKey.classList.remove("hidden");
+    }
     if (isAppWindow) {
       let lastLiveJson = "";
       setInterval(() => {
@@ -1093,12 +1221,91 @@
     }
 
     function openModal() {
+      installModal.classList.remove("open");
       evaluateTrophies(false);
       trophyModal.classList.add("open");
       renderModal();
     }
     function closeModal() {
       trophyModal.classList.remove("open");
+      hubEl.focus();
+    }
+
+    function renderInstallModal() {
+      const sel = displayGames[selected] || ALL_GAMES[0];
+      const cmds = [
+        {
+          featured: true,
+          tag: "Game Vibes",
+          title: "19-Game Arcade Cabinet (Omarchy Game Vibes)",
+          desc: "Installs the entire 19-game Arcade Cabinet directly into Omarchy Game Vibes — offline, theme-adaptive, with Silicon Raid 3D ready at tile #1.",
+          cmd: "omarchy games vibes install https://github.com/cgranier/omarchy-arcade-screensavers",
+        },
+        {
+          featured: false,
+          tag: "Single Game",
+          title: `Try Just ${sel.title}`,
+          desc: `Installs only ${sel.title} (Game Vibes + screensaver CLI) — expand to the rest of the cabinet anytime in one click.`,
+          cmd: `curl -fsSL https://arcade.cgranier.com/install.sh | bash -s -- --game ${sel.slug}`,
+        },
+        {
+          featured: false,
+          tag: "Full Pack",
+          title: "All 19 Games + Idle Screensaver Rotator",
+          desc: "Installs all 19 games (6 WebGL 3D showcases + 13 retro classics), native audio, Omarchy Menu folder, and sets the arcade rotator as your screensaver.",
+          cmd: "curl -fsSL https://arcade.cgranier.com/install.sh | bash -s -- --set-default",
+        },
+      ];
+      installModalBody.innerHTML = `<div class="install-stack">${cmds.map((c, idx) => `
+        <div class="install-card${c.featured ? " featured" : ""}">
+          <div class="install-card-head">
+            <h3>${c.title}</h3>
+            <span class="install-tag">${c.tag}</span>
+          </div>
+          <p>${c.desc}</p>
+          <div class="install-cmd-row">
+            <code class="install-cmd" id="installCmd${idx}">${c.cmd}</code>
+            <button class="btn install-copy" type="button" data-copy-idx="${idx}">COPY</button>
+          </div>
+        </div>`).join("")}</div>
+        <div class="install-foot">
+          <span>Runs 100% offline on Omarchy (Arch + Hyprland + Quickshell) and adapts live to your desktop theme.</span>
+          <div class="install-links">
+            <a href="https://github.com/cgranier/omarchy-arcade-screensavers" target="_blank" rel="noopener">GitHub Repo ↗</a>
+            <a href="https://omarchy.org" target="_blank" rel="noopener">Omarchy ↗</a>
+          </div>
+        </div>`;
+      installModalBody.querySelectorAll("[data-copy-idx]").forEach((btn) => {
+        btn.onclick = async () => {
+          const i = Number(btn.getAttribute("data-copy-idx"));
+          const text = cmds[i].cmd;
+          let ok = false;
+          try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+          if (!ok) {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try { ok = document.execCommand("copy"); } catch {}
+            ta.remove();
+          }
+          btn.textContent = ok ? "COPIED ✓" : "SELECT";
+          btn.classList.toggle("copied", ok);
+          if (ok) showUnlockToast(cmds[i].title, "COMMAND COPIED TO CLIPBOARD");
+          setTimeout(() => { btn.textContent = "COPY"; btn.classList.remove("copied"); }, 1800);
+        };
+      });
+    }
+
+    function openInstallModal() {
+      trophyModal.classList.remove("open");
+      renderInstallModal();
+      installModal.classList.add("open");
+    }
+    function closeInstallModal() {
+      installModal.classList.remove("open");
       hubEl.focus();
     }
 
@@ -1116,10 +1323,13 @@
     document.getElementById("dailyBtn").onclick = launchDailyChallenge;
     document.getElementById("trophyBtn").onclick = openModal;
     document.getElementById("closeModalBtn").onclick = closeModal;
+    installBtn.onclick = openInstallModal;
+    document.getElementById("closeInstallBtn").onclick = closeInstallModal;
     document.getElementById("tabTrophies").onclick = () => { modalTab = "trophies"; renderModal(); };
     document.getElementById("tabBoards").onclick = () => { modalTab = "boards"; renderModal(); };
     installAllBtn.onclick = installAllCabinets;
     trophyModal.onclick = (e) => { if (e.target === trophyModal) closeModal(); };
+    installModal.onclick = (e) => { if (e.target === installModal) closeInstallModal(); };
 
     window.addEventListener("message", (e) => {
       if (e && e.data && e.data.type === "arcade:back") backToHub();
@@ -1133,6 +1343,10 @@
       }
       if (trophyModal.classList.contains("open")) {
         if (e.code === "Escape" || e.code === "KeyT") { e.preventDefault(); closeModal(); }
+        return;
+      }
+      if (installModal.classList.contains("open")) {
+        if (e.code === "Escape" || e.code === "KeyI") { e.preventDefault(); closeInstallModal(); }
         return;
       }
       const code = e.code;
@@ -1159,6 +1373,7 @@
       else if (code === "KeyR") { e.preventDefault(); launchRandomInstalled(); }
       else if (code === "KeyY") { e.preventDefault(); launchDailyChallenge(); }
       else if (code === "KeyT") { e.preventDefault(); openModal(); }
+      else if (code === "KeyI") { e.preventDefault(); openInstallModal(); }
       else if (code === "Escape" || code === "KeyQ") {
         e.preventDefault();
         if (isAppWindow) {
