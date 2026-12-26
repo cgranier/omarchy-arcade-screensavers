@@ -1146,6 +1146,10 @@
       launchGame(g, extraQuery);
     }
 
+    const OWN_PAGE = ["silicon-raid-3d"];
+    // Coming back from such a page: scores and trophies may have changed
+    window.addEventListener("pageshow", (e) => { if (e.persisted) { evaluateTrophies(true); renderGrid(); } });
+
     function launchGame(g, extraQuery) {
       if (!g) return;
       activeSlug = g.slug;
@@ -1158,6 +1162,13 @@
         hashParts.push("palette=" + encodeURIComponent(JSON.stringify(activePalette)));
       }
       const q = extraQuery ? ("?cabinet=1&" + extraQuery) : "?cabinet=1";
+      // On a phone, a game that is also an app of its own opens as its own page,
+      // so its address and its "Save to phone" are the game's and not the arcade's
+      if (OWN_PAGE.includes(g.slug) && location.protocol === "https:" && isHostedWeb && matchMedia("(pointer:coarse)").matches) {
+        activeSlug = "";
+        location.href = `./games/${g.slug}/${extraQuery ? "?" + extraQuery : ""}#${hashParts.join("&")}`;
+        return;
+      }
       hubEl.classList.add("hidden");
       stageEl.classList.add("active");
       gameFrame.src = `./games/${g.slug}/index.html${q}#${hashParts.join("&")}`;

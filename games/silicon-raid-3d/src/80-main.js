@@ -9,7 +9,7 @@ function pause(on) { ui.paused = on; $("pause").classList.toggle("show", on); Ga
 let told = false; function tellCabinet() { const on = ui.wantManual && !ui.paused && !G.over; if (on === told) return; told = on; if (window.parent !== window && launchParam("cabinet") === "1") window.parent.postMessage({ type: "arcade:playing", on }, "*"); }
 // Hosted over https and not inside the arcade: installable, and playable offline
 if (location.protocol === "https:" && window.parent === window && !isSS) {
-  addEventListener("webapp:change", () => { $("btnSave").hidden = !(window.WebApp && WebApp.offer); document.body.classList.toggle("app", !!window.WebApp && WebApp.standalone); });
+  addEventListener("webapp:change", () => { $("btnSave").hidden = !(window.WebApp && WebApp.offer); document.body.classList.toggle("app", !!window.WebApp && WebApp.standalone && launchParam("cabinet") !== "1"); });
   $("btnSave").onclick = () => { const how = WebApp.install(); if (how) $("btnSave").textContent = how.replace("\n", " "); };
   const s = document.createElement("script"); s.src = "../../webapp.js"; Object.assign(s.dataset, { manifest: "manifest.webmanifest", icon: "app-icons/apple-touch-icon.png", title: "Silicon Raid", color: "#020c17", bar: "black-translucent", keep: "../../shared/three.min.js" }); document.head.appendChild(s);
 }
