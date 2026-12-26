@@ -1,10 +1,10 @@
 // Makes a hosted page installable as an app and playable offline. Loaded only
 // over https; local Omarchy installs never request it. The page names itself:
-// <script src="webapp.js" data-manifest data-icon data-title data-color data-keep>
+// <script src="webapp.js" data-manifest data-icon data-title data-bar data-keep>
 (() => {
   const me = document.currentScript, d = me.dataset, root = new URL("./", me.src), add = (tag, a) => { const e = document.createElement(tag); Object.assign(e, a); document.head.appendChild(e); };
   add("link", { rel: "manifest", href: d.manifest }); add("link", { rel: "apple-touch-icon", href: d.icon });
-  for (const [name, content] of [["theme-color", d.color], ["apple-mobile-web-app-capable", "yes"], ["apple-mobile-web-app-title", d.title], ["apple-mobile-web-app-status-bar-style", d.bar || "black"]]) add("meta", { name, content });
+  for (const [name, content] of [["apple-mobile-web-app-capable", "yes"], ["apple-mobile-web-app-title", d.title], ["apple-mobile-web-app-status-bar-style", d.bar || "black"]]) add("meta", { name, content });
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const standalone = navigator.standalone === true || ["standalone", "fullscreen", "minimal-ui"].some((m) => matchMedia(`(display-mode:${m})`).matches);
   let ask = null; const tell = () => dispatchEvent(new Event("webapp:change"));

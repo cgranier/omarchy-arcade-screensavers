@@ -47,3 +47,7 @@ function pad(id, down, up) { const b = $(id); b.addEventListener("touchstart", (
 pad("tEmp", () => { if (steering()) Game.setInput(G.st, "secondary", true); }, () => Game.setInput(G.st, "secondary", false));
 pad("tCam", () => { if (steering() && G.phase === "play") nextCam(); });
 pad("tPause", () => { if (steering()) pause(true); });
+// Phones hide their status bar and address bar while playing (iPhones cannot).
+// Leaving full screen, usually with the back gesture, pauses.
+function goFull() { const e = document.documentElement; if (!touchUi || window.parent !== window || document.fullscreenElement || !e.requestFullscreen || matchMedia("(display-mode:fullscreen)").matches) return; try { const p = e.requestFullscreen({ navigationUI: "hide" }); if (p) p.catch(() => {}); } catch (_) {} }
+document.addEventListener("fullscreenchange", () => { dropFingers(); if (!document.fullscreenElement && steering()) pause(true); });

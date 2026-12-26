@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e0e14">
   <title>Omarchy Arcade Cabinet</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <meta name="description" content="19 theme-adaptive arcade games: 6 real-time 3D WebGL showcases + 13 retro classics for Omarchy Game Vibes">
@@ -1065,7 +1066,7 @@
       saveBtn.onclick = () => { const how = WebApp.install(); if (how) showUnlockToast(how, "SAVE TO PHONE"); };
       const s = document.createElement("script");
       s.src = "./webapp.js";
-      Object.assign(s.dataset, { manifest: "./manifest.webmanifest", icon: "./app-icons/apple-touch-icon.png", title: "Arcade", color: "#0e0e14" });
+      Object.assign(s.dataset, { manifest: "./manifest.webmanifest", icon: "./app-icons/apple-touch-icon.png", title: "Arcade" });
       document.head.appendChild(s);
     }
     if (isAppWindow) {

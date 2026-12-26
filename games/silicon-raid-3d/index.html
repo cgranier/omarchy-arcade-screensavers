@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#020c17">
 <title>Silicon Raid 3D</title>
 <style>
 :root{--bg:#05182e;--dbg:#020c17;--fg:#eef2f7;--acc:#faa968;--cy:#8cd;--rd:#f64}
@@ -9840,13 +9841,17 @@ function pad(id, down, up) { const b = $(id); b.addEventListener("touchstart", (
 pad("tEmp", () => { if (steering()) Game.setInput(G.st, "secondary", true); }, () => Game.setInput(G.st, "secondary", false));
 pad("tCam", () => { if (steering() && G.phase === "play") nextCam(); });
 pad("tPause", () => { if (steering()) pause(true); });
+// Phones hide their status bar and address bar while playing (iPhones cannot).
+// Leaving full screen, usually with the back gesture, pauses.
+function goFull() { const e = document.documentElement; if (!touchUi || window.parent !== window || document.fullscreenElement || !e.requestFullscreen || matchMedia("(display-mode:fullscreen)").matches) return; try { const p = e.requestFullscreen({ navigationUI: "hide" }); if (p) p.catch(() => {}); } catch (_) {} }
+document.addEventListener("fullscreenchange", () => { dropFingers(); if (!document.fullscreenElement && steering()) pause(true); });
 
 // =================================================================== main
 const isSS = launchParam("screensaver") === "1", bootMode = launchParam("mode") || "", boot = performance.now(), DEBUG = launchParam("debug") === "1"; let leaving = false;
 try { G.best = Number((JSON.parse(localStorage.getItem(KEY + ":scores")) || {}).bestScore) || 0; } catch (_) {}
 function leave() { if (leaving) return; leaving = true; if (ui.wantManual) saveBest(); if (isSS) { try { fetch("/__exit").catch(() => {}); } catch (_) {} try { window.close(); } catch (_) {} return; } leaveToGameVibes(); }
 const attract = () => !ui.wantManual; let anchor = null, mouse = null;
-function join() { if (ui.wantManual) return; ui.wantManual = true; ui.holdFlat = false; $("menu").classList.remove("show"); ensureAudio(); const st = G.st; if (st.phase === "gameover") resetSim(0, true); st.score = 0; Game.triggerDropIn(st); if (touchUi) st.dropInBannerTimer = 0; if (G.phase === "flat") { I.t = Math.max(0, Math.min(I.t, I.len - 5)); music("thin"); } else { cam.shot = 0; ui.banner("PLAYER 1 JOINED", "", "", 1.5); music("full"); ui.hint(controlsHint(), 6); } }
+function join() { if (ui.wantManual) return; ui.wantManual = true; ui.holdFlat = false; $("menu").classList.remove("show"); ensureAudio(); goFull(); const st = G.st; if (st.phase === "gameover") resetSim(0, true); st.score = 0; Game.triggerDropIn(st); if (touchUi) st.dropInBannerTimer = 0; if (G.phase === "flat") { I.t = Math.max(0, Math.min(I.t, I.len - 5)); music("thin"); } else { cam.shot = 0; ui.banner("PLAYER 1 JOINED", "", "", 1.5); music("full"); ui.hint(controlsHint(), 6); } }
 function pause(on) { ui.paused = on; $("pause").classList.toggle("show", on); Game.clearInputs(G.st); dropFingers(); tellCabinet(); if (!on) ensureAudio(); }
 // The arcade page hides its own back button while someone is playing
 let told = false; function tellCabinet() { const on = ui.wantManual && !ui.paused && !G.over; if (on === told) return; told = on; if (window.parent !== window && launchParam("cabinet") === "1") window.parent.postMessage({ type: "arcade:playing", on }, "*"); }
@@ -9854,7 +9859,7 @@ let told = false; function tellCabinet() { const on = ui.wantManual && !ui.pause
 if (location.protocol === "https:" && window.parent === window && !isSS) {
   addEventListener("webapp:change", () => { $("btnSave").hidden = !(window.WebApp && WebApp.offer); document.body.classList.toggle("app", !!window.WebApp && WebApp.standalone && launchParam("cabinet") !== "1"); });
   $("btnSave").onclick = () => { const how = WebApp.install(); if (how) $("btnSave").textContent = how.replace("\n", " "); };
-  const s = document.createElement("script"); s.src = "../../webapp.js"; Object.assign(s.dataset, { manifest: "manifest.webmanifest", icon: "app-icons/apple-touch-icon.png", title: "Silicon Raid", color: "#020c17", bar: "black-translucent", keep: "../../shared/three.min.js" }); document.head.appendChild(s);
+  const s = document.createElement("script"); s.src = "../../webapp.js"; Object.assign(s.dataset, { manifest: "manifest.webmanifest", icon: "app-icons/apple-touch-icon.png", title: "Silicon Raid", bar: "black-translucent", keep: "../../shared/three.min.js" }); document.head.appendChild(s);
 }
 function nextCam() { cam.mode = (cam.mode + 1) % VIEWS.length; ui.hint(VIEWS[cam.mode].name + " CAMERA", 1.2); }
 function autopilot() { ui.wantManual = false; Game.toggleManualMode(G.st); cam.shotT = 0; cam.shot = 0; if (touchUi) ui.hint("AUTOPILOT\nTap to take over", 4); }
@@ -9872,7 +9877,7 @@ addEventListener("keydown", (e) => {
 addEventListener("keyup", (e) => { const c = e.code; if (!G.st) return; if (/^(Shift|KeyX|KeyK)/.test(c)) Game.setInput(G.st, "secondary", false); else if (HOLD[c]) Game.setInput(G.st, HOLD[c], false); }); addEventListener("blur", () => Game.clearInputs(G.st));
 addEventListener("mousemove", (e) => { if (emulated()) return; if (Math.hypot(e.movementX, e.movementY) > 1) setTouch(false); if (attract()) { if (!isSS || performance.now() - boot < 450) return; if (!anchor) anchor = [e.clientX, e.clientY]; else if (Math.hypot(e.clientX - anchor[0], e.clientY - anchor[1]) > 12) leave(); return; } if (Math.hypot(e.movementX, e.movementY) > 1) { mouse = [e.clientX, e.clientY]; G.st.pointerActive = true; } });
 addEventListener("mousedown", (e) => { if (emulated()) return; if (attract()) { if (isSS && performance.now() - boot > 450) leave(); return; } if (ui.paused || G.over || e.target.tagName === "BUTTON") return; Game.setInput(G.st, e.button === 2 ? "secondary" : "primary", true); }); addEventListener("mouseup", (e) => emulated() || Game.setInput(G.st, e.button === 2 ? "secondary" : "primary", false)); addEventListener("contextmenu", (e) => e.preventDefault()); addEventListener("wheel", () => { if (attract() && isSS && performance.now() - boot > 450) leave(); }, { passive: true });
-$("btnPlay").onclick = join; $("btnWatch").onclick = () => { ui.holdFlat = false; $("menu").classList.remove("show"); if (touchUi) ui.hint("TAP TO PLAY", 5); }; $("btnAuto").onclick = () => { pause(false); if (G.phase === "play") autopilot(); }; $("btnResume").onclick = () => pause(false); $("btnRestart").onclick = () => { pause(false); if (G.phase === "play") resetSim(0, true); }; $("btnSound").onclick = toggleSound; $("btnLeave").onclick = $("btnLeave2").onclick = leave; $("btnAgain").onclick = () => resetSim(G.st.sectorIdx, true); $("btnFirst").onclick = () => resetSim(0, true);
+$("btnPlay").onclick = join; $("btnWatch").onclick = () => { ui.holdFlat = false; $("menu").classList.remove("show"); if (touchUi) ui.hint("TAP TO PLAY", 5); }; $("btnAuto").onclick = () => { pause(false); if (G.phase === "play") autopilot(); }; $("btnResume").onclick = () => { pause(false); goFull(); }; $("btnRestart").onclick = () => { pause(false); if (G.phase === "play") resetSim(0, true); }; $("btnSound").onclick = toggleSound; $("btnLeave").onclick = $("btnLeave2").onclick = leave; $("btnAgain").onclick = () => resetSim(G.st.sectorIdx, true); $("btnFirst").onclick = () => resetSim(0, true);
 // The craft flies to the point on the flight plane under the cursor
 const _ray = new V3(); function aim() { const st = G.st; if (!mouse || !ui.wantManual || !st.pointerActive) return; if (G.phase === "flat") return Game.setPointer(st, mouse[0] / viewW, mouse[1] / viewH); _ray.set(mouse[0] / viewW * 2 - 1, 1 - mouse[1] / viewH * 2, .5).unproject(camera).sub(camera.position); if (_ray.y > -.02) _ray.y = -.02; const k = (FH - camera.position.y) / _ray.y; st.pointerX = clamp(camera.position.x + _ray.x * k + AW / 2, 12, AW - 12); st.pointerY = clamp(camera.position.z + _ray.z * k + AH / 2, 24, AH - 14); const d = $("stick"), q = project(wx(st.pointerX), FH, wz(st.pointerY)); d.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; }
 
