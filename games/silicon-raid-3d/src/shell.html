@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Silicon Raid 3D</title>
 <style>
 :root{--bg:#05182e;--dbg:#020c17;--fg:#eef2f7;--acc:#faa968;--cy:#8cd;--rd:#f64}
 *{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:var(--dbg);color:var(--fg);font:500 13px/1.35 "JetBrainsMono Nerd Font","JetBrains Mono",ui-monospace,monospace;cursor:none;user-select:none}
-canvas#gl,canvas#flat{position:fixed;inset:0;width:100vw;height:100vh;display:block}#flat{image-rendering:pixelated}
+canvas#gl,canvas#flat{position:fixed;inset:0;width:100%;height:100%;display:block}#flat{image-rendering:pixelated}
 #hud,#pops,#marks{position:fixed;inset:0;pointer-events:none}#hud:before{content:"";position:absolute;inset:0 0 auto 0;height:120px;background:linear-gradient(#000a,#0004 55%,#0000)}#hud:after{content:"";position:absolute;inset:auto 0 0 0;height:130px;background:linear-gradient(#0000,#0007)}#hud>*{z-index:1}#hud{transition:opacity .8s;opacity:0;text-shadow:0 0 12px #000b,0 1px 3px #000a}body[data-mode=play] #hud{opacity:1}
 .tl,.tr,.bl,.br,.tc{position:absolute}.tl{left:28px;top:22px}.tr{right:28px;top:24px;text-align:right}.bl{left:28px;bottom:26px}.br{right:28px;bottom:26px;text-align:right;width:210px}.tc{left:50%;top:24px;width:min(44vw,560px);transform:translateX(-50%);opacity:0;transition:opacity .4s}.boss .tc{opacity:1}
 .lab{font-size:13px;font-weight:600;letter-spacing:.08em}#score{font-size:32px;font-weight:700;letter-spacing:-.01em;line-height:1.1}#mult{font-size:22px;font-weight:700;color:var(--acc);margin-left:12px}#rank{font-size:22px;font-weight:800;margin-left:8px;color:var(--yl)}.oc #mult,.oc #surgeL{color:var(--mg);text-shadow:0 0 18px var(--mg)}
@@ -23,7 +23,19 @@ canvas#gl,canvas#flat{position:fixed;inset:0;width:100vw;height:100vh;display:bl
 .keys{margin-top:22px;opacity:.86;line-height:2;max-width:900px}.keys b{color:#fff;border:1px solid #fff5;border-radius:3px;padding:1px 6px;margin:0 5px 0 14px;font-size:12px}.keys b:first-child{margin-left:0}
 .stats{display:grid;grid-template-columns:repeat(4,auto);gap:4px 44px;justify-content:start;margin-bottom:26px}.stats div:nth-child(-n+4){font-size:10.5px;letter-spacing:.16em;opacity:.72}.stats div:nth-child(n+5){font-size:24px;font-weight:700}
 #hint{position:fixed;left:0;right:0;bottom:30px;text-align:center;opacity:0;font-size:14px;white-space:pre;transition:opacity .5s;pointer-events:none;text-shadow:0 0 8px #000}#cred{position:absolute;right:0;bottom:-18px;font-size:10px;opacity:.5}
-#boot{position:fixed;inset:0;background:var(--dbg);display:grid;place-items:center;transition:opacity .5s;color:var(--fg)}#boot.gone{opacity:0}#fail{position:fixed;inset:0;background:#0b0f16;display:none;place-content:center;text-align:center;gap:14px;cursor:default}
+#boot{position:fixed;inset:0;background:var(--dbg);display:grid;place-items:center;transition:opacity .5s;color:var(--fg)}#boot.gone{opacity:0;pointer-events:none}#fail{position:fixed;inset:0;background:#0b0f16;display:none;place-content:center;text-align:center;gap:14px;cursor:default}
+html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#tbtn,.tk,#fps{display:none}.touch:has(.sheet.show) #hint,.touch:has(.sheet.show) #tbtn{visibility:hidden}#fps{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:9;font-size:11px;white-space:pre;text-align:center;background:#000a;padding:3px 8px;pointer-events:none}
+.touch{--sl:max(16px,env(safe-area-inset-left));--sr:max(16px,env(safe-area-inset-right));--st:max(14px,env(safe-area-inset-top));--sb:max(22px,env(safe-area-inset-bottom))}
+.touch .dk,.touch #bombs,.touch .bl .lab{display:none}.touch .tk{display:block}.touch button{min-height:48px;min-width:48px}
+.touch.man[data-mode=play] #tbtn{display:block}#tbtn button{position:fixed;padding:0;border-radius:50%;background:#0006;border-color:#fff5;display:grid;place-items:center;touch-action:none}#tbtn button.on{background:#fff5}#tbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tPause{right:var(--sr);top:var(--st)}#tCam{right:calc(var(--sr) + 58px);top:var(--st)}
+#tbtn #tEmp{left:var(--sl);bottom:var(--sb);width:80px;height:80px;border:2px solid var(--yl);color:var(--yl);font-size:17px;line-height:1.15}#tEmp i{display:block;font-style:normal;font-size:14px;color:var(--fg)}#tbtn #tEmp.off{opacity:.35}
+.touch .tl{left:var(--sl);top:var(--st)}.touch #score{font-size:26px}.touch #mult,.touch #rank{font-size:17px;margin-left:8px}.touch .bl{left:var(--sl);top:calc(var(--st) + 36px);bottom:auto}.touch .tr{right:var(--sr);top:calc(var(--st) + 60px)}.touch #secName{font-size:11px}.touch #prog{width:120px}.touch .br{right:var(--sr);top:calc(var(--st) + 92px);bottom:auto;width:120px}.touch .br .lab{font-size:11px}.touch #weap{font-size:16px}.touch.boss #secName{display:none}.touch.boss .br{top:calc(var(--st) + 56px)}
+.touch .tc{top:calc(var(--st) + 122px);width:calc(100vw - var(--sl) - var(--sr))}.touch #bossP span{font-size:10px}.touch #hud:after{display:none}.touch #hud:before{height:190px}
+.touch #hint{bottom:calc(var(--sb) + 104px);font-size:15px;line-height:1.6}.touch #banner{top:27%;padding:0 16px}.touch #bA{font-size:24px}.touch #banner.warn #bA{font-size:30px}.touch #card{left:var(--sl);top:calc(var(--st) + 150px)}
+.touch .sheet{padding:0 max(24px,env(safe-area-inset-right)) calc(var(--sb) + 34px) max(24px,env(safe-area-inset-left))}.touch .keys{line-height:2.1}.touch .tk b{margin-left:0}.touch .stats{gap:4px 20px}.touch .stats div:nth-child(-n+4){font-size:9.5px;letter-spacing:.08em}.touch .stats div:nth-child(n+5){font-size:19px}
+@media (max-height:520px){.touch .tr{right:calc(var(--sr) + 128px);top:var(--st)}.touch .br,.touch.boss .br{right:calc(var(--sr) + 128px);top:calc(var(--st) + 30px)}.touch.boss .br{top:var(--st)}.touch .tc{top:var(--st);width:34vw}.touch #hud:before{height:110px}.touch #hint{bottom:var(--sb)}.touch #card{top:calc(var(--st) + 72px)}.touch .sheet{padding-bottom:var(--sb)}.touch .sheet h2{margin-bottom:14px}.touch .keys{margin-top:12px}}
 </style>
 <link rel="icon" href="data:,">
 </head>
@@ -37,10 +49,11 @@ canvas#gl,canvas#flat{position:fixed;inset:0;width:100vw;height:100vh;display:bl
 <div class="bl"><div class="lab">SHIELD</div><div class="pips" id="shield"></div><div class="lab">EMP</div><div class="pips" id="bombs" style="margin-bottom:0"></div></div>
 <div class="br"><div><span class="lab">WEAPON</span> <span id="weap"></span></div><div class="lab" id="surgeL" style="margin-top:8px">SURGE</div><div class="bar" id="surge"></div></div>
 </div>
+<div id="tbtn"><button id="tCam" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-2.5h6L17 7h4v12H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="tPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button><button id="tEmp" aria-label="EMP bomb"><span>EMP<i>×<span id="tN">0</span></i></span></button></div><div id="fps"></div>
 <div id="pops"></div><div id="banner"><div id="bA"></div><div id="bB"></div></div>
 <div id="card"><h1>SILICON<br>RAID <span>3D</span></h1></div><div id="hint"></div>
-<div class="sheet" id="menu"><h2>SILICON<br>RAID <span>3D</span></h2><div class="row"><button class="p" id="btnPlay">Play</button><button id="btnWatch">Watch</button><button id="btnLeave2">Leave</button></div><div class="keys">/*KEYS*/</div></div>
-<div class="sheet" id="pause"><h2>PAUSED</h2><div class="row"><button class="p" id="btnResume">Resume</button><button id="btnRestart">Restart</button><button id="btnSound">Sound</button><button id="btnLeave">Leave</button></div><div class="keys">/*KEYS*/</div></div>
+<div class="sheet" id="menu"><h2>SILICON<br>RAID <span>3D</span></h2><div class="row"><button class="p" id="btnPlay">Play</button><button id="btnWatch">Watch</button><button id="btnLeave2">Leave</button></div><div class="keys dk">/*KEYS*/</div><div class="keys tk"><b>DRAG</b>anywhere to fly<br><b>2ND FINGER</b>held: focus fire<br><b>EMP</b>button: clears the screen</div></div>
+<div class="sheet" id="pause"><h2>PAUSED</h2><div class="row"><button class="p" id="btnResume">Resume</button><button id="btnRestart">Restart</button><button id="btnAuto" class="tk">Autopilot</button><button id="btnSound">Sound</button><button id="btnLeave">Leave</button></div><div class="keys dk">/*KEYS*/</div><div class="keys tk"><b>DRAG</b>anywhere to fly<br><b>2ND FINGER</b>held: focus fire<br><b>EMP</b>button: clears the screen</div></div>
 <div class="sheet" id="over"><h2>KERNEL PANIC</h2><div class="stats"><div>SCORE</div><div>BEST</div><div>SECTOR</div><div>BEST CHAIN</div><div id="ovScore"></div><div id="ovBest"></div><div id="ovSec"></div><div id="ovCombo"></div></div><div class="row"><button class="p" id="btnAgain">Retry sector</button><button id="btnFirst">From the start</button></div></div>
 <div id="boot">Populating the board…</div>
 <div id="fail"><p id="failMsg"></p><button onclick="history.back()">Leave</button></div>

@@ -5,7 +5,7 @@ let AC = null, master, musicBus, sfxBus, verb, nbuf, engGain, engFilt, soundOn =
 const A = { mode: "thin", step: 0, next: 0, level: 1 };
 const audible = () => soundOn && ui.wantManual && !ui.paused;
 function ensureAudio() {
-  if (AC || !soundOn) { if (AC && AC.state === "suspended") AC.resume(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return; }
+  if (AC || !soundOn) { if (AC && AC.state !== "running") AC.resume(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return; }
   const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.connect(AC.destination); master = AC.createGain(); master.gain.value = 0; master.connect(comp); musicBus = AC.createGain(); musicBus.gain.value = .5; musicBus.connect(master); sfxBus = AC.createGain(); sfxBus.gain.value = .8; sfxBus.connect(master);
   nbuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const ir = AC.createBuffer(2, AC.sampleRate * 2.6, AC.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 2.8); } verb = AC.createConvolver(); verb.buffer = ir; const vg = AC.createGain(); vg.gain.value = .32; verb.connect(vg); vg.connect(master);

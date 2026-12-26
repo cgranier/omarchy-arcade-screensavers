@@ -11,8 +11,10 @@ const rtLit = target(64, 64, HF), rtRef = target(256, 256, Object.assign({}, HF,
 const rtTop = target(512, 1024, Object.assign({}, HF, { depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapT: THREE.RepeatWrapping })), rtShade = target(1280, 2048, Object.assign({}, HF, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, wrapT: THREE.RepeatWrapping }));
 const rtPat = [0, 1].map(() => target(2048, 2048, Object.assign({}, LIN, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 }))), patM = [patMat(false), patMat(true)];
 U.uLit.value = rtLit.texture; U.uRef.value = rtRef.texture; U.uTop.value = rtTop.texture; U.uShade.value = rtShade.texture;
-let viewW = 2, viewH = 2, resScale = Number(launchParam("res")) || .8; const RES_LOCK = !!launchParam("res");
-function resize() { viewW = Math.max(2, innerWidth); viewH = Math.max(2, innerHeight); const d = Math.min(devicePixelRatio || 1, 1.25); renderer.setPixelRatio(1); renderer.setSize(Math.round(viewW * d), Math.round(viewH * d), false); camera.aspect = viewW / viewH; camera.updateProjectionMatrix(); applyRes(); }
+// Phone screens are small in CSS pixels but very dense, so they get more of them
+const PHONE = matchMedia("(pointer:coarse)").matches, DPR_MAX = PHONE ? 2 : 1.25, RES_MAX = PHONE ? Math.min(1.75, devicePixelRatio || 1) : 1;
+let viewW = 2, viewH = 2, resScale = Number(launchParam("res")) || (PHONE ? 1.2 : .8); const RES_LOCK = !!launchParam("res");
+function resize() { viewW = Math.max(2, innerWidth); viewH = Math.max(2, innerHeight); const d = Math.min(devicePixelRatio || 1, DPR_MAX); renderer.setPixelRatio(1); renderer.setSize(Math.round(viewW * d), Math.round(viewH * d), false); camera.aspect = viewW / viewH; camera.updateProjectionMatrix(); applyRes(); }
 function applyRes() {
   const w = Math.max(64, Math.round(viewW * resScale)), h = Math.max(64, Math.round(viewH * resScale)); if (rtScene.width === w && rtScene.height === h) return;
   for (const r of [rtScene, rtLdr, rtAA]) r.setSize(w, h); let a = w, b = h; for (const r of rtB) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); r.setSize(a, b); } rtRay.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2));
