@@ -23,7 +23,7 @@
       "type": "image/png"
     },
     {
-      "src": "app-icons/maskable-512.png",
+      "src": "app-icons/maskable-512.png?v=2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
