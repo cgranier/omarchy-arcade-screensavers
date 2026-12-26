@@ -4,7 +4,15 @@ try { G.best = Number((JSON.parse(localStorage.getItem(KEY + ":scores")) || {}).
 function leave() { if (leaving) return; leaving = true; if (ui.wantManual) saveBest(); if (isSS) { try { fetch("/__exit").catch(() => {}); } catch (_) {} try { window.close(); } catch (_) {} return; } leaveToGameVibes(); }
 const attract = () => !ui.wantManual; let anchor = null, mouse = null;
 function join() { if (ui.wantManual) return; ui.wantManual = true; ui.holdFlat = false; $("menu").classList.remove("show"); ensureAudio(); const st = G.st; if (st.phase === "gameover") resetSim(0, true); st.score = 0; Game.triggerDropIn(st); if (touchUi) st.dropInBannerTimer = 0; if (G.phase === "flat") { I.t = Math.max(0, Math.min(I.t, I.len - 5)); music("thin"); } else { cam.shot = 0; ui.banner("PLAYER 1 JOINED", "", "", 1.5); music("full"); ui.hint(controlsHint(), 6); } }
-function pause(on) { ui.paused = on; $("pause").classList.toggle("show", on); Game.clearInputs(G.st); dropFingers(); if (!on) ensureAudio(); }
+function pause(on) { ui.paused = on; $("pause").classList.toggle("show", on); Game.clearInputs(G.st); dropFingers(); tellCabinet(); if (!on) ensureAudio(); }
+// The arcade page hides its own back button while someone is playing
+let told = false; function tellCabinet() { const on = ui.wantManual && !ui.paused && !G.over; if (on === told) return; told = on; if (window.parent !== window && launchParam("cabinet") === "1") window.parent.postMessage({ type: "arcade:playing", on }, "*"); }
+// Hosted over https and not inside the arcade: installable, and playable offline
+if (location.protocol === "https:" && window.parent === window && !isSS) {
+  addEventListener("webapp:change", () => { $("btnSave").hidden = !(window.WebApp && WebApp.offer); document.body.classList.toggle("app", !!window.WebApp && WebApp.standalone); });
+  $("btnSave").onclick = () => { const how = WebApp.install(); if (how) $("btnSave").textContent = how.replace("\n", " "); };
+  const s = document.createElement("script"); s.src = "../../webapp.js"; Object.assign(s.dataset, { manifest: "manifest.webmanifest", icon: "app-icons/apple-touch-icon.png", title: "Silicon Raid", color: "#020c17", bar: "black-translucent", keep: "../../shared/three.min.js" }); document.head.appendChild(s);
+}
 function nextCam() { cam.mode = (cam.mode + 1) % VIEWS.length; ui.hint(VIEWS[cam.mode].name + " CAMERA", 1.2); }
 function autopilot() { ui.wantManual = false; Game.toggleManualMode(G.st); cam.shotT = 0; cam.shot = 0; if (touchUi) ui.hint("AUTOPILOT\nTap to take over", 4); }
 function toggleSound() { soundOn = !soundOn; try { localStorage.setItem(KEY + ":sound", JSON.stringify(soundOn)); } catch (_) {} if (soundOn) ensureAudio(); ui.hint(soundOn ? "SOUND ON" : "SOUND OFF", 1.2); }
@@ -30,6 +38,7 @@ const FPS = launchParam("fps") === "1"; if (FPS) $("fps").style.display = "block
 const perf = { acc: 0, n: 0, good: 0, ms: 16.7 };
 function adapt(ms) { if (DEBUG || document.hidden || ms > 250) return; perf.acc += ms; perf.max = Math.max(perf.max || 0, ms); if (++perf.n < 30) return; perf.ms = perf.acc / perf.n; if (FPS) $("fps").textContent = `${Math.round(1000 / perf.ms)} fps  worst ${perf.max.toFixed(0)} ms\n${rtScene.width}×${rtScene.height}  scale ${resScale.toFixed(2)}`; perf.acc = perf.n = perf.max = 0; if (RES_LOCK) return; if (perf.ms > 19.5 && resScale > .45) { resScale = Math.max(.45, resScale * clamp(Math.sqrt(17 / perf.ms), .8, .95)); perf.good = -6; applyRes(); } else if (perf.ms < 17.4 && ++perf.good > 10 && resScale < RES_MAX) { resScale = Math.min(RES_MAX, resScale * 1.05); perf.good = 0; applyRes(); } document.body.dataset.res = resScale.toFixed(2); }
 function tick(raw) {
+  tellCabinet();
   if (hud.man !== ui.wantManual) document.body.classList.toggle("man", hud.man = ui.wantManual);
   aim(); const was = G.phase; tickGame(raw); drainSfx(); tickAudio(); U.uBeat.value = AC && A.beat && audible() ? Math.exp(-Math.max(0, AC.currentTime - A.beat) * 7) : 0; if (G.phase === "flat") drawFlat(); else { renderFrame(); if (was === "flat" || flat.style.display !== "none") flat.style.display = "none"; } updateHud(raw); const s = $("stick"); s.style.opacity = G.phase === "play" && ui.wantManual && mouse && G.st.pointerActive && !G.over ? .8 : 0;
 }

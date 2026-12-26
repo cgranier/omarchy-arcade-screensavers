@@ -333,6 +333,8 @@
       transition: opacity 0.15s ease;
     }
     .back-pill:hover { opacity: 1; }
+    /* a game that has its own way out says when it is being played */
+    .stage.playing .back-pill { display: none; }
 
     /* Trophy Shelf / Leaderboard / Initials Modal */
     .modal-backdrop {
@@ -611,6 +613,7 @@
           <option value="rose-pine">Rose Pine</option>
         </select>
         <button class="btn install-btn hidden" id="installBtn" type="button">↓ OMARCHY [I]</button>
+        <button class="btn install-btn hidden" id="saveBtn" type="button">+ SAVE TO PHONE</button>
         <button class="btn trophy-btn" id="trophyBtn" type="button">★ TROPHIES [T]</button>
         <button class="btn daily-btn" id="dailyBtn" type="button">DAILY SEED [Y]</button>
         <button class="btn" id="randomBtn" type="button">RANDOM [R]</button>
@@ -1055,6 +1058,16 @@
       installBtn.classList.remove("hidden");
       installFooterKey.classList.remove("hidden");
     }
+    // Hosted over https: installable as an app, and playable offline
+    if (isHostedWeb && location.protocol === "https:") {
+      const saveBtn = document.getElementById("saveBtn");
+      window.addEventListener("webapp:change", () => saveBtn.classList.toggle("hidden", !(window.WebApp && WebApp.offer)));
+      saveBtn.onclick = () => { const how = WebApp.install(); if (how) showUnlockToast(how, "SAVE TO PHONE"); };
+      const s = document.createElement("script");
+      s.src = "./webapp.js";
+      Object.assign(s.dataset, { manifest: "./manifest.webmanifest", icon: "./app-icons/apple-touch-icon.png", title: "Arcade", color: "#0e0e14" });
+      document.head.appendChild(s);
+    }
     if (isAppWindow) {
       let lastLiveJson = "";
       setInterval(() => {
@@ -1183,6 +1196,7 @@
 
     function backToHub() {
       activeSlug = "";
+      stageEl.classList.remove("playing");
       gameFrame.src = "about:blank";
       stageEl.classList.remove("active");
       hubEl.classList.remove("hidden");
@@ -1333,6 +1347,7 @@
 
     window.addEventListener("message", (e) => {
       if (e && e.data && e.data.type === "arcade:back") backToHub();
+      if (e && e.data && e.data.type === "arcade:playing" && activeSlug) stageEl.classList.toggle("playing", e.data.on === true);
     });
 
     window.addEventListener("keydown", (e) => {
